@@ -38,6 +38,8 @@ final class RunnerGame {
     static final float STEP_DISTANCE = 2f;
     static final float BASE_JUMP_VELOCITY = 7.8f;
     static final float MAX_JUMP_CHARGE = 0.45f;
+    static final float FAST_FALL_VELOCITY = -32f;
+    static final float ROLL_DURATION = 0.65f;
     static final float SPEED_INCREASE_INTERVAL = 10f;
     static final float SPEED_INCREASE_STEP = 0.05f;
     static final float MATCHA_EFFECT_DURATION = 10f;
@@ -87,7 +89,8 @@ final class RunnerGame {
         enum Kind {
             SALT,
             PEPPER,
-            GLASS
+            GLASS,
+            FORKS
         }
 
         final float x;
@@ -213,6 +216,8 @@ final class RunnerGame {
     private float playerVelocityY;
     private volatile boolean jumpCharging;
     private float jumpChargeTime;
+    private float rollTime;
+    private boolean fastFalling;
     private float distance;
     private float stepDistance;
     private float speed = 10f;
@@ -222,6 +227,7 @@ final class RunnerGame {
     private float elapsed;
     private float spawnDistance = 8f;
     private float waveTimer = 2.5f;
+    private float forkTimer = 9f;
     private int rowCounter;
     private float introTime;
     private float waterX;
@@ -265,6 +271,8 @@ final class RunnerGame {
         playerVelocityY = 0f;
         jumpCharging = false;
         jumpChargeTime = 0f;
+        rollTime = 0f;
+        fastFalling = false;
         distance = 0f;
         stepDistance = 0f;
         speed = 10f;
@@ -274,6 +282,7 @@ final class RunnerGame {
         elapsed = 0f;
         spawnDistance = 8f;
         waveTimer = 2.5f;
+        forkTimer = 9f;
         rowCounter = 0;
         introTime = 0f;
         waterX = playerX;
@@ -359,6 +368,7 @@ final class RunnerGame {
         }
         float delta = Math.min(deltaSeconds, 0.05f);
         elapsed += delta;
+        rollTime = Math.max(0f, rollTime - delta);
         speedIncreaseTimer += delta;
         while (speedIncreaseTimer >= SPEED_INCREASE_INTERVAL) {
             speedIncreaseTimer -= SPEED_INCREASE_INTERVAL;
@@ -385,7 +395,8 @@ final class RunnerGame {
 
         if (playerY > 0f || playerVelocityY > 0f) {
             float gravity = jumpCharging ? 8f : 20f;
-            playerVelocityY = Math.max(-22f, playerVelocityY - gravity * delta);
+            float minimumVelocity = fastFalling ? FAST_FALL_VELOCITY : -22f;
+            playerVelocityY = Math.max(minimumVelocity, playerVelocityY - gravity * delta);
             playerY += playerVelocityY * delta;
             if (jumpCharging) {
                 jumpChargeTime = Math.min(MAX_JUMP_CHARGE, jumpChargeTime + delta);
@@ -398,6 +409,7 @@ final class RunnerGame {
                 playerVelocityY = 0f;
                 jumpCharging = false;
                 jumpChargeTime = 0f;
+                fastFalling = false;
             }
         }
 
@@ -437,6 +449,11 @@ final class RunnerGame {
         if (waveTimer <= 0f) {
             spawnWave(WAVE_SPAWN_Z);
             waveTimer = 7f + random.nextFloat() * 5f;
+        }
+        forkTimer -= delta;
+        if (forkTimer <= 0f) {
+            spawnForks(SPAWN_Z);
+            forkTimer = 12f + random.nextFloat() * 8f;
         }
         if (matchaUnlocked) {
             matchaSpawnTimer -= delta;
@@ -693,7 +710,25 @@ final class RunnerGame {
             Obstacle obstacle = iterator.next();
             boolean horizontalHit = Math.abs(obstacle.z - PLAYER_Z) < 0.55f
                     && Math.abs(obstacle.x - playerX) < obstacle.width * 0.5f + 0.28f;
-            if (horizontalHit && playerY < obstacle.height - 0.15f) {
+            if (!horizontalHit) {
+                continue;
+            }
+            if (obstacle.kind == Obstacle.Kind.FORKS) {
+                if (matchaEffectTime > 0f) {
+                    iterator.remove();
+                    matchaEffectTime = 0f;
+                    matchaBubbleTimer = 0f;
+                    spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 14);
+                    return;
+                }
+                boolean middleLane = Math.abs(playerX - obstacle.x) < LANE_WIDTH * 0.45f;
+                if (!isRolling() || !middleLane || playerY > 0.05f) {
+                    gameOver();
+                    return;
+                }
+                continue;
+            }
+            if (playerY < obstacle.height - 0.15f) {
                 if (matchaEffectTime > 0f) {
                     iterator.remove();
                     matchaEffectTime = 0f;
@@ -731,6 +766,8 @@ final class RunnerGame {
         state = State.GAME_OVER;
         jumpCharging = false;
         jumpChargeTime = 0f;
+        rollTime = 0f;
+        fastFalling = false;
         waveWarning = 0;
         matchaEffectTime = 0f;
         matchaBubbleTimer = 0f;
@@ -775,7 +812,11 @@ final class RunnerGame {
         }
         boolean[] blocked = new boolean[LANE_COUNT];
         int obstacleCount = distance > 250f && random.nextFloat() < 0.45f ? 2 : 1;
-        Obstacle.Kind[] kinds = Obstacle.Kind.values();
+        Obstacle.Kind[] kinds = {
+                Obstacle.Kind.SALT,
+                Obstacle.Kind.PEPPER,
+                Obstacle.Kind.GLASS
+        };
         for (int index = 0; index < obstacleCount; index++) {
             int lane = random.nextInt(LANE_COUNT);
             while (blocked[lane]) {
@@ -829,6 +870,29 @@ final class RunnerGame {
             addCoin(lastFreeLane, 1.55f, z - 2.8f);
         }
         rowCounter++;
+    }
+
+    void spawnForks(float z) {
+        for (Wave wave : waves) {
+            if (Math.abs(wave.z - z) < 5f) {
+                return;
+            }
+        }
+        for (Obstacle obstacle : obstacles) {
+            if (Math.abs(obstacle.z - z) < 4f) {
+                return;
+            }
+        }
+        int firstLane = random.nextInt(LANE_COUNT - 2);
+        int middleLane = firstLane + 1;
+        obstacles.add(new Obstacle(
+                laneX(middleLane),
+                z,
+                LANE_WIDTH * 3f,
+                2.5f,
+                0.9f,
+                Obstacle.Kind.FORKS
+        ));
     }
 
     void spawnMatcha(float z) {
@@ -893,6 +957,21 @@ final class RunnerGame {
         coinItems.add(new Coin(laneX(lane), y, z, random.nextFloat() * 6.2831855f));
     }
 
+    void slideDown() {
+        if (state != State.RUNNING) {
+            return;
+        }
+        if (playerY > 0f || playerVelocityY > 0f) {
+            fastFalling = true;
+            playerVelocityY = FAST_FALL_VELOCITY;
+            jumpCharging = false;
+            jumpChargeTime = 0f;
+        } else if (rollTime <= 0f) {
+            rollTime = ROLL_DURATION;
+            fastFalling = false;
+        }
+    }
+
     void changeLane(int direction) {
         if (state != State.RUNNING) {
             return;
@@ -922,7 +1001,15 @@ final class RunnerGame {
     }
 
     private boolean canJump() {
-        return state == State.RUNNING && playerY == 0f && playerVelocityY == 0f;
+        return state == State.RUNNING && playerY == 0f && playerVelocityY == 0f && rollTime <= 0f;
+    }
+
+    boolean isRolling() {
+        return rollTime > 0f;
+    }
+
+    float getRollTime() {
+        return rollTime;
     }
 
     void togglePause() {
@@ -983,6 +1070,14 @@ final class RunnerGame {
 
     float getPlayerY() {
         return playerY;
+    }
+
+    float getPlayerVelocityY() {
+        return playerVelocityY;
+    }
+
+    boolean isFastFalling() {
+        return fastFalling;
     }
 
     float getDistance() {

@@ -33,6 +33,8 @@ public final class RunnerGameTest {
         testMatchaDestroysFixedObstacle();
         testMatchaRedirectsWaveAndDropsGreenCoins();
         testGreenCoinValue();
+        testFastFallAndRoll();
+        testForkObstacles();
         System.out.println("RunnerGameTest: " + checks + " checks passed");
     }
 
@@ -537,6 +539,86 @@ public final class RunnerGameTest {
         game.update(0.01f);
         check(game.getCoinCount() == RunnerGame.GREEN_COIN_VALUE,
                 "green coin adds three gold coins");
+    }
+
+    private static void testFastFallAndRoll() {
+        RunnerGame game = new RunnerGame(new Random(35));
+        game.start();
+        clearCourse(game);
+        game.jump();
+        game.update(0.05f);
+        game.slideDown();
+        check(game.isFastFalling(), "down slide starts fast fall in air");
+        check(game.getPlayerVelocityY() == RunnerGame.FAST_FALL_VELOCITY,
+                "fast fall uses a strong downward velocity");
+        float heightBeforeFall = game.getPlayerY();
+        game.update(0.01f);
+        check(game.getPlayerY() < heightBeforeFall, "fast fall moves toward the ground");
+        for (int index = 0; index < 10; index++) {
+            game.update(0.02f);
+        }
+        check(game.getPlayerY() == 0f && !game.isFastFalling(),
+                "fast fall lands and resets");
+
+        game.slideDown();
+        check(game.isRolling(), "down slide rolls while grounded");
+        check(game.getRollTime() == RunnerGame.ROLL_DURATION, "roll has a short duration");
+        game.jump();
+        check(game.getPlayerVelocityY() == 0f, "roll cannot be cancelled by a jump");
+        for (int index = 0; index < 20; index++) {
+            game.update(0.05f);
+        }
+        check(!game.isRolling(), "roll ends automatically");
+    }
+
+    private static void testForkObstacles() {
+        RunnerGame game = new RunnerGame(new Random(36));
+        game.start();
+        clearCourse(game);
+        game.spawnForks(-20f);
+        check(game.getObstacles().size() == 1, "fork obstacle spawns");
+        RunnerGame.Obstacle fork = game.getObstacles().get(0);
+        check(fork.kind == RunnerGame.Obstacle.Kind.FORKS, "fork kind is distinct");
+        check(fork.width == RunnerGame.LANE_WIDTH * 3f, "forks occupy three lanes");
+        check(fork.height > 2f, "forks cannot be jumped over");
+
+        game.getObstacles().clear();
+        game.getObstacles().add(new RunnerGame.Obstacle(
+                game.getPlayerX(), 0.1f, RunnerGame.LANE_WIDTH * 3f, 2.5f, 0.9f,
+                RunnerGame.Obstacle.Kind.FORKS));
+        game.slideDown();
+        game.update(0.01f);
+        check(game.getState() == RunnerGame.State.RUNNING,
+                "middle lane roll passes under forks");
+
+        RunnerGame jumping = new RunnerGame(new Random(37));
+        jumping.start();
+        clearCourse(jumping);
+        jumping.jump();
+        for (int index = 0; index < 5; index++) {
+            jumping.update(0.05f);
+        }
+        jumping.getObstacles().add(new RunnerGame.Obstacle(
+                jumping.getPlayerX(), 0f, RunnerGame.LANE_WIDTH * 3f, 2.5f, 0.9f,
+                RunnerGame.Obstacle.Kind.FORKS));
+        jumping.update(0.01f);
+        check(jumping.getState() == RunnerGame.State.GAME_OVER,
+                "jumping cannot clear forks");
+
+        RunnerGame side = new RunnerGame(new Random(38));
+        side.start();
+        clearCourse(side);
+        side.changeLane(1);
+        for (int index = 0; index < 20; index++) {
+            side.update(0.05f);
+        }
+        side.getObstacles().add(new RunnerGame.Obstacle(
+                RunnerGame.laneX(2), 0f, RunnerGame.LANE_WIDTH * 3f, 2.5f, 0.9f,
+                RunnerGame.Obstacle.Kind.FORKS));
+        side.slideDown();
+        side.update(0.01f);
+        check(side.getState() == RunnerGame.State.GAME_OVER,
+                "rolling on a side lane does not clear forks");
     }
 
     private static void clearCourse(RunnerGame game) {

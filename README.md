@@ -5,7 +5,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Accueil et profil
 
 - Au premier lancement, ou si aucun pseudo n’est enregistré, l’application demande un **pseudo de 1 à 20 caractères** avant d’afficher l’accueil.
-- Le menu d’accueil propose **Jouer**, **Boutique** et **Laboratoire**, ainsi qu’un **engrenage de paramètres**.
+- Le menu d’accueil propose **Jouer**, **Boutique**, **Laboratoire** et **Tutoriel**, ainsi qu’un **engrenage de paramètres**. Le bouton Tutoriel ouvre les contrôles dans un écran dédié.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
 - Les paramètres permettent de modifier le pseudo et de couper ou réactiver le son.
 - La boutique et le laboratoire ont leurs propres écrans avec retour. Le laboratoire permet d’acheter le **Gobelet de Matcha** et de retrouver son état débloqué.
@@ -17,6 +17,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - **Glisser vers le haut** déclenche le saut dès le mouvement, sans attendre de lever le doigt.
 - **Maintenir le glissement vers le haut** réduit la gravité pendant la charge et permet un saut environ deux fois plus haut.
 - **Toucher l’écran** reste une alternative pour effectuer un saut simple.
+- **Glisser vers le bas en l’air** provoque une descente très rapide au sol. **Glisser vers le bas au sol** déclenche une roulade basse pour passer sous les fourchettes.
 - Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
 - **Attraper les pièces dorées** les ajoute immédiatement au compte persistant du joueur, sans augmenter le score. Leur densité dans le niveau est divisée par environ trois. Une **pièce verte** vaut **3 pièces d’or**.
 - La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance.
@@ -28,6 +29,7 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 ## Obstacles et vagues
 
 - Les caisses sont remplacées par des **salières** au corps clair et au capuchon perforé, des **poivrières** sombres et des **verres d’eau transparents**.
+- Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie.
 - Une **vague basse sur les cinq voies** arrive parfois de face : il faut la franchir avec un saut.
 - Une **vague géante sur trois voies consécutives** ne peut pas être sautée, même avec une charge maximale : il faut rejoindre l’une des deux voies libres.
 - Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite, en dégageant les obstacles sur leur trajectoire.
@@ -37,18 +39,19 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 ## Cuisine, poursuite et intro
 
 - Le bois utilise une palette neutre et universelle, avec des tons clairs peu saturés.
-- Une **grande cuisine fixe et immobile** sert de fond : sol, murs, carrelage, placards, plans de travail, poignées, bocaux, fenêtre, réfrigérateur, cuisinière, foyers et hotte. Elle n’est plus régénérée avec la distance et utilise son propre repère caméra ; seule la table et les éléments du jeu défilent.
+- Une **grande cuisine fixe, immobile et colorée** sert de fond : sol bleu, murs jaunes, placards turquoise, plans orange, carrelage corail, bocaux colorés, fenêtre, réfrigérateur, cuisinière, foyers et hotte. Elle n’est plus régénérée avec la distance et utilise son propre repère caméra ; seule la table et les éléments du jeu défilent.
 - Au toucher initial, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course.
 - Un verre placé derrière la fraise bascule sans traverser la table. Un filet d’eau apparaît, puis une nappe transparente avec vagues et écume avance sur le bois.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
-- Le tutoriel ne conserve ni rectangle plein écran ni ancien panneau blanc. Le calque est effacé avec `PorterDuff.Mode.CLEAR` et actualisé pendant toute la course, ce qui empêche le voile blanc de rester affiché au lancement.
+- Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** du menu principal.
 
 La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate et irrégulière, des pores, des zones pâles, des akènes jaune pâle et des miettes rouges/roses. Cet aspect sec, poreux et friable suit l’apparence réelle des fraises lyophilisées plutôt que l’aspect brillant d’une fraise fraîche.
 
 ## Gobelet de Matcha
 
-- Dans le **Laboratoire**, le **Gobelet de Matcha** coûte **500 pièces** et porte la description « Donne la force de surmonter les épreuves ».
+- Dans le **Laboratoire**, le **Gobelet de Matcha** coûte **30 pièces** et porte la description « Donne la force de surmonter les épreuves ».
 - Après l’achat, l’objet est sauvegardé dans le profil, le bouton Acheter est remplacé par un bouton **Améliorer grisé** réservé à de futurs upgrades, et le gobelet peut parfois apparaître dans une voie libre.
+- Le ramassage est modélisé comme un **gobelet à emporter** blanc avec couvercle et un **rond vert uni** à la place du logo.
 - Le ramassage active une jauge de **10 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Sans Matcha, les collisions conservent leur comportement normal.
 - Au contact d’une **vague**, celle-ci devient verte et repart dans la direction opposée pendant **3 secondes**, à **1,2× la vitesse actuelle du joueur**. Elle détruit les obstacles, les autres vagues et les ramassages sur sa trajectoire, et laisse des **pièces vertes** à la place des obstacles détruits. La jauge Matcha n’est pas consommée par ce renvoi.
@@ -67,7 +70,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v8 | 8 | [Fraise-Runner-v8-debug.apk](apk/runner/Fraise-Runner-v8-debug.apk) |
 | v9 | 9 | [Fraise-Runner-v9-debug.apk](apk/runner/Fraise-Runner-v9-debug.apk) |
 | v10 | 10 | [Fraise-Runner-v10-debug.apk](apk/runner/Fraise-Runner-v10-debug.apk) |
-| **v11 — version courante** | **11** | **[Fraise-Runner-v11-debug.apk](apk/runner/Fraise-Runner-v11-debug.apk)** |
+| v11 | 11 | [Fraise-Runner-v11-debug.apk](apk/runner/Fraise-Runner-v11-debug.apk) |
+| **v12 — version courante** | **12** | **[Fraise-Runner-v12-debug.apk](apk/runner/Fraise-Runner-v12-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -87,7 +91,7 @@ La version courante est enregistrée dans `version.properties`. Les versions du 
 
 Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
 
-`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v11**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
+`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v12**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
 
 ## Signature release et sécurité du téléchargement
 
@@ -107,7 +111,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v11`, elle produit `v12` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v12`, elle produit `v13` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -115,7 +119,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v11`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v12`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
 
 ## Vérifications
 

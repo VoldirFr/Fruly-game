@@ -322,6 +322,40 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh takeawayCup() {
+        List<Float> values = new ArrayList<>();
+        int segments = 20;
+        for (int index = 0; index < segments; index++) {
+            float firstAngle = (float) (index * Math.PI * 2 / segments);
+            float secondAngle = (float) ((index + 1) * Math.PI * 2 / segments);
+            float[] bottomFirst = cupPoint(0.27f, 0f, firstAngle);
+            float[] bottomSecond = cupPoint(0.27f, 0f, secondAngle);
+            float[] topFirst = cupPoint(0.35f, 0.82f, firstAngle);
+            float[] topSecond = cupPoint(0.35f, 0.82f, secondAngle);
+            addAutoNormalTriangle(values, bottomFirst, bottomSecond, topSecond, 0xFFF8EE);
+            addAutoNormalTriangle(values, bottomFirst, topSecond, topFirst, 0xFFF8EE);
+            addAutoNormalTriangle(values,
+                    new float[]{0f, 0f, 0f}, bottomFirst, bottomSecond, 0xE8DCC8);
+        }
+        return new Mesh(values);
+    }
+
+    static Mesh disc(int segments, int rgb) {
+        List<Float> values = new ArrayList<>();
+        for (int index = 0; index < segments; index++) {
+            float firstAngle = (float) (index * Math.PI * 2 / segments);
+            float secondAngle = (float) ((index + 1) * Math.PI * 2 / segments);
+            float[] first = {0.5f * (float) Math.cos(firstAngle),
+                    0.5f * (float) Math.sin(firstAngle), 0f};
+            float[] second = {0.5f * (float) Math.cos(secondAngle),
+                    0.5f * (float) Math.sin(secondAngle), 0f};
+            float[] center = {0f, 0f, 0f};
+            addTriangle(values, center, first, second, new float[]{0f, 0f, 1f}, rgb);
+            addTriangle(values, center, second, first, new float[]{0f, 0f, -1f}, rgb);
+        }
+        return new Mesh(values);
+    }
+
     private static float[] ringPoint(float[] ring, float angle) {
         float irregularity = 1f + (float) Math.sin(angle * 3f + ring[0] * 5f) * 0.05f;
         return new float[]{

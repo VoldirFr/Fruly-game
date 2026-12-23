@@ -19,6 +19,7 @@
     <string name="menu_play">Jouer</string>
     <string name="menu_shop">Boutique</string>
     <string name="menu_laboratory">Laboratoire</string>
+    <string name="menu_tutorial">Tutoriel</string>
     <string name="menu_settings">Paramètres</string>
     <string name="menu_pseudo">Joueur : %1$s</string>
     <string name="registration_title">CRÉE TON JOUEUR</string>
@@ -34,13 +35,14 @@
     <string name="matcha_improve">Améliorer</string>
     <string name="matcha_unlocked">Objet débloqué : il peut parfois apparaître en jeu.</string>
     <string name="matcha_purchase_success">Gobelet de Matcha débloqué !</string>
-    <string name="matcha_not_enough">Il te faut 500 pièces pour acheter cet objet.</string>
     <string name="settings_title">PARAMÈTRES</string>
     <string name="settings_pseudo">Pseudo du joueur</string>
     <string name="settings_save">Enregistrer le pseudo</string>
     <string name="settings_saved">Pseudo enregistré.</string>
     <string name="settings_sound">Son du jeu</string>
     <string name="back">Retour</string>
+    <string name="tutorial_title">TUTORIEL</string>
+    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.</string>
     <plurals name="menu_coins_plural">
         <item quantity="one">%1$d pièce</item>
         <item quantity="other">%1$d pièces</item>
@@ -56,5 +58,9 @@
     <plurals name="matcha_price_plural">
         <item quantity="one">Prix : %1$d pièce</item>
         <item quantity="other">Prix : %1$d pièces</item>
+    </plurals>
+    <plurals name="matcha_not_enough_plural">
+        <item quantity="one">Il te faut %1$d pièce pour acheter cet objet.</item>
+        <item quantity="other">Il te faut %1$d pièces pour acheter cet objet.</item>
     </plurals>
 </resources>

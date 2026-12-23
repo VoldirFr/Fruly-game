@@ -94,10 +94,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh pepperBody;
     private Mesh pepperCap;
     private Mesh shakerHole;
+    private Mesh forkMetal;
     private Mesh coin;
     private Mesh greenCoin;
     private Mesh matchaCup;
-    private Mesh matchaLiquid;
+    private Mesh matchaLid;
+    private Mesh matchaLogo;
     private Mesh matchaBubble;
     private Mesh particleGold;
     private Mesh particleRed;
@@ -163,10 +165,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         pepperBody = Mesh.cylinderY(20, 0.5f, 1f, 0x4A3B35);
         pepperCap = Mesh.cylinderY(20, 0.5f, 1f, 0x8A6A47);
         shakerHole = Mesh.cube(0x4A4A46);
+        forkMetal = Mesh.cube(0xD9E2E8);
         coin = Mesh.coin(20);
         greenCoin = Mesh.coin(20, true);
-        matchaCup = Mesh.cylinderY(20, 0.5f, 1f, 0xE6F2D0);
-        matchaLiquid = Mesh.cylinderY(20, 0.38f, 0.18f, 0x5DAF67);
+        matchaCup = Mesh.takeawayCup();
+        matchaLid = Mesh.cylinderY(20, 0.5f, 1f, 0xF4F1E8);
+        matchaLogo = Mesh.disc(24, 0x2E9B62);
         matchaBubble = Mesh.sphere(10, 6, RunnerGame.MATCHA_GREEN);
         particleGold = Mesh.cube(0xFFD95A);
         particleRed = Mesh.cube(0xE85A68);
@@ -179,15 +183,15 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         strawberryArm = Mesh.cube(0xE85A68);
         strawberryPatch = Mesh.cube(0xF3A0A8);
         strawberryPore = Mesh.cube(0xB83A4B);
-        kitchenFloor = Mesh.cube(0xC9C2B8);
-        kitchenWall = Mesh.cube(0xF0EAE0);
-        kitchenCabinet = Mesh.cube(0xE7E0D5);
-        kitchenCounter = Mesh.cube(0xA9A39A);
-        kitchenDark = Mesh.cube(0xB8AEA0);
-        kitchenMetal = Mesh.cube(0xB9BEC0);
-        kitchenWindow = Mesh.cube(0xB9DCE8);
-        kitchenTile = Mesh.cube(0xDCD5CA);
-        kitchenJar = Mesh.cylinderY(12, 0.16f, 0.42f, 0xD9C6A5);
+        kitchenFloor = Mesh.cube(0x8FB9C9);
+        kitchenWall = Mesh.cube(0xF4C95D);
+        kitchenCabinet = Mesh.cube(0x4FAE9D);
+        kitchenCounter = Mesh.cube(0xE8894A);
+        kitchenDark = Mesh.cube(0x72506F);
+        kitchenMetal = Mesh.cube(0xD9E2E8);
+        kitchenWindow = Mesh.cube(0x69C5E8);
+        kitchenTile = Mesh.cube(0xF28C8C);
+        kitchenJar = Mesh.cylinderY(12, 0.16f, 0.42f, 0xE76F51);
         kitchenBurner = Mesh.cylinderY(16, 0.16f, 0.03f, 0x4A4A46);
         water = Mesh.water();
         incomingWave = Mesh.tsunami();
@@ -428,8 +432,14 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private void drawObstacles() {
         for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
-            if (obstacle.z < -80f || obstacle.z > 9f
-                    || obstacle.kind == RunnerGame.Obstacle.Kind.GLASS) {
+            if (obstacle.z < -80f || obstacle.z > 9f) {
+                continue;
+            }
+            if (obstacle.kind == RunnerGame.Obstacle.Kind.FORKS) {
+                drawForks(obstacle);
+                continue;
+            }
+            if (obstacle.kind == RunnerGame.Obstacle.Kind.GLASS) {
                 continue;
             }
             boolean pepper = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER;
@@ -451,6 +461,30 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 drawCube(shakerHole, obstacle.x, obstacle.height + 0.005f,
                         obstacle.z + obstacle.depth * 0.18f, 0.055f, 0.02f, 0.055f, 0f);
             }
+        }
+    }
+
+    private void drawForks(RunnerGame.Obstacle obstacle) {
+        drawFork(obstacle.x, obstacle.z - 0.12f, 0.48f, obstacle.width);
+        drawFork(obstacle.x, obstacle.z + 0.12f, -0.48f, obstacle.width);
+    }
+
+    private void drawFork(float x, float z, float angle, float width) {
+        float sine = (float) Math.sin(angle);
+        float cosine = (float) Math.cos(angle);
+        drawCubeZ(forkMetal, x, 0.85f, z, 0.14f, 1.7f, 0.14f,
+                (float) Math.toDegrees(angle));
+        float headX = x - sine * 1.55f;
+        float headY = cosine * 1.55f;
+        drawCubeZ(forkMetal, headX, headY, z, width * 0.85f, 0.12f, 0.12f,
+                (float) Math.toDegrees(angle));
+        for (int index = 0; index < 5; index++) {
+            float localX = (index - 2f) * width * 0.18f;
+            float localY = 1.95f;
+            float tineX = x + localX * cosine - localY * sine;
+            float tineY = localX * sine + localY * cosine;
+            drawCubeZ(forkMetal, tineX, tineY, z, 0.08f, 0.65f, 0.08f,
+                    (float) Math.toDegrees(angle));
         }
     }
 
@@ -482,12 +516,13 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 continue;
             }
             float bob = (float) Math.sin(elapsed * 3f + matcha.phase) * 0.08f;
-            drawCylinder(matchaCup, matcha.x, 0.04f + bob, matcha.z,
-                    0.62f, 0.72f, 0.62f);
-            drawCylinder(matchaLiquid, matcha.x, 0.58f + bob, matcha.z,
-                    0.72f, 1f, 0.72f);
-            drawCube(matchaLiquid, matcha.x + 0.18f, 0.92f + bob, matcha.z,
-                    0.055f, 0.55f, 0.055f, -12f);
+            drawCylinder(matchaCup, matcha.x, 0.04f + bob, matcha.z, 1f);
+            drawCylinder(matchaLid, matcha.x, 0.80f + bob, matcha.z,
+                    0.78f, 0.12f, 0.78f);
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, matcha.x, 0.43f + bob, matcha.z + 0.36f);
+            Matrix.scaleM(model, 0, 0.32f, 0.32f, 0.32f);
+            drawMesh(matchaLogo, model);
         }
     }
 
@@ -514,6 +549,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.rotateM(playerRoot, 0,
                 (game.getTargetX() - game.getPlayerX()) * -8f, 0f, 0f, 1f);
         Matrix.rotateM(playerRoot, 0, -6f, 1f, 0f, 0f);
+        if (game.isRolling()) {
+            float progress = 1f - game.getRollTime() / RunnerGame.ROLL_DURATION;
+            Matrix.translateM(playerRoot, 0, 0f, 0.30f, 0f);
+            Matrix.rotateM(playerRoot, 0, progress * 360f, 1f, 0f, 0f);
+            Matrix.scaleM(playerRoot, 0, 1.1f, 0.38f, 1.1f);
+        }
 
         drawLocalMesh(strawberryBody, 0f, 0.22f, 0f, 1f, 1f, 1f, 0f);
         drawLocalMesh(strawberryLeaves, 0f, 0.22f, 0f, 1f, 1f, 1f, 0f);
@@ -770,6 +811,23 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.rotateM(model, 0, angleY, 0f, 1f, 0f);
         Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
         drawMesh(mesh, model, alpha);
+    }
+
+    private void drawCubeZ(
+            Mesh mesh,
+            float x,
+            float y,
+            float z,
+            float scaleX,
+            float scaleY,
+            float scaleZ,
+            float angleZ
+    ) {
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        Matrix.rotateM(model, 0, angleZ, 0f, 0f, 1f);
+        Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
+        drawMesh(mesh, model);
     }
 
     private void drawCylinder(Mesh mesh, float x, float y, float z, float scale) {

@@ -1,7 +1,7 @@
 package fruly.game;
 
 final class MatchaProduct {
-    static final int COST = 500;
+    static final int COST = 30;
 
     private MatchaProduct() {
     }

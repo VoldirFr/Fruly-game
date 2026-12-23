@@ -24,6 +24,8 @@ final class HomeView extends ScrollView {
 
         void onLaboratory();
 
+        void onTutorial();
+
         void onSettings();
     }
 
@@ -124,6 +126,8 @@ final class HomeView extends ScrollView {
         addButton(content, R.string.menu_shop, Color.rgb(184, 126, 20), view -> listener.onShop());
         addButton(content, R.string.menu_laboratory, Color.rgb(45, 139, 150),
                 view -> listener.onLaboratory());
+        addButton(content, R.string.menu_tutorial, Color.rgb(105, 90, 160),
+                view -> listener.onTutorial());
 
         Space bottomSpace = new Space(context);
         content.addView(bottomSpace, new LinearLayout.LayoutParams(

@@ -127,6 +127,11 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onTutorial() {
+                showTutorial();
+            }
+
+            @Override
             public void onSettings() {
                 showSettings();
             }
@@ -189,10 +194,24 @@ public class MainActivity extends Activity {
                     Toast.makeText(this, R.string.matcha_purchase_success, Toast.LENGTH_SHORT).show();
                     showLaboratory();
                 } else {
-                    Toast.makeText(this, R.string.matcha_not_enough, Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getResources().getQuantityString(
+                            R.plurals.matcha_not_enough_plural,
+                            MatchaProduct.COST,
+                            MatchaProduct.COST
+                    ), Toast.LENGTH_LONG).show();
                 }
             });
         }
+        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+    }
+
+    private void showTutorial() {
+        homeView = null;
+        LinearLayout layout = createScreenLayout();
+        addText(layout, getString(R.string.tutorial_title), 32f,
+                Color.rgb(105, 90, 160), true);
+        addText(layout, getString(R.string.tutorial_controls), 18f,
+                Color.rgb(120, 78, 48), false);
         addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
     }
 

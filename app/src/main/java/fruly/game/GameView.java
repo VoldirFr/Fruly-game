@@ -168,6 +168,15 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         glView.queueEvent(game::endJumpCharge);
     }
 
+    private void slideDown() {
+        if (game.getState() == RunnerGame.State.RUNNING) {
+            glView.queueEvent(game::slideDown);
+            if (sound != null) {
+                sound.playClick();
+            }
+        }
+    }
+
     private void changeLane(int direction) {
         if (game.getState() == RunnerGame.State.RUNNING) {
             glView.queueEvent(() -> game.changeLane(direction));
@@ -213,6 +222,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         private float downY;
         private boolean controlConsumed;
         private boolean jumpDragging;
+        private boolean downDragging;
         private boolean restartRequested;
         private boolean menuRequested;
         private long stateChangedAt;
@@ -222,7 +232,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             super(context);
             setWillNotDraw(false);
             setBackgroundColor(Color.TRANSPARENT);
-            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. À la fin, choisis Rejouer ou Menu principal.");
+            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. Glisse vers le bas pour descendre vite ou faire une roulade. À la fin, choisis Rejouer ou Menu principal.");
         }
 
         @Override
@@ -250,10 +260,6 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             if (state == RunnerGame.State.RUNNING || state == RunnerGame.State.PAUSED) {
                 drawHud(canvas);
-            } else if (state == RunnerGame.State.READY) {
-                drawReady(canvas, now);
-            } else if (state == RunnerGame.State.INTRO) {
-                drawIntro(canvas);
             }
             if (state == RunnerGame.State.PAUSED) {
                 drawPause(canvas);
@@ -261,51 +267,9 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 drawGameOver(canvas);
             }
             drawSoundButton(canvas);
-            if (state == RunnerGame.State.READY
-                    || state == RunnerGame.State.INTRO
-                    || state == RunnerGame.State.RUNNING) {
+            if (state == RunnerGame.State.RUNNING) {
                 postInvalidateOnAnimation();
             }
-        }
-
-        private void drawIntro(Canvas canvas) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.argb(145, 48, 25, 12));
-            canvas.drawRect(0f, 0f, width, height * 0.09f, paint);
-            canvas.drawRect(0f, height * 0.91f, width, height, paint);
-            String message = game.getIntroTime() < 1.4f
-                    ? "Le verre se renverse…"
-                    : game.getIntroTime() < 3.2f ? "L’eau arrive !" : "Fuyez !";
-            drawFitText(canvas, message, width * 0.5f, height * 0.16f,
-                    sp(28), width * 0.84f, Color.WHITE, Paint.Align.CENTER, true, true);
-            if (game.getIntroTime() > 2.4f) {
-                drawFitText(canvas, "La vague vous suit", width * 0.5f, height * 0.84f,
-                        sp(19), width * 0.80f, Color.rgb(231, 247, 255),
-                        Paint.Align.CENTER, true, true);
-            }
-        }
-
-        private void drawReady(Canvas canvas, long now) {
-            drawFitText(canvas, "FRAISE RUNNER", width * 0.5f, height * 0.17f,
-                    width * 0.13f, width * 0.88f, Color.WHITE, Paint.Align.CENTER, true, true);
-            drawFitText(canvas, "3D  •  5 VOIES  •  FUYEZ L’EAU", width * 0.5f, height * 0.225f,
-                    sp(18), width * 0.88f, Color.rgb(255, 239, 196), Paint.Align.CENTER, true, true);
-            drawFitText(canvas, "COMPTE " + playerCoins + " PIÈCES  •  RECORD " + bestSteps + " PAS",
-                    width * 0.5f, height * 0.275f, sp(16), width * 0.88f,
-                    Color.WHITE, Paint.Align.CENTER, true, true);
-
-            int alpha = Math.round(190f + 65f * (float) Math.sin(now / 220f));
-            drawFitText(canvas, "TOUCHE POUR COURIR", width * 0.5f, height * 0.52f,
-                    sp(23), width * 0.86f, Color.argb(alpha, 255, 255, 255),
-                    Paint.Align.CENTER, true, true);
-            drawFitText(canvas, "Glisse ← → pour changer de voie", width * 0.5f, height * 0.655f,
-                    sp(18), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Glisse ↑ : saut immédiat", width * 0.5f, height * 0.715f,
-                    sp(18), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Maintiens ↑ pour sauter plus haut", width * 0.5f, height * 0.775f,
-                    sp(17), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Évite les obstacles et les vagues", width * 0.5f, height * 0.835f,
-                    sp(16), width * 0.80f, Color.rgb(155, 92, 25), Paint.Align.CENTER, true, false);
         }
 
         private void drawHud(Canvas canvas) {
@@ -496,6 +460,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 downY = event.getY();
                 controlConsumed = false;
                 jumpDragging = false;
+                downDragging = false;
                 restartRequested = false;
                 menuRequested = false;
                 if (soundButton.contains(downX, downY)) {
@@ -524,10 +489,17 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             if (action == MotionEvent.ACTION_MOVE) {
                 RunnerGame.State state = game.getState();
-                if (!controlConsumed && !jumpDragging && state == RunnerGame.State.RUNNING
+                if (!controlConsumed && !jumpDragging && !downDragging
+                        && state == RunnerGame.State.RUNNING
                         && deltaY < -touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
                     jumpDragging = true;
                     startChargedJump();
+                }
+                if (!controlConsumed && !jumpDragging && !downDragging
+                        && state == RunnerGame.State.RUNNING
+                        && deltaY > touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    downDragging = true;
+                    slideDown();
                 }
                 return true;
             }
@@ -537,11 +509,17 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     endChargedJump();
                 }
                 controlConsumed = false;
+                downDragging = false;
                 restartRequested = false;
                 menuRequested = false;
                 return true;
             }
             if (action != MotionEvent.ACTION_UP) {
+                return true;
+            }
+            if (downDragging) {
+                downDragging = false;
+                performClick();
                 return true;
             }
             if (jumpDragging) {
@@ -573,6 +551,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             } else if (state == RunnerGame.State.RUNNING) {
                 if (Math.abs(deltaX) > touchSlop && Math.abs(deltaX) > Math.abs(deltaY)) {
                     changeLane(deltaX > 0f ? 1 : -1);
+                } else if (deltaY > touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    slideDown();
                 } else if (deltaY < -touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
                     startOrJump();
                 } else if (Math.abs(deltaX) < touchSlop && Math.abs(deltaY) < touchSlop) {
