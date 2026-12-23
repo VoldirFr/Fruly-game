@@ -74,36 +74,36 @@ public final class SecurityUtilsTest {
                 "debug API user info rejected");
 
         String debugAsset = "https://github.com/VoldirFr/Fruly-game/raw/refs/heads/"
-                + branch + "/apk/runner/Fraise-Runner-v12-debug.apk";
-        check(SecurityUtils.createDebugApkUrl("v12", branch).equals(debugAsset),
+                + branch + "/apk/runner/Fraise-Runner-v13-debug.apk";
+        check(SecurityUtils.createDebugApkUrl("v13", branch).equals(debugAsset),
                 "debug APK URL created");
-        check(SecurityUtils.isOfficialDebugApkUrl(debugAsset, "v12", branch),
+        check(SecurityUtils.isOfficialDebugApkUrl(debugAsset, "v13", branch),
                 "official debug APK");
         check(SecurityUtils.isOfficialDebugApkUrl(
-                debugAsset.replace("github.com", "github.com:443"), "v12", branch),
+                debugAsset.replace("github.com", "github.com:443"), "v13", branch),
                 "debug APK on port 443");
         check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset, "v8", branch),
                 "wrong debug APK version rejected");
-        check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset, "v12", "main"),
+        check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset, "v13", "main"),
                 "wrong debug APK branch rejected");
         check(!SecurityUtils.isOfficialDebugApkUrl(
-                debugAsset.replace("debug.apk", "release.apk"), "v12", branch),
+                debugAsset.replace("debug.apk", "release.apk"), "v13", branch),
                 "release APK rejected from debug channel");
-        check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset + "?token=abc", "v12", branch),
+        check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset + "?token=abc", "v13", branch),
                 "debug APK query rejected");
-        check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset + "#apk", "v12", branch),
+        check(!SecurityUtils.isOfficialDebugApkUrl(debugAsset + "#apk", "v13", branch),
                 "debug APK fragment rejected");
         check(!SecurityUtils.isOfficialDebugApkUrl(
-                debugAsset.replace("https://", "http://"), "v12", branch),
+                debugAsset.replace("https://", "http://"), "v13", branch),
                 "cleartext debug APK rejected");
         check(!SecurityUtils.isOfficialDebugApkUrl(
-                debugAsset.replace("github.com", "evil.example"), "v12", branch),
+                debugAsset.replace("github.com", "evil.example"), "v13", branch),
                 "unofficial debug APK host rejected");
-        check(SecurityUtils.createDebugApkUrl("v12", "vibe/../main").isEmpty(),
+        check(SecurityUtils.createDebugApkUrl("v13", "vibe/../main").isEmpty(),
                 "branch traversal rejected");
         check(SecurityUtils.createDebugApkUrl("v09", branch).isEmpty(),
                 "invalid debug tag rejected");
-        check(SecurityUtils.createDebugApkUrl("v12", "vibe//main").isEmpty(),
+        check(SecurityUtils.createDebugApkUrl("v13", "vibe//main").isEmpty(),
                 "invalid debug branch rejected");
         System.out.println("SecurityUtilsTest: " + checks + " checks passed");
     }
