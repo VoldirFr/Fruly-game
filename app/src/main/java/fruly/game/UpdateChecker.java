@@ -49,8 +49,7 @@ final class UpdateChecker {
         void onComplete(Result result);
     }
 
-    private static final String FALLBACK_RELEASE_URL =
-            "https://github.com/VoldirFr/Fruly-game/releases";
+    private static final String FALLBACK_RELEASE_URL = SecurityUtils.OFFICIAL_RELEASES_URL;
 
     private final String endpointUrl;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -74,12 +73,15 @@ final class UpdateChecker {
     }
 
     private Result requestLatestRelease() throws Exception {
+        if (!SecurityUtils.isOfficialApiUrl(endpointUrl)) {
+            return Result.error("URL de mise à jour non officielle");
+        }
         HttpURLConnection connection = (HttpURLConnection) new URL(endpointUrl).openConnection();
         try {
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
-            connection.setInstanceFollowRedirects(true);
+            connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             connection.setRequestProperty("User-Agent", "Fruly-Update-Checker");
             connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
@@ -112,11 +114,12 @@ final class UpdateChecker {
             return Result.error("Tag de version invalide");
         }
 
-        String releaseUrl = release.optString("html_url", FALLBACK_RELEASE_URL);
-        if (!releaseUrl.startsWith("https://")) {
-            releaseUrl = FALLBACK_RELEASE_URL;
-        }
+        String candidateReleaseUrl = release.optString("html_url", "");
+        String releaseUrl = SecurityUtils.isOfficialReleaseUrl(candidateReleaseUrl, versionTag)
+                ? candidateReleaseUrl
+                : FALLBACK_RELEASE_URL;
         String downloadUrl = releaseUrl;
+        String expectedAssetName = "Fraise-Runner-" + versionTag + "-release.apk";
         JSONArray assets = release.optJSONArray("assets");
         if (assets != null) {
             for (int index = 0; index < assets.length(); index++) {
@@ -126,7 +129,8 @@ final class UpdateChecker {
                 }
                 String name = asset.optString("name", "");
                 String url = asset.optString("browser_download_url", "");
-                if (name.endsWith(".apk") && url.startsWith("https://")) {
+                if (expectedAssetName.equals(name)
+                        && SecurityUtils.isOfficialReleaseAsset(url, versionTag)) {
                     downloadUrl = url;
                     break;
                 }

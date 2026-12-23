@@ -39,6 +39,7 @@ if [[ -e "$exported_apk" ]]; then
     exit 1
 fi
 
+./scripts/test-security.sh
 ./scripts/test-versioning.sh
 ./scripts/test-player.sh
 ./scripts/test-runner.sh

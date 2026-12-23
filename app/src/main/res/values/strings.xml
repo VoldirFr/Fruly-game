@@ -8,6 +8,7 @@
     <string name="update_later">Plus tard</string>
     <string name="update_download">Télécharger</string>
     <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
+    <string name="update_unsafe_url">Lien de téléchargement refusé pour des raisons de sécurité.</string>
     <string name="menu_logo">FRAISE\nRUNNER</string>
     <string name="menu_subtitle">La fraise lyophilisée contre l’eau</string>
     <string name="menu_play">Jouer</string>

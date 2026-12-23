@@ -343,14 +343,26 @@ public class MainActivity extends Activity {
                 ))
                 .setNegativeButton(R.string.update_later, null)
                 .setPositiveButton(R.string.update_download, (dialog, which) ->
-                        openDownload(result.downloadUrl)
+                        openDownload(result)
                 )
                 .show();
     }
 
-    private void openDownload(String downloadUrl) {
+    private void openDownload(UpdateChecker.Result result) {
+        boolean officialPage = SecurityUtils.isOfficialReleaseUrl(
+                result.downloadUrl,
+                result.versionTag
+        );
+        boolean officialAsset = SecurityUtils.isOfficialReleaseAsset(
+                result.downloadUrl,
+                result.versionTag
+        );
+        if (!officialPage && !officialAsset) {
+            Toast.makeText(this, R.string.update_unsafe_url, Toast.LENGTH_LONG).show();
+            return;
+        }
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(result.downloadUrl)));
         } catch (ActivityNotFoundException exception) {
             Toast.makeText(this, R.string.update_browser_error, Toast.LENGTH_LONG).show();
         }

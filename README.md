@@ -66,7 +66,16 @@ La version courante est enregistrée dans `version.properties`. Les versions du 
 - Une version à jour affiche une confirmation ; une erreur réseau affiche un message non bloquant.
 - L’installation reste manuelle et confirmée par l’utilisateur.
 
-Le dépôt doit être public et les releases doivent contenir les APK en pièces jointes. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Les limites de débit de l’API GitHub non authentifiée peuvent s’appliquer. Le gameplay fonctionne hors ligne.
+Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans redirection automatique, identifiants, query ou fragment. Un futur bouton de site devra pointer vers ces URLs officielles ; tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
+
+## Signature release et sécurité du téléchargement
+
+- Les APK `debug` servent aux tests et ne garantissent aucun statut Play Protect. La confiance dépend de la signature release, du keystore et du canal de distribution.
+- `./scripts/create-release-keystore.sh` crée localement un keystore RSA dans `$HOME/.fruly/`, sans écraser une clé existante. Les formats de keystore sont exclus de Git.
+- `./scripts/build-secure-release.sh` exige `FRULY_KEYSTORE`, `FRULY_KEY_ALIAS`, `FRULY_STORE_PASSWORD` et `FRULY_KEY_PASSWORD`. Il refuse une configuration incomplète, vérifie l’APK avec `apksigner`, compare le signataire au release précédent et n’incrémente la version qu’après succès.
+- Les mots de passe doivent rester dans l’environnement local. Ne les envoie pas dans le chat et ne commit jamais le keystore.
+- Le HTTP en clair, les sauvegardes cloud et les transferts de données sont désactivés. Une release signée avec une nouvelle clé ne peut pas mettre à jour un APK debug : une réinstallation sera nécessaire et les données locales ne seront pas sauvegardées.
+- Le workflow a été testé avec un keystore jetable sur deux versions isolées, puis la clé et les APK de test ont été supprimés. Aucune release de production n’est générée sans ton keystore.
 
 ## Compiler la version suivante
 
@@ -93,6 +102,7 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v6`, pa
 ./scripts/test-runner.sh
 ./scripts/test-versioning.sh
 ./scripts/test-player.sh
+./scripts/test-security.sh
 ./gradlew clean assembleDebug lintDebug
 ```
 

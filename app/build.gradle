@@ -14,6 +14,15 @@ if (!(versionTag ==~ /^v[1-9][0-9]*$/)) {
 }
 def versionNumber = versionTag.substring(1).toInteger()
 def updateUrl = project.findProperty('frulyUpdateUrl') ?: 'https://api.github.com/repos/VoldirFr/Fruly-game/releases/latest'
+def releaseKeystore = System.getenv('FRULY_KEYSTORE')
+def releaseKeyAlias = System.getenv('FRULY_KEY_ALIAS')
+def releaseStorePassword = System.getenv('FRULY_STORE_PASSWORD')
+def releaseKeyPassword = System.getenv('FRULY_KEY_PASSWORD')
+def releaseSigningValues = [releaseKeystore, releaseKeyAlias, releaseStorePassword, releaseKeyPassword]
+def releaseSigningConfigured = releaseSigningValues.every { value -> value != null && !value.isEmpty() }
+if (!releaseSigningConfigured && releaseSigningValues.any { value -> value != null && !value.isEmpty() }) {
+    throw new GradleException('Signature release incomplète: définis FRULY_KEYSTORE, FRULY_KEY_ALIAS, FRULY_STORE_PASSWORD et FRULY_KEY_PASSWORD, ou aucune de ces variables.')
+}
 
 android {
     namespace 'fruly.game'
@@ -33,9 +42,23 @@ android {
         buildConfig true
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

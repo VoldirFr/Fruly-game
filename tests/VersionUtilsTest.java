@@ -10,6 +10,7 @@ public final class VersionUtilsTest {
         check(VersionUtils.parseVersionCode("v4") == 4, "v4");
         check(VersionUtils.parseVersionCode("v5") == 5, "v5");
         check(VersionUtils.parseVersionCode("v6") == 6, "v6");
+        check(VersionUtils.parseVersionCode("v7") == 7, "v7");
         check(VersionUtils.parseVersionCode("v10") == 10, "v10");
         check(VersionUtils.parseVersionCode("v11") == 11, "v11");
         check(VersionUtils.parseVersionCode(null) == -1, "null");
@@ -31,6 +32,8 @@ public final class VersionUtilsTest {
         check(!VersionUtils.isUpdateAvailable(5, 4), "v5 is newer than v4");
         check(VersionUtils.isUpdateAvailable(5, 6), "v5 can update to v6");
         check(!VersionUtils.isUpdateAvailable(6, 5), "v6 is newer than v5");
+        check(VersionUtils.isUpdateAvailable(6, 7), "v6 can update to v7");
+        check(!VersionUtils.isUpdateAvailable(7, 6), "v7 is newer than v6");
         check(VersionUtils.isUpdateAvailable(9, 10), "v9 can update to v10");
         check(!VersionUtils.isUpdateAvailable(10, 9), "v10 is newer than v9");
         check(!VersionUtils.isUpdateAvailable(4, 4), "v4 is current");
