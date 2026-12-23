@@ -8,4 +8,40 @@
     <string name="update_later">Plus tard</string>
     <string name="update_download">Télécharger</string>
     <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
+    <string name="menu_logo">FRAISE\nRUNNER</string>
+    <string name="menu_subtitle">La fraise lyophilisée contre l’eau</string>
+    <string name="menu_play">Jouer</string>
+    <string name="menu_shop">Boutique</string>
+    <string name="menu_laboratory">Laboratoire</string>
+    <string name="menu_settings">Paramètres</string>
+    <string name="menu_pseudo">Joueur : %1$s</string>
+    <string name="registration_title">CRÉE TON JOUEUR</string>
+    <string name="registration_message">Choisis un pseudo pour enregistrer ta partie et retrouver tes pièces.</string>
+    <string name="registration_hint">Ton pseudo</string>
+    <string name="registration_button">Créer mon joueur</string>
+    <string name="registration_error">Utilise entre 1 et 20 caractères.</string>
+    <string name="shop_title">BOUTIQUE</string>
+    <string name="laboratory_title">LABORATOIRE</string>
+    <string name="settings_title">PARAMÈTRES</string>
+    <string name="settings_pseudo">Pseudo du joueur</string>
+    <string name="settings_save">Enregistrer le pseudo</string>
+    <string name="settings_saved">Pseudo enregistré.</string>
+    <string name="settings_sound">Son du jeu</string>
+    <string name="back">Retour</string>
+    <plurals name="menu_coins_plural">
+        <item quantity="one">%1$d pièce</item>
+        <item quantity="other">%1$d pièces</item>
+    </plurals>
+    <plurals name="menu_record_plural">
+        <item quantity="one">Record : %1$d pas  •  %2$s</item>
+        <item quantity="other">Record : %1$d pas  •  %2$s</item>
+    </plurals>
+    <plurals name="shop_message_plural">
+        <item quantity="one">La boutique ouvrira bientôt.\nSolde : %1$d pièce.</item>
+        <item quantity="other">La boutique ouvrira bientôt.\nSolde : %1$d pièces.</item>
+    </plurals>
+    <plurals name="laboratory_message_plural">
+        <item quantity="one">Le laboratoire ouvrira bientôt.\nRecord actuel : %1$d pas.</item>
+        <item quantity="other">Le laboratoire ouvrira bientôt.\nRecord actuel : %1$d pas.</item>
+    </plurals>
 </resources>

@@ -1,7 +1,7 @@
 package fruly.game;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -16,17 +16,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+@SuppressLint("ViewConstructor")
 public class GameView extends FrameLayout implements RunnerRenderer.EventListener {
-    private static final String PREFERENCES_NAME = "fruly_runner_preferences";
-    private static final String BEST_STEPS_KEY = "runner_best_steps";
-    private static final String PLAYER_COINS_KEY = "runner_player_coins";
-    private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
-
     private final RunnerGame game = new RunnerGame();
+    private final PlayerProfile playerProfile;
     private final GLSurfaceView glView;
     private final RunnerRenderer renderer;
     private final OverlayView overlay;
-    private final SharedPreferences preferences;
     private final Typeface regularTypeface = Typeface.create("sans-serif", Typeface.NORMAL);
     private final Typeface boldTypeface = Typeface.create("sans-serif-black", Typeface.BOLD);
 
@@ -36,15 +32,15 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
     private volatile boolean soundEnabled;
     private int roundStartBestSteps;
 
-    GameView(Context context) {
+    GameView(Context context, PlayerProfile playerProfile) {
         super(context);
+        this.playerProfile = playerProfile;
         setFocusable(true);
         setKeepScreenOn(true);
-        preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
-        bestSteps = preferences.getInt(BEST_STEPS_KEY, 0);
-        playerCoins = preferences.getInt(PLAYER_COINS_KEY, 0);
+        bestSteps = playerProfile.getBestSteps();
+        playerCoins = playerProfile.getCoins();
         roundStartBestSteps = bestSteps;
-        soundEnabled = preferences.getBoolean(SOUND_ENABLED_KEY, true);
+        soundEnabled = playerProfile.isSoundEnabled();
         sound = new GameSound(context, soundEnabled);
 
         renderer = new RunnerRenderer(game, this);
@@ -102,8 +98,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         if (sound != null) {
             sound.playCollect();
         }
-        playerCoins += count;
-        preferences.edit().putInt(PLAYER_COINS_KEY, playerCoins).apply();
+        playerProfile.addCoins(count);
+        playerCoins = playerProfile.getCoins();
         overlay.post(() -> {
             overlay.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             overlay.invalidate();
@@ -115,11 +111,9 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         if (sound != null) {
             sound.playSplash();
         }
-        bestSteps = Math.max(bestSteps, game.getStepCount());
-        preferences.edit()
-                .putInt(BEST_STEPS_KEY, bestSteps)
-                .putInt(PLAYER_COINS_KEY, playerCoins)
-                .apply();
+        playerProfile.recordSteps(game.getStepCount());
+        bestSteps = playerProfile.getBestSteps();
+        playerCoins = playerProfile.getCoins();
         overlay.post(() -> {
             overlay.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             overlay.invalidate();
@@ -180,7 +174,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
 
     private void toggleSound() {
         soundEnabled = !soundEnabled;
-        preferences.edit().putBoolean(SOUND_ENABLED_KEY, soundEnabled).apply();
+        playerProfile.setSoundEnabled(soundEnabled);
         if (sound != null) {
             sound.setEnabled(soundEnabled);
             sound.playClick();

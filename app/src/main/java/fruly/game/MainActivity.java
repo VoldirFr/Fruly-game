@@ -5,18 +5,31 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private PlayerProfile playerProfile;
     private GameView gameView;
+    private HomeView homeView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,8 +39,12 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        gameView = new GameView(this);
-        setContentView(gameView);
+        playerProfile = new PlayerProfile(this);
+        if (playerProfile.isRegistered()) {
+            showHome();
+        } else {
+            showRegistration();
+        }
         hideSystemUi();
         checkForUpdates();
     }
@@ -35,14 +52,34 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        gameView.onHostResume();
+        if (gameView != null) {
+            gameView.onHostResume();
+        }
+        if (homeView != null) {
+            homeView.refresh();
+        }
         hideSystemUi();
     }
 
     @Override
     protected void onPause() {
-        gameView.onHostPause();
+        if (gameView != null) {
+            gameView.onHostPause();
+        }
         super.onPause();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (gameView != null) {
+            showHome();
+            return;
+        }
+        if (homeView != null || !playerProfile.isRegistered()) {
+            finish();
+            return;
+        }
+        showHome();
     }
 
     @Override
@@ -51,6 +88,222 @@ public class MainActivity extends Activity {
         if (hasFocus) {
             hideSystemUi();
         }
+    }
+
+    private void showRegistration() {
+        releaseGame();
+        homeView = null;
+        LinearLayout layout = createScreenLayout();
+        addText(layout, getString(R.string.registration_title), 32f,
+                Color.rgb(201, 45, 73), true);
+        addText(layout, getString(R.string.registration_message), 17f,
+                Color.rgb(120, 78, 48), false);
+        EditText pseudoInput = addPseudoInput(layout, "");
+        addButton(layout, R.string.registration_button, Color.rgb(201, 45, 73), view -> {
+            if (playerProfile.setPseudo(pseudoInput.getText().toString())) {
+                showHome();
+            } else {
+                pseudoInput.setError(getString(R.string.registration_error));
+            }
+        });
+    }
+
+    private void showHome() {
+        releaseGame();
+        homeView = new HomeView(this, playerProfile, new HomeView.Listener() {
+            @Override
+            public void onPlay() {
+                showGame();
+            }
+
+            @Override
+            public void onShop() {
+                showShop();
+            }
+
+            @Override
+            public void onLaboratory() {
+                showLaboratory();
+            }
+
+            @Override
+            public void onSettings() {
+                showSettings();
+            }
+        });
+        setContentView(homeView);
+        hideSystemUi();
+    }
+
+    private void showGame() {
+        releaseGame();
+        homeView = null;
+        gameView = new GameView(this, playerProfile);
+        setContentView(gameView);
+        gameView.onHostResume();
+        hideSystemUi();
+    }
+
+    private void showShop() {
+        homeView = null;
+        LinearLayout layout = createScreenLayout();
+        addText(layout, getString(R.string.shop_title), 32f,
+                Color.rgb(184, 126, 20), true);
+        int coins = playerProfile.getCoins();
+        addText(layout, getResources().getQuantityString(
+                R.plurals.shop_message_plural,
+                coins,
+                coins
+        ), 19f, Color.rgb(120, 78, 48), false);
+        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+    }
+
+    private void showLaboratory() {
+        homeView = null;
+        LinearLayout layout = createScreenLayout();
+        addText(layout, getString(R.string.laboratory_title), 32f,
+                Color.rgb(45, 139, 150), true);
+        int bestSteps = playerProfile.getBestSteps();
+        addText(layout, getResources().getQuantityString(
+                R.plurals.laboratory_message_plural,
+                bestSteps,
+                bestSteps
+        ), 19f, Color.rgb(120, 78, 48), false);
+        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+    }
+
+    private void showSettings() {
+        homeView = null;
+        LinearLayout layout = createScreenLayout();
+        addText(layout, getString(R.string.settings_title), 32f,
+                Color.rgb(120, 78, 48), true);
+        addText(layout, getString(R.string.settings_pseudo), 17f,
+                Color.rgb(120, 78, 48), true);
+        EditText pseudoInput = addPseudoInput(layout, playerProfile.getPseudo());
+
+        Switch soundSwitch = new Switch(this);
+        soundSwitch.setText(R.string.settings_sound);
+        soundSwitch.setTextColor(Color.rgb(120, 78, 48));
+        soundSwitch.setTextSize(18f);
+        soundSwitch.setChecked(playerProfile.isSoundEnabled());
+        soundSwitch.setPadding(0, dp(12), 0, dp(12));
+        soundSwitch.setOnCheckedChangeListener((button, checked) ->
+                playerProfile.setSoundEnabled(checked));
+        layout.addView(soundSwitch, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        addButton(layout, R.string.settings_save, Color.rgb(201, 45, 73), view -> {
+            if (playerProfile.setPseudo(pseudoInput.getText().toString())) {
+                Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show();
+                showHome();
+            } else {
+                pseudoInput.setError(getString(R.string.registration_error));
+            }
+        });
+        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+    }
+
+    private void releaseGame() {
+        if (gameView != null) {
+            gameView.onHostPause();
+            gameView = null;
+        }
+    }
+
+    private LinearLayout createScreenLayout() {
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+        GradientDrawable background = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFFFFF7E8, 0xFFF1D5AE}
+        );
+        scrollView.setBackground(background);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER_HORIZONTAL);
+        int padding = dp(28);
+        layout.setPadding(padding, padding, padding, padding);
+        scrollView.addView(layout, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        setContentView(scrollView);
+        return layout;
+    }
+
+    private void addText(
+            LinearLayout layout,
+            CharSequence text,
+            float size,
+            int color,
+            boolean bold
+    ) {
+        TextView textView = new TextView(this);
+        textView.setText(text);
+        textView.setTextSize(size);
+        textView.setTextColor(color);
+        textView.setGravity(Gravity.CENTER);
+        if (bold) {
+            textView.setTypeface(Typeface.DEFAULT_BOLD);
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        params.setMargins(0, dp(12), 0, dp(12));
+        layout.addView(textView, params);
+    }
+
+    private EditText addPseudoInput(LinearLayout layout, String currentPseudo) {
+        EditText input = new EditText(this);
+        input.setHint(R.string.registration_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setSingleLine(true);
+        input.setMaxLines(1);
+        input.setText(currentPseudo);
+        input.setSelection(input.getText().length());
+        input.setTextSize(20f);
+        input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        params.setMargins(0, dp(12), 0, dp(16));
+        layout.addView(input, params);
+        return input;
+    }
+
+    private void addButton(
+            LinearLayout layout,
+            int textResource,
+            int color,
+            View.OnClickListener listener
+    ) {
+        Button button = new Button(this);
+        button.setText(textResource);
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(18f);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setAllCaps(false);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(14));
+        button.setBackground(background);
+        button.setOnClickListener(listener);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(56)
+        );
+        params.setMargins(dp(8), dp(10), dp(8), dp(10));
+        layout.addView(button, params);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void checkForUpdates() {

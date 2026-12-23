@@ -2,6 +2,15 @@
 
 Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des endless runners. Une fraise lyophilisée low-poly court sur une table en bois infinie à **5 voies** et collecte des **pièces dorées**.
 
+## Accueil et profil
+
+- Au premier lancement, ou si aucun pseudo n’est enregistré, l’application demande un **pseudo de 1 à 20 caractères** avant d’afficher l’accueil.
+- Le menu d’accueil propose **Jouer**, **Boutique** et **Laboratoire**, ainsi qu’un **engrenage de paramètres**.
+- Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
+- Les paramètres permettent de modifier le pseudo et de couper ou réactiver le son.
+- La boutique et le laboratoire ont leurs propres écrans avec retour ; leurs contenus détaillés seront ajoutés ultérieurement.
+- Le bouton Retour Android ramène du jeu ou des écrans secondaires vers l’accueil.
+
 ## Jouer
 
 - **Glisser à gauche ou à droite** pour changer de voie.
@@ -39,7 +48,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v2 | 2 | [Fraise-Runner-v2-debug.apk](apk/runner/Fraise-Runner-v2-debug.apk) |
 | v3 | 3 | [Fraise-Runner-v3-debug.apk](apk/runner/Fraise-Runner-v3-debug.apk) |
 | v4 | 4 | [Fraise-Runner-v4-debug.apk](apk/runner/Fraise-Runner-v4-debug.apk) |
-| **v5 — version courante** | **5** | **[Fraise-Runner-v5-debug.apk](apk/runner/Fraise-Runner-v5-debug.apk)** |
+| v5 | 5 | [Fraise-Runner-v5-debug.apk](apk/runner/Fraise-Runner-v5-debug.apk) |
+| **v6 — version courante** | **6** | **[Fraise-Runner-v6-debug.apk](apk/runner/Fraise-Runner-v6-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -67,7 +77,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v5`, elle produit `v6` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v6`, elle produit `v7` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -75,13 +85,14 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v5`, par exemple.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v6`, par exemple.
 
 ## Vérifications
 
 ```bash
 ./scripts/test-runner.sh
 ./scripts/test-versioning.sh
+./scripts/test-player.sh
 ./gradlew clean assembleDebug lintDebug
 ```
 

@@ -40,6 +40,7 @@ if [[ -e "$exported_apk" ]]; then
 fi
 
 ./scripts/test-versioning.sh
+./scripts/test-player.sh
 ./scripts/test-runner.sh
 mkdir -p apk/runner
 
