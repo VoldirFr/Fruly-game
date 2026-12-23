@@ -12,6 +12,16 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 
 La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièces sont générés procéduralement. Aucun modèle 3D, texture ou moteur tiers n’est nécessaire.
 
+## Cuisine, poursuite et intro
+
+- Le bois utilise une palette neutre et universelle, avec des tons clairs peu saturés.
+- Une cuisine procédurale entoure la table : sol, murs, carrelage, placards, plans de travail, poignées, bocaux, fenêtre, réfrigérateur, cuisinière, foyers et hotte. Un brouillard de profondeur adoucit l’arrière-plan.
+- Au toucher initial, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course.
+- Un verre placé derrière la fraise bascule sans traverser la table. Un filet d’eau apparaît, puis une nappe transparente avec vagues et écume avance sur le bois.
+- Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
+
+La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate et irrégulière, des pores, des zones pâles, des akènes jaune pâle et des miettes rouges/roses. Cet aspect sec, poreux et friable suit l’apparence réelle des fraises lyophilisées plutôt que l’aspect brillant d’une fraise fraîche.
+
 ## APK du runner
 
 | Version | versionCode | APK de débogage |
@@ -63,3 +73,11 @@ Pour compiler uniquement la version courante :
 ```
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+
+Les shaders OpenGL ES 100 sont également validés avec `glslangValidator`. La validation visuelle sur émulateur reste limitée par les blocages QEMU de l’environnement de build ; une capture sur appareil n’est pas revendiquée.
+
+## Références visuelles
+
+- [Guide visuel des fraises lyophilisées — Eherbal](https://eherbal.co/what-do-freeze-dried-strawberries-look-like-a-visual-guide-to-their-unique-appearance/)
+- [Fraises lyophilisées — L’Île aux Épices](https://ileauxepices.com/fruits-secs/746-fraise-lyophilisee.html)
+- [Conseils et guide des fraises lyophilisées — Lyochef](https://lyochef.com/blogs/guides-conseils-pratiques/fraise-lyophilisee)

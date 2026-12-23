@@ -174,11 +174,83 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh water() {
+        List<Float> values = new ArrayList<>();
+        int xSegments = 24;
+        int zSegments = 16;
+        int[] colors = {0x3A9FD5, 0x55B6E3, 0x2F8FC8, 0x72C7EC};
+        for (int zIndex = 0; zIndex < zSegments; zIndex++) {
+            for (int xIndex = 0; xIndex < xSegments; xIndex++) {
+                float[] first = waterPoint(xIndex, zIndex, xSegments, zSegments);
+                float[] second = waterPoint(xIndex + 1, zIndex, xSegments, zSegments);
+                float[] third = waterPoint(xIndex + 1, zIndex + 1, xSegments, zSegments);
+                float[] fourth = waterPoint(xIndex, zIndex + 1, xSegments, zSegments);
+                int color = colors[(xIndex + zIndex) % colors.length];
+                addAutoNormalTriangle(values, first, third, second, color);
+                addAutoNormalTriangle(values, first, fourth, third, color);
+            }
+        }
+        return new Mesh(values);
+    }
+
+    private static float[] waterPoint(int xIndex, int zIndex, int xSegments, int zSegments) {
+        float x = -3.75f + 7.5f * xIndex / xSegments;
+        float z = 8f * zIndex / zSegments;
+        float y = 0.025f + (float) Math.sin(x * 2.4f + z * 1.7f) * 0.035f;
+        return new float[]{x, y, z};
+    }
+
+    static Mesh glass() {
+        List<Float> values = new ArrayList<>();
+        int segments = 20;
+        for (int index = 0; index < segments; index++) {
+            float firstAngle = (float) (index * Math.PI * 2 / segments);
+            float secondAngle = (float) ((index + 1) * Math.PI * 2 / segments);
+            float[] bottomFirst = cupPoint(0.27f, 0f, firstAngle);
+            float[] bottomSecond = cupPoint(0.27f, 0f, secondAngle);
+            float[] topFirst = cupPoint(0.35f, 0.85f, firstAngle);
+            float[] topSecond = cupPoint(0.35f, 0.85f, secondAngle);
+            float[] innerFirst = cupPoint(0.32f, 0.85f, firstAngle);
+            float[] innerSecond = cupPoint(0.32f, 0.85f, secondAngle);
+            addAutoNormalTriangle(values, bottomFirst, bottomSecond, topSecond, 0xD9F2FA);
+            addAutoNormalTriangle(values, bottomFirst, topSecond, topFirst, 0xD9F2FA);
+            addAutoNormalTriangle(values, topFirst, topSecond, innerSecond, 0xF4FBFF);
+            addAutoNormalTriangle(values, topFirst, innerSecond, innerFirst, 0xF4FBFF);
+            addAutoNormalTriangle(values,
+                    new float[]{0f, 0f, 0f}, bottomSecond, bottomFirst, 0xB9E2EE);
+        }
+        return new Mesh(values);
+    }
+
+    private static float[] cupPoint(float radius, float y, float angle) {
+        return new float[]{(float) Math.cos(angle) * radius, y, (float) Math.sin(angle) * radius};
+    }
+
+    static Mesh cylinderY(int segments, float radius, float height, int rgb) {
+        List<Float> values = new ArrayList<>();
+        for (int index = 0; index < segments; index++) {
+            float firstAngle = (float) (index * Math.PI * 2 / segments);
+            float secondAngle = (float) ((index + 1) * Math.PI * 2 / segments);
+            float[] bottomFirst = cupPoint(radius, 0f, firstAngle);
+            float[] bottomSecond = cupPoint(radius, 0f, secondAngle);
+            float[] topFirst = cupPoint(radius, height, firstAngle);
+            float[] topSecond = cupPoint(radius, height, secondAngle);
+            addAutoNormalTriangle(values, bottomFirst, bottomSecond, topSecond, rgb);
+            addAutoNormalTriangle(values, bottomFirst, topSecond, topFirst, rgb);
+            addAutoNormalTriangle(values,
+                    new float[]{0f, height, 0f}, topSecond, topFirst, rgb);
+            addAutoNormalTriangle(values,
+                    new float[]{0f, 0f, 0f}, bottomFirst, bottomSecond, rgb);
+        }
+        return new Mesh(values);
+    }
+
     private static float[] ringPoint(float[] ring, float angle) {
+        float irregularity = 1f + (float) Math.sin(angle * 3f + ring[0] * 5f) * 0.05f;
         return new float[]{
-                (float) Math.cos(angle) * ring[1],
+                (float) Math.cos(angle) * ring[1] * irregularity,
                 ring[0],
-                (float) Math.sin(angle) * ring[1]
+                (float) Math.sin(angle) * ring[1] * irregularity
         };
     }
 

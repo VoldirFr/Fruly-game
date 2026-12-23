@@ -8,6 +8,7 @@ import java.util.Random;
 final class RunnerGame {
     enum State {
         READY,
+        INTRO,
         RUNNING,
         PAUSED,
         GAME_OVER
@@ -59,8 +60,22 @@ final class RunnerGame {
         float velocityZ;
         float life;
         final float maxLife;
+        final int color;
 
         Particle(float x, float y, float z, float velocityX, float velocityY, float velocityZ, float life) {
+            this(x, y, z, velocityX, velocityY, velocityZ, life, 0xFFD95A);
+        }
+
+        Particle(
+                float x,
+                float y,
+                float z,
+                float velocityX,
+                float velocityY,
+                float velocityZ,
+                float life,
+                int color
+        ) {
             this.x = x;
             this.y = y;
             this.z = z;
@@ -69,6 +84,7 @@ final class RunnerGame {
             this.velocityZ = velocityZ;
             this.life = life;
             this.maxLife = life;
+            this.color = color;
         }
     }
 
@@ -90,6 +106,11 @@ final class RunnerGame {
     private float elapsed;
     private float spawnDistance = 8f;
     private int rowCounter;
+    private float introTime;
+    private float waterX;
+    private float waterZ;
+    private float glassAngle;
+    private float crumbTimer;
 
     RunnerGame() {
         this(new Random());
@@ -116,6 +137,11 @@ final class RunnerGame {
         elapsed = 0f;
         spawnDistance = 8f;
         rowCounter = 0;
+        introTime = 0f;
+        waterX = playerX;
+        waterZ = 3.4f;
+        glassAngle = 0f;
+        crumbTimer = 0.1f;
         for (int index = 0; index < 6; index++) {
             spawnRow(-14f - index * 10f);
         }
@@ -126,10 +152,55 @@ final class RunnerGame {
         state = State.RUNNING;
     }
 
+    void startIntro() {
+        reset();
+        for (Coin coin : coinItems) {
+            coin.z -= 8f;
+        }
+        for (Obstacle obstacle : obstacles) {
+            obstacle.z -= 8f;
+        }
+        state = State.INTRO;
+    }
+
     void updateIdle(float deltaSeconds) {
         float delta = Math.min(deltaSeconds, 0.05f);
         elapsed += delta;
         runPhase += delta * 4f;
+        if (state == State.GAME_OVER) {
+            waterZ = Math.max(-1.2f, waterZ - delta * 1.4f);
+            waterX += (playerX - waterX) * Math.min(1f, delta * 2.8f);
+        }
+    }
+
+    void updateIntro(float deltaSeconds) {
+        if (state != State.INTRO) {
+            return;
+        }
+        float delta = Math.min(deltaSeconds, 0.05f);
+        introTime += delta;
+        elapsed += delta;
+        runPhase += delta * 5f;
+        glassAngle = Math.min(105f, Math.max(0f, (introTime - 0.7f) * 75f));
+        if (introTime > 1.4f) {
+            waterZ = Math.max(2.2f, 3.4f - (introTime - 1.4f) * 0.8f);
+        }
+        waterX += (playerX - waterX) * Math.min(1f, delta * 2.8f);
+        if (introTime > 2.2f) {
+            float introSpeed = 4f;
+            distance += introSpeed * delta;
+            runPhase += delta * 4f;
+            for (Coin coin : coinItems) {
+                coin.z += introSpeed * delta;
+            }
+            for (Obstacle obstacle : obstacles) {
+                obstacle.z += introSpeed * delta;
+            }
+        }
+        if (introTime >= 4.6f) {
+            waterZ = 2.2f;
+            state = State.RUNNING;
+        }
     }
 
     void update(float deltaSeconds) {
@@ -142,6 +213,13 @@ final class RunnerGame {
         distance += speed * delta;
         runPhase += delta * (6f + speed * 0.4f);
         playerX += (targetX - playerX) * Math.min(1f, delta * 12f);
+        waterX += (playerX - waterX) * Math.min(1f, delta * 2.8f);
+        waterZ = 2.2f + (float) Math.sin(elapsed * 1.8f) * 0.12f;
+        crumbTimer -= delta;
+        if (crumbTimer <= 0f) {
+            crumbTimer = 0.12f + random.nextFloat() * 0.08f;
+            spawnCrumb();
+        }
 
         if (playerY > 0f || playerVelocityY > 0f) {
             playerVelocityY = Math.max(-22f, playerVelocityY - 20f * delta);
@@ -241,6 +319,20 @@ final class RunnerGame {
                     0.45f + random.nextFloat() * 0.35f
             ));
         }
+    }
+
+    private void spawnCrumb() {
+        int color = random.nextBoolean() ? 0xE85A68 : 0xF3A0A8;
+        particles.add(new Particle(
+                playerX + (random.nextFloat() - 0.5f) * 0.5f,
+                0.25f + random.nextFloat() * 0.5f,
+                0.25f,
+                (random.nextFloat() - 0.5f) * 0.8f,
+                0.6f + random.nextFloat(),
+                1f + random.nextFloat() * 1.5f,
+                0.35f + random.nextFloat() * 0.25f,
+                color
+        ));
     }
 
     void spawnRow(float z) {
@@ -352,6 +444,22 @@ final class RunnerGame {
 
     float getElapsed() {
         return elapsed;
+    }
+
+    float getIntroTime() {
+        return introTime;
+    }
+
+    float getGlassAngle() {
+        return glassAngle;
+    }
+
+    float getWaterX() {
+        return waterX;
+    }
+
+    float getWaterZ() {
+        return waterZ;
     }
 
     List<Coin> getCoinItems() {

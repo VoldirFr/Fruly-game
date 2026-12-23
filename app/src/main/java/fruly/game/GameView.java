@@ -123,7 +123,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         RunnerGame.State state = game.getState();
         if (state == RunnerGame.State.READY || state == RunnerGame.State.GAME_OVER) {
             roundStartBest = bestCoins;
-            glView.queueEvent(game::start);
+            glView.queueEvent(game::startIntro);
             if (sound != null) {
                 sound.playFlap();
             }
@@ -219,6 +219,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 drawHud(canvas);
             } else if (state == RunnerGame.State.READY) {
                 drawReady(canvas, now);
+            } else if (state == RunnerGame.State.INTRO) {
+                drawIntro(canvas);
             }
             if (state == RunnerGame.State.PAUSED) {
                 drawPause(canvas);
@@ -228,13 +230,32 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             drawSoundButton(canvas);
         }
 
+        private void drawIntro(Canvas canvas) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.argb(45, 48, 25, 12));
+            canvas.drawRect(0f, 0f, width, height, paint);
+            paint.setColor(Color.argb(145, 48, 25, 12));
+            canvas.drawRect(0f, 0f, width, height * 0.09f, paint);
+            canvas.drawRect(0f, height * 0.91f, width, height, paint);
+            String message = game.getIntroTime() < 1.4f
+                    ? "Le verre se renverse…"
+                    : game.getIntroTime() < 3.2f ? "L’eau arrive !" : "Fuyez !";
+            drawFitText(canvas, message, width * 0.5f, height * 0.16f,
+                    sp(28), width * 0.84f, Color.WHITE, Paint.Align.CENTER, true, true);
+            if (game.getIntroTime() > 2.4f) {
+                drawFitText(canvas, "La vague vous suit", width * 0.5f, height * 0.84f,
+                        sp(19), width * 0.80f, Color.rgb(231, 247, 255),
+                        Paint.Align.CENTER, true, true);
+            }
+        }
+
         private void drawReady(Canvas canvas, long now) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.argb(65, 48, 25, 12));
             canvas.drawRect(0f, 0f, width, height, paint);
             drawFitText(canvas, "FRAISE RUNNER", width * 0.5f, height * 0.17f,
                     width * 0.13f, width * 0.88f, Color.WHITE, Paint.Align.CENTER, true, true);
-            drawFitText(canvas, "3D  •  5 VOIES  •  PIÈCES DORÉES", width * 0.5f, height * 0.225f,
+            drawFitText(canvas, "3D  •  5 VOIES  •  FUYEZ L’EAU", width * 0.5f, height * 0.225f,
                     sp(18), width * 0.88f, Color.rgb(255, 239, 196), Paint.Align.CENTER, true, true);
 
             int alpha = Math.round(190f + 65f * (float) Math.sin(now / 220f));

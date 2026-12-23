@@ -21,8 +21,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "attribute vec4 aColor;\n" +
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
+            "varying float vDepth;\n" +
             "void main() {\n" +
             "  gl_Position = uViewProjection * uModel * aPosition;\n" +
+            "  vDepth = gl_Position.z / gl_Position.w;\n" +
             "  mat3 normalMatrix = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz);\n" +
             "  vec3 normal = normalize(normalMatrix * aNormal);\n" +
             "  float diffuse = max(dot(normal, normalize(vec3(0.35, 0.85, 0.45))), 0.0);\n" +
@@ -32,10 +34,15 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private static final String FRAGMENT_SHADER =
             "precision mediump float;\n" +
+            "uniform float uAlpha;\n" +
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
+            "varying float vDepth;\n" +
             "void main() {\n" +
-            "  gl_FragColor = vec4(vColor.rgb * vLight, vColor.a);\n" +
+            "  float fog = smoothstep(0.70, 0.98, vDepth);\n" +
+            "  vec3 lit = vColor.rgb * vLight;\n" +
+            "  vec3 fogColor = vec3(0.96, 0.93, 0.86);\n" +
+            "  gl_FragColor = vec4(mix(lit, fogColor, fog * 0.72), vColor.a * uAlpha);\n" +
             "}\n";
 
     private static final float[][] SEEDS = {
@@ -45,6 +52,13 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             {4.35f, 0.50f, 0.46f}, {5.05f, 0.82f, 0.45f},
             {5.75f, 0.60f, 0.48f}, {0.55f, 0.95f, 0.40f},
             {2.65f, 1.02f, 0.36f}, {4.75f, 1.08f, 0.32f}
+    };
+
+    private static final float[][] PALE_PATCHES = {
+            {0.35f, 0.50f, 0.47f}, {1.25f, 0.76f, 0.48f},
+            {2.05f, 0.44f, 0.44f}, {2.85f, 0.88f, 0.43f},
+            {3.55f, 0.58f, 0.47f}, {4.25f, 0.92f, 0.40f},
+            {5.15f, 0.52f, 0.46f}, {5.85f, 0.82f, 0.42f}
     };
 
     private final RunnerGame game;
@@ -65,6 +79,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private int colorHandle;
     private int modelHandle;
     private int viewProjectionHandle;
+    private int alphaHandle;
 
     private Mesh woodLight;
     private Mesh woodDark;
@@ -74,13 +89,31 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh crate;
     private Mesh crateSlat;
     private Mesh coin;
-    private Mesh particle;
+    private Mesh particleGold;
+    private Mesh particleRed;
+    private Mesh particlePink;
     private Mesh strawberryBody;
     private Mesh strawberryLeaves;
     private Mesh strawberryStem;
     private Mesh strawberrySeed;
     private Mesh strawberryLeg;
     private Mesh strawberryArm;
+    private Mesh strawberryPatch;
+    private Mesh strawberryPore;
+    private Mesh kitchenFloor;
+    private Mesh kitchenWall;
+    private Mesh kitchenCabinet;
+    private Mesh kitchenCounter;
+    private Mesh kitchenDark;
+    private Mesh kitchenMetal;
+    private Mesh kitchenWindow;
+    private Mesh kitchenTile;
+    private Mesh kitchenJar;
+    private Mesh kitchenBurner;
+    private Mesh water;
+    private Mesh waterFoam;
+    private Mesh glass;
+    private Mesh glassWater;
 
     RunnerRenderer(RunnerGame game, EventListener eventListener) {
         this.game = game;
@@ -94,8 +127,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceCreated(GL10 unused, EGLConfig config) {
-        GLES20.glClearColor(0.96f, 0.89f, 0.75f, 1f);
+        GLES20.glClearColor(0.96f, 0.93f, 0.86f, 1f);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
         program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition");
@@ -103,22 +138,41 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         colorHandle = GLES20.glGetAttribLocation(program, "aColor");
         modelHandle = GLES20.glGetUniformLocation(program, "uModel");
         viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
+        alphaHandle = GLES20.glGetUniformLocation(program, "uAlpha");
 
-        woodLight = Mesh.cube(0xB97942);
-        woodDark = Mesh.cube(0xA9652F);
-        woodGrain = Mesh.cube(0x75421F);
-        woodRail = Mesh.cube(0x6E3D20);
-        laneGroove = Mesh.cube(0x85502A);
-        crate = Mesh.cube(0x8E5A2E);
-        crateSlat = Mesh.cube(0xC98B4B);
+        woodLight = Mesh.cube(0xC7A87A);
+        woodDark = Mesh.cube(0xB99B70);
+        woodGrain = Mesh.cube(0x9A7B55);
+        woodRail = Mesh.cube(0x8A6A47);
+        laneGroove = Mesh.cube(0xA88A62);
+        crate = Mesh.cube(0x9A6A3F);
+        crateSlat = Mesh.cube(0xD0A56B);
         coin = Mesh.coin(20);
-        particle = Mesh.cube(0xFFD95A);
+        particleGold = Mesh.cube(0xFFD95A);
+        particleRed = Mesh.cube(0xE85A68);
+        particlePink = Mesh.cube(0xF3A0A8);
         strawberryBody = Mesh.strawberryBody();
         strawberryLeaves = Mesh.strawberryLeaves();
-        strawberryStem = Mesh.cube(0x3E9B4F);
-        strawberrySeed = Mesh.cube(0xFFE3A3);
+        strawberryStem = Mesh.cube(0x6E9B62);
+        strawberrySeed = Mesh.cube(0xE8D6A0);
         strawberryLeg = Mesh.cube(0x9E2F3E);
-        strawberryArm = Mesh.cube(0xD93450);
+        strawberryArm = Mesh.cube(0xE85A68);
+        strawberryPatch = Mesh.cube(0xF3A0A8);
+        strawberryPore = Mesh.cube(0xB83A4B);
+        kitchenFloor = Mesh.cube(0xC9C2B8);
+        kitchenWall = Mesh.cube(0xF0EAE0);
+        kitchenCabinet = Mesh.cube(0xE7E0D5);
+        kitchenCounter = Mesh.cube(0xA9A39A);
+        kitchenDark = Mesh.cube(0xB8AEA0);
+        kitchenMetal = Mesh.cube(0xB9BEC0);
+        kitchenWindow = Mesh.cube(0xB9DCE8);
+        kitchenTile = Mesh.cube(0xDCD5CA);
+        kitchenJar = Mesh.cylinderY(12, 0.16f, 0.42f, 0xD9C6A5);
+        kitchenBurner = Mesh.cylinderY(16, 0.16f, 0.03f, 0x4A4A46);
+        water = Mesh.water();
+        waterFoam = Mesh.cube(0xE7F7FF);
+        glass = Mesh.glass();
+        glassWater = Mesh.cylinderY(20, 0.29f, 0.55f, 0x4FB3E8);
         lastFrameNanos = 0L;
     }
 
@@ -136,7 +190,9 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             elapsed += delta;
             RunnerGame.State previousState = game.getState();
             int previousCoins = game.getCoinCount();
-            if (previousState == RunnerGame.State.RUNNING) {
+            if (previousState == RunnerGame.State.INTRO) {
+                game.updateIntro(delta);
+            } else if (previousState == RunnerGame.State.RUNNING) {
                 game.update(delta);
             } else {
                 game.updateIdle(delta);
@@ -158,11 +214,14 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glUseProgram(program);
         updateCamera();
         GLES20.glUniformMatrix4fv(viewProjectionHandle, 1, false, viewProjection, 0);
+        drawKitchen();
         drawTable();
         drawObstacles();
         drawCoins();
-        drawParticles();
         drawPlayer();
+        drawWater();
+        drawGlass();
+        drawParticles();
     }
 
     private float frameDelta() {
@@ -176,6 +235,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void updateCamera() {
+        if (game.getState() == RunnerGame.State.INTRO) {
+            updateIntroCamera();
+            return;
+        }
         float cameraX = game.getPlayerX() * 0.32f;
         Matrix.setLookAtM(
                 view,
@@ -191,6 +254,98 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 0f
         );
         Matrix.multiplyMM(viewProjection, 0, projection, 0, view, 0);
+    }
+
+    private void updateIntroCamera() {
+        float time = Math.max(0f, Math.min(1f, (game.getIntroTime() - 1.2f) / 2.8f));
+        float eased = time * time * (3f - 2f * time);
+        float startAngle = (float) Math.atan2(4.2f, -4.8f);
+        float angle = startAngle * (1f - eased);
+        float radius = 6.4f + (10.5f - 6.4f) * eased;
+        float centerX = game.getPlayerX() * 0.32f;
+        float cameraX = centerX + (float) Math.sin(angle) * radius;
+        float cameraZ = RunnerGame.PLAYER_Z + (float) Math.cos(angle) * radius;
+        float cameraY = 2.6f + (4.8f - 2.6f) * eased;
+        float lookX = 0.8f + (centerX * 0.70f - 0.8f) * eased;
+        float lookY = 0.65f + (0.7f - 0.65f) * eased;
+        float lookZ = 2f + (-6f - 2f) * eased;
+        Matrix.setLookAtM(
+                view,
+                0,
+                cameraX,
+                cameraY,
+                cameraZ,
+                lookX,
+                lookY,
+                lookZ,
+                0f,
+                1f,
+                0f
+        );
+        Matrix.multiplyMM(viewProjection, 0, projection, 0, view, 0);
+    }
+
+    private void drawKitchen() {
+        drawKitchenBackdrop();
+        float distance = game.getDistance();
+        float offset = distance % 8f;
+        int baseIndex = (int) Math.floor(distance / 8f);
+        for (int index = 0; index < 6; index++) {
+            float z = 4f - index * 8f + offset;
+            int kitchenIndex = baseIndex + index;
+            drawCube(kitchenFloor, 0f, -0.40f, z, 16f, 0.20f, 7.96f, 0f);
+            drawCube(kitchenWall, -7.7f, 2.6f, z, 0.25f, 5.6f, 7.96f, 0f);
+            drawCube(kitchenWall, 7.7f, 2.6f, z, 0.25f, 5.6f, 7.96f, 0f);
+            drawCube(kitchenTile, -7.52f, 1.65f, z, 0.08f, 1.5f, 7.9f, 0f);
+            drawCube(kitchenTile, 7.52f, 1.65f, z, 0.08f, 1.5f, 7.9f, 0f);
+            drawCube(kitchenCabinet, -6.25f, 0.45f, z, 2.3f, 1.1f, 7.8f, 0f);
+            drawCube(kitchenCabinet, 6.25f, 0.45f, z, 2.3f, 1.1f, 7.8f, 0f);
+            drawCube(kitchenCounter, -6.25f, 1.05f, z, 2.4f, 0.14f, 7.9f, 0f);
+            drawCube(kitchenCounter, 6.25f, 1.05f, z, 2.4f, 0.14f, 7.9f, 0f);
+            if ((kitchenIndex & 1) == 0) {
+                drawCube(kitchenCabinet, -6.45f, 3.25f, z, 1.8f, 1.5f, 7.8f, 0f);
+                drawCube(kitchenCabinet, 6.45f, 3.25f, z, 1.8f, 1.5f, 7.8f, 0f);
+            }
+            for (int door = 0; door < 3; door++) {
+                float doorZ = z - 2.4f + door * 2.4f;
+                drawCube(kitchenDark, -5.08f, 0.48f, doorZ, 0.05f, 0.78f, 1.8f, 0f);
+                drawCube(kitchenDark, 5.08f, 0.48f, doorZ, 0.05f, 0.78f, 1.8f, 0f);
+                drawCube(kitchenMetal, -4.99f, 0.65f, doorZ + 0.55f, 0.06f, 0.06f, 0.35f, 0f);
+                drawCube(kitchenMetal, 4.99f, 0.65f, doorZ + 0.55f, 0.06f, 0.06f, 0.35f, 0f);
+            }
+            drawCylinder(kitchenJar, -6.1f, 1.13f, z + 1.5f, 1f);
+            drawCylinder(kitchenJar, 6.1f, 1.13f, z - 1.2f, 1f);
+        }
+    }
+
+    private void drawKitchenBackdrop() {
+        drawCube(kitchenWall, 0f, 2.8f, -55f, 16f, 6f, 0.3f, 0f);
+        drawCube(kitchenFloor, 0f, -0.40f, -52f, 16f, 0.20f, 6f, 0f);
+        drawCube(kitchenCabinet, 0f, 0.55f, -53.5f, 10f, 1.1f, 1.6f, 0f);
+        drawCube(kitchenCounter, 0f, 1.14f, -53.5f, 10.2f, 0.14f, 1.7f, 0f);
+        drawCube(kitchenCabinet, -3.8f, 3.5f, -54.2f, 3.2f, 1.5f, 0.8f, 0f);
+        drawCube(kitchenCabinet, 3.8f, 3.5f, -54.2f, 3.2f, 1.5f, 0.8f, 0f);
+
+        drawCube(kitchenWindow, 0f, 3.5f, -54.75f, 3.2f, 2.1f, 0.08f, 0f);
+        drawCube(kitchenCabinet, -1.65f, 3.5f, -54.65f, 0.12f, 2.3f, 0.12f, 0f);
+        drawCube(kitchenCabinet, 1.65f, 3.5f, -54.65f, 0.12f, 2.3f, 0.12f, 0f);
+        drawCube(kitchenCabinet, 0f, 2.45f, -54.65f, 3.4f, 0.12f, 0.12f, 0f);
+        drawCube(kitchenCabinet, 0f, 4.55f, -54.65f, 3.4f, 0.12f, 0.12f, 0f);
+        drawCube(kitchenCabinet, 0f, 3.5f, -54.65f, 0.08f, 2.1f, 0.10f, 0f);
+        drawCube(kitchenCabinet, 0f, 3.5f, -54.65f, 3.2f, 0.08f, 0.10f, 0f);
+
+        drawCube(kitchenCounter, -5.7f, 1.45f, -53.5f, 1.8f, 2.9f, 1.5f, 0f);
+        drawCube(kitchenDark, -5.7f, 1.55f, -52.72f, 1.65f, 0.05f, 0.05f, 0f);
+        drawCube(kitchenMetal, -5.15f, 1.75f, -52.65f, 0.07f, 0.65f, 0.07f, 0f);
+        drawCube(kitchenDark, 5.3f, 0.65f, -53.5f, 2f, 1.3f, 1.5f, 0f);
+        drawCube(kitchenCounter, 5.3f, 1.33f, -53.5f, 2.1f, 0.10f, 1.6f, 0f);
+        drawCylinder(kitchenBurner, 4.75f, 1.39f, -53.9f, 1f);
+        drawCylinder(kitchenBurner, 5.75f, 1.39f, -53.9f, 1f);
+        drawCylinder(kitchenBurner, 4.75f, 1.39f, -53.1f, 1f);
+        drawCylinder(kitchenBurner, 5.75f, 1.39f, -53.1f, 1f);
+        drawCube(kitchenMetal, 5.3f, 3f, -53.8f, 2.2f, 0.35f, 1.4f, 0f);
+        drawCylinder(kitchenJar, -1.2f, 1.23f, -53.3f, 1f);
+        drawCylinder(kitchenJar, 1.2f, 1.23f, -53.3f, 1f);
     }
 
     private void drawTable() {
@@ -254,14 +409,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         }
     }
 
-    private void drawParticles() {
-        for (RunnerGame.Particle particleItem : game.getParticles()) {
-            float scale = 0.07f * (particleItem.life / particleItem.maxLife);
-            drawCube(particle, particleItem.x, particleItem.y, particleItem.z,
-                    scale, scale, scale, elapsed * 100f);
-        }
-    }
-
     private void drawPlayer() {
         float runPhase = game.getRunPhase();
         float bob = game.getState() == RunnerGame.State.RUNNING
@@ -283,6 +430,19 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             drawLocalCube(strawberrySeed, x, 0.22f + seed[1], z,
                     0.055f, 0.075f, 0.035f, seed[0] * 57.2958f);
         }
+        for (float[] patch : PALE_PATCHES) {
+            float x = (float) Math.cos(patch[0]) * patch[2];
+            float z = (float) Math.sin(patch[0]) * patch[2];
+            drawLocalCube(strawberryPatch, x, 0.22f + patch[1], z,
+                    0.11f, 0.07f, 0.025f, patch[0] * 57.2958f);
+        }
+        for (int index = 0; index < 4; index++) {
+            float[] seed = SEEDS[index * 2];
+            float x = (float) Math.cos(seed[0]) * seed[2] * 1.01f;
+            float z = (float) Math.sin(seed[0]) * seed[2] * 1.01f;
+            drawLocalCube(strawberryPore, x, 0.25f + seed[1], z,
+                    0.035f, 0.045f, 0.020f, seed[0] * 57.2958f);
+        }
 
         float stride = (float) Math.sin(runPhase) * 0.18f;
         drawLocalCube(strawberryLeg, -0.20f, 0.16f, stride,
@@ -293,6 +453,93 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 0.14f, 0.42f, 0.14f, -25f);
         drawLocalCube(strawberryArm, 0.52f, 0.82f, stride * 0.7f,
                 0.14f, 0.42f, 0.14f, 25f);
+    }
+
+    private void drawWater() {
+        RunnerGame.State state = game.getState();
+        if (state == RunnerGame.State.READY
+                || (state == RunnerGame.State.INTRO && game.getIntroTime() < 0.9f)) {
+            return;
+        }
+        GLES20.glDepthMask(false);
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, game.getWaterX(), 0.035f, game.getWaterZ());
+        drawMesh(water, model, 0.82f);
+        for (int index = 0; index < 4; index++) {
+            float waveZ = game.getWaterZ() + 0.12f + index * 0.32f
+                    + (float) Math.sin(elapsed * 4f + index * 1.4f) * 0.12f;
+            float waveX = game.getWaterX() + (float) Math.sin(elapsed * 2.3f + index) * 0.12f;
+            drawCubeAlpha(waterFoam, waveX, 0.09f, waveZ,
+                    7.3f - index * 0.25f, 0.045f, 0.09f,
+                    (float) Math.sin(elapsed * 2f + index) * 0.08f, 0.75f);
+        }
+        GLES20.glDepthMask(true);
+    }
+
+    private void drawGlass() {
+        RunnerGame.State state = game.getState();
+        if (state != RunnerGame.State.READY && state != RunnerGame.State.INTRO) {
+            return;
+        }
+        if (state == RunnerGame.State.INTRO && game.getIntroTime() > 3.4f) {
+            return;
+        }
+        double angle = Math.toRadians(game.getGlassAngle());
+        float sine = (float) Math.sin(angle);
+        float cosine = (float) Math.cos(angle);
+        float lift = 0.35f * sine + Math.max(0f, -0.85f * cosine);
+        Matrix.setIdentityM(playerRoot, 0);
+        Matrix.translateM(playerRoot, 0, 1.35f, 0.02f + lift, 2.4f);
+        Matrix.rotateM(playerRoot, 0, game.getGlassAngle(), 0f, 0f, 1f);
+        GLES20.glDepthMask(false);
+        drawLocalMeshAlpha(glass, 0f, 0f, 0f, 1f, 1f, 1f, 0f, 0.30f);
+        float remaining = state == RunnerGame.State.READY
+                ? 1f
+                : Math.max(0.15f, 1f - game.getIntroTime() * 0.22f);
+        drawLocalMeshAlpha(glassWater, 0f, 0.05f, 0f,
+                1f, remaining, 1f, 0f, 0.60f);
+        drawPourStream(sine, cosine, lift);
+        GLES20.glDepthMask(true);
+    }
+
+    private void drawPourStream(float sine, float cosine, float lift) {
+        if (game.getState() != RunnerGame.State.INTRO) {
+            return;
+        }
+        float time = game.getIntroTime();
+        if (time < 0.9f || time > 2.8f) {
+            return;
+        }
+        float mouthX = 1.35f - 0.85f * sine;
+        float mouthY = 0.02f + lift + 0.85f * cosine;
+        float targetY = 0.08f;
+        float targetZ = game.getWaterZ() + 0.2f;
+        float deltaY = mouthY - targetY;
+        float deltaZ = 2.4f - targetZ;
+        if (deltaY <= 0.05f) {
+            return;
+        }
+        float length = (float) Math.sqrt(deltaY * deltaY + deltaZ * deltaZ);
+        float angleX = (float) Math.toDegrees(Math.atan2(deltaZ, deltaY));
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, mouthX, (mouthY + targetY) * 0.5f, (2.4f + targetZ) * 0.5f);
+        Matrix.rotateM(model, 0, angleX, 1f, 0f, 0f);
+        Matrix.scaleM(model, 0, 0.075f, length, 0.075f);
+        drawMesh(waterFoam, model, 0.55f);
+    }
+
+    private void drawParticles() {
+        for (RunnerGame.Particle particleItem : game.getParticles()) {
+            Mesh mesh = particleGold;
+            if (particleItem.color == 0xE85A68) {
+                mesh = particleRed;
+            } else if (particleItem.color == 0xF3A0A8) {
+                mesh = particlePink;
+            }
+            float scale = 0.07f * (particleItem.life / particleItem.maxLife);
+            drawCube(mesh, particleItem.x, particleItem.y, particleItem.z,
+                    scale, scale, scale, elapsed * 100f);
+        }
     }
 
     private void drawLocalCube(
@@ -318,12 +565,26 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             float scaleZ,
             float angleZ
     ) {
+        drawLocalMeshAlpha(mesh, x, y, z, scaleX, scaleY, scaleZ, angleZ, 1f);
+    }
+
+    private void drawLocalMeshAlpha(
+            Mesh mesh,
+            float x,
+            float y,
+            float z,
+            float scaleX,
+            float scaleY,
+            float scaleZ,
+            float angleZ,
+            float alpha
+    ) {
         Matrix.setIdentityM(local, 0);
         Matrix.translateM(local, 0, x, y, z);
         Matrix.rotateM(local, 0, angleZ, 0f, 0f, 1f);
         Matrix.scaleM(local, 0, scaleX, scaleY, scaleZ);
         Matrix.multiplyMM(model, 0, playerRoot, 0, local, 0);
-        drawMesh(mesh, model);
+        drawMesh(mesh, model, alpha);
     }
 
     private void drawCube(
@@ -336,15 +597,41 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             float scaleZ,
             float angleY
     ) {
+        drawCubeAlpha(mesh, x, y, z, scaleX, scaleY, scaleZ, angleY, 1f);
+    }
+
+    private void drawCubeAlpha(
+            Mesh mesh,
+            float x,
+            float y,
+            float z,
+            float scaleX,
+            float scaleY,
+            float scaleZ,
+            float angleY,
+            float alpha
+    ) {
         Matrix.setIdentityM(model, 0);
         Matrix.translateM(model, 0, x, y, z);
         Matrix.rotateM(model, 0, angleY, 0f, 1f, 0f);
         Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
+        drawMesh(mesh, model, alpha);
+    }
+
+    private void drawCylinder(Mesh mesh, float x, float y, float z, float scale) {
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        Matrix.scaleM(model, 0, scale, scale, scale);
         drawMesh(mesh, model);
     }
 
     private void drawMesh(Mesh mesh, float[] modelMatrix) {
+        drawMesh(mesh, modelMatrix, 1f);
+    }
+
+    private void drawMesh(Mesh mesh, float[] modelMatrix, float alpha) {
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, modelMatrix, 0);
+        GLES20.glUniform1f(alphaHandle, alpha);
         mesh.draw(positionHandle, normalHandle, colorHandle);
     }
 

@@ -13,6 +13,9 @@ public final class RunnerGameTest {
         testJumpClearsObstacle();
         testSpawnLeavesFreeLanes();
         testNoDuplicateCoins();
+        testIntroSequence();
+        testWaterFollowsPlayer();
+        testFreezeDriedCrumbs();
         testObjectRecycling();
         System.out.println("RunnerGameTest: " + checks + " checks passed");
     }
@@ -107,6 +110,50 @@ public final class RunnerGameTest {
                 }
             }
         }
+    }
+
+    private static void testIntroSequence() {
+        RunnerGame game = new RunnerGame(new Random(9));
+        game.startIntro();
+        check(game.getState() == RunnerGame.State.INTRO, "intro state starts");
+        check(game.getGlassAngle() == 0f, "glass starts upright");
+        for (int index = 0; index < 20; index++) {
+            game.updateIntro(0.05f);
+        }
+        check(game.getGlassAngle() > 0f, "glass tips during intro");
+        for (int index = 0; index < 80; index++) {
+            game.updateIntro(0.05f);
+        }
+        check(game.getState() == RunnerGame.State.RUNNING, "intro hands over to running");
+        check(game.getGlassAngle() == 105f, "glass tip angle is capped");
+        check(game.getWaterZ() <= 2.3f, "water follows behind the strawberry");
+        check(game.getIntroTime() >= 4.6f, "intro has a readable duration");
+    }
+
+    private static void testWaterFollowsPlayer() {
+        RunnerGame game = new RunnerGame(new Random(11));
+        game.start();
+        game.getObstacles().clear();
+        game.getCoinItems().clear();
+        game.changeLane(1);
+        for (int index = 0; index < 20; index++) {
+            game.update(0.05f);
+        }
+        check(game.getPlayerX() > 0f, "player changes lane");
+        check(game.getWaterX() > 0f, "water follows toward the player lane");
+        check(game.getWaterX() < game.getPlayerX(), "water lags behind the player movement");
+        check(Math.abs(game.getWaterZ() - 2.2f) <= 0.13f, "running waves stay behind the player");
+    }
+
+    private static void testFreezeDriedCrumbs() {
+        RunnerGame game = new RunnerGame(new Random(10));
+        game.start();
+        game.getObstacles().clear();
+        for (int index = 0; index < 3; index++) {
+            game.update(0.05f);
+        }
+        check(!game.getParticles().isEmpty(), "running creates dry crumbs");
+        check(game.getParticles().get(0).color != 0xFFD95A, "crumbs use strawberry colors");
     }
 
     private static void testObjectRecycling() {
