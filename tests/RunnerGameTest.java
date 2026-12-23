@@ -11,6 +11,10 @@ public final class RunnerGameTest {
         testChargedJumpHigher();
         testStepScore();
         testCoinCollection();
+        testCoinHitboxVectors();
+        testHighCoinsRequireJump();
+        testCoinArcShape();
+        testCoinArcsRequireChargedJump();
         testObstacleCollision();
         testJumpClearsObstacle();
         testObstacleKinds();
@@ -121,6 +125,145 @@ public final class RunnerGameTest {
         check(game.getStepCount() == 0, "coin is not score");
         check(game.getCoinItems().isEmpty(), "collected coin is removed");
         check(!game.getParticles().isEmpty(), "collection creates particles");
+    }
+
+    private static void testCoinHitboxVectors() {
+        RunnerGame.Vec3 groundedCenter = new RunnerGame.Vec3(
+                0f, RunnerGame.PLAYER_HITBOX_CENTER_Y, RunnerGame.PLAYER_Z);
+        RunnerGame.Vec3 halfExtents = RunnerGame.PLAYER_HITBOX_HALF_EXTENTS;
+        check(RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, RunnerGame.GROUND_COIN_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: ground coin overlaps the body");
+        check(!RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, 1.20f, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: old lower high coin cannot be collected grounded");
+        check(!RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, 1.55f, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: old upper high coin cannot be collected grounded");
+        check(!RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, RunnerGame.JUMP_COIN_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: jump coin is above the grounded body");
+        check(!RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, RunnerGame.ARC_COIN_MIN_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: arc coin is above the grounded body");
+        check(RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(RunnerGame.PLAYER_HITBOX_HALF_X
+                                        + RunnerGame.COIN_HITBOX_RADIUS,
+                                RunnerGame.PLAYER_HITBOX_CENTER_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: horizontal boundary uses the sphere radius");
+        check(!RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(RunnerGame.PLAYER_HITBOX_HALF_X
+                                        + RunnerGame.COIN_HITBOX_RADIUS + 0.01f,
+                                RunnerGame.PLAYER_HITBOX_CENTER_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
+                "vector: horizontal outside point does not hit");
+
+        RunnerGame.Vec3 simplePeakCenter = new RunnerGame.Vec3(
+                0f, RunnerGame.PLAYER_HITBOX_CENTER_Y + 1.45f, RunnerGame.PLAYER_Z);
+        RunnerGame.Vec3 chargedPeakCenter = new RunnerGame.Vec3(
+                0f, RunnerGame.PLAYER_HITBOX_CENTER_Y + 3.10f, RunnerGame.PLAYER_Z);
+        check(RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, RunnerGame.JUMP_COIN_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, simplePeakCenter, halfExtents),
+                "vector: simple jump reaches a jump coin");
+        check(!RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, RunnerGame.ARC_COIN_MIN_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, simplePeakCenter, halfExtents),
+                "vector: simple jump cannot reach an arc");
+        check(RunnerGame.sphereIntersectsBox(
+                        new RunnerGame.Vec3(0f, RunnerGame.ARC_COIN_PEAK_Y, 0f),
+                        RunnerGame.COIN_HITBOX_RADIUS, chargedPeakCenter, halfExtents),
+                "vector: charged jump reaches the arc peak");
+    }
+
+    private static void testHighCoinsRequireJump() {
+        RunnerGame grounded = new RunnerGame(new Random(39));
+        grounded.start();
+        clearCourse(grounded);
+        grounded.getCoinItems().add(new RunnerGame.Coin(
+                grounded.getPlayerX(), RunnerGame.JUMP_COIN_Y, 0.1f, 0f));
+        grounded.update(0.01f);
+        check(grounded.getCoinCount() == 0, "grounded player cannot collect a high coin");
+        check(grounded.getCoinItems().size() == 1, "uncollected high coin remains");
+
+        RunnerGame jumping = new RunnerGame(new Random(40));
+        jumping.start();
+        clearCourse(jumping);
+        jumping.jump();
+        for (int index = 0; index < 5; index++) {
+            jumping.update(0.05f);
+        }
+        jumping.getCoinItems().add(new RunnerGame.Coin(
+                jumping.getPlayerX(), RunnerGame.JUMP_COIN_Y, 0f, 0f));
+        jumping.update(0.01f);
+        check(jumping.getCoinCount() == 1, "simple jump collects a high coin");
+    }
+
+    private static void testCoinArcShape() {
+        RunnerGame game = new RunnerGame(new Random(41));
+        game.start();
+        clearCourse(game);
+        game.spawnCoinArc(2, -20f);
+        check(game.getCoinItems().size() == RunnerGame.ARC_COIN_COUNT,
+                "arc contains seven coins");
+        for (int index = 0; index < RunnerGame.ARC_COIN_COUNT; index++) {
+            RunnerGame.Coin coin = game.getCoinItems().get(index);
+            float progress = index / (float) (RunnerGame.ARC_COIN_COUNT - 1);
+            float expectedY = RunnerGame.ARC_COIN_MIN_Y
+                    + (RunnerGame.ARC_COIN_PEAK_Y - RunnerGame.ARC_COIN_MIN_Y)
+                    * (float) Math.sin(progress * Math.PI);
+            check(coin.x == RunnerGame.laneX(2), "arc stays on its lane");
+            check(Math.abs(coin.z - (-20f - index * RunnerGame.ARC_COIN_SPACING)) < 0.0001f,
+                    "arc spaces coins along the vector path");
+            check(Math.abs(coin.y - expectedY) < 0.0001f, "arc follows its height curve");
+        }
+        check(game.getCoinItems().get(0).y == RunnerGame.ARC_COIN_MIN_Y,
+                "arc starts above simple jump reach");
+        check(game.getCoinItems().get(3).y == RunnerGame.ARC_COIN_PEAK_Y,
+                "arc has a high middle peak");
+    }
+
+    private static void testCoinArcsRequireChargedJump() {
+        RunnerGame simple = new RunnerGame(new Random(42));
+        simple.start();
+        clearCourse(simple);
+        simple.spawnCoinArc(2, -4f);
+        simple.jump();
+        for (int index = 0; index < 24; index++) {
+            simple.update(0.05f);
+        }
+        check(simple.getCoinCount() == 0, "simple jump cannot collect the arc");
+
+        RunnerGame shortCharge = new RunnerGame(new Random(43));
+        shortCharge.start();
+        clearCourse(shortCharge);
+        shortCharge.spawnCoinArc(2, -4f);
+        shortCharge.startJumpCharge();
+        for (int index = 0; index < 2; index++) {
+            shortCharge.update(0.05f);
+        }
+        shortCharge.endJumpCharge();
+        for (int index = 0; index < 22; index++) {
+            shortCharge.update(0.05f);
+        }
+        check(shortCharge.getCoinCount() == 0, "short charge cannot collect the arc");
+
+        RunnerGame charged = new RunnerGame(new Random(44));
+        charged.start();
+        clearCourse(charged);
+        charged.spawnCoinArc(2, -4f);
+        charged.startJumpCharge();
+        for (int index = 0; index < 24; index++) {
+            charged.update(0.05f);
+        }
+        check(charged.getCoinCount() == RunnerGame.ARC_COIN_COUNT,
+                "full held jump collects the complete arc");
     }
 
     private static void testObstacleCollision() {

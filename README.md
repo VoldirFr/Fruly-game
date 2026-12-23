@@ -20,6 +20,8 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - **Glisser vers le bas en l’air** provoque une descente très rapide au sol. **Glisser vers le bas au sol** déclenche une roulade basse pour passer sous les fourchettes.
 - Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
 - **Attraper les pièces dorées** les ajoute immédiatement au compte persistant du joueur, sans augmenter le score. Leur densité dans le niveau est divisée par environ trois. Une **pièce verte** vaut **3 pièces d’or**.
+- Les pièces basses restent ramassables au sol. Les pièces de saut sont relevées à **1,95/2,15** et la fraise utilise une **hitbox 3D réduite**, testée par vecteurs entre le centre de la pièce et le point le plus proche de sa boîte : les anciennes hauteurs `1,20/1,55` ne sont plus ramassables sans sauter.
+- Des **arcs de 7 pièces** apparaissent sur une voie libre, avec une courbe de **3,35 à 3,95** d’altitude. Un saut simple ou une charge courte ne suffit pas : il faut **maintenir le glissement vers le haut** pour suivre toute la courbe et ramasser les sept pièces.
 - La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
 - À la fin d’une partie, choisir explicitement **Rejouer** ou **Menu principal** ; toucher ailleurs sur l’écran ne relance plus la partie.
@@ -74,7 +76,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v10 | 10 | [Fraise-Runner-v10-debug.apk](apk/runner/Fraise-Runner-v10-debug.apk) |
 | v11 | 11 | [Fraise-Runner-v11-debug.apk](apk/runner/Fraise-Runner-v11-debug.apk) |
 | v12 | 12 | [Fraise-Runner-v12-debug.apk](apk/runner/Fraise-Runner-v12-debug.apk) |
-| **v13 — version courante** | **13** | **[Fraise-Runner-v13-debug.apk](apk/runner/Fraise-Runner-v13-debug.apk)** |
+| v13 | 13 | [Fraise-Runner-v13-debug.apk](apk/runner/Fraise-Runner-v13-debug.apk) |
+| **v14 — version courante** | **14** | **[Fraise-Runner-v14-debug.apk](apk/runner/Fraise-Runner-v14-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -94,7 +97,7 @@ La version courante est enregistrée dans `version.properties`. Les versions du 
 
 Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
 
-`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v13**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
+`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v14**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
 
 ## Signature release et sécurité du téléchargement
 
@@ -114,7 +117,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v13`, elle produit `v14` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v14`, elle produit `v15` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -122,7 +125,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v13`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v14`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
 
 ## Vérifications
 

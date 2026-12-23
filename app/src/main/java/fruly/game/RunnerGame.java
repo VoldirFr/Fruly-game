@@ -48,6 +48,38 @@ final class RunnerGame {
     static final int GREEN_COIN_VALUE = 3;
     static final int MATCHA_GREEN = 0x63D68B;
     static final float NEGATIVE_DESPAWN_Z = -90f;
+    static final float PLAYER_HITBOX_CENTER_Y = 0.60f;
+    static final float PLAYER_HITBOX_HALF_X = 0.38f;
+    static final float PLAYER_HITBOX_HALF_Y = 0.25f;
+    static final float PLAYER_HITBOX_HALF_Z = 0.32f;
+    static final float COIN_HITBOX_RADIUS = 0.30f;
+    static final float GROUND_COIN_Y = 0.75f;
+    static final float JUMP_COIN_Y = 1.95f;
+    static final float JUMP_COIN_HIGH_Y = 2.15f;
+    static final int ARC_COIN_COUNT = 7;
+    static final float ARC_COIN_SPACING = 0.8f;
+    static final float ARC_COIN_MIN_Y = 3.35f;
+    static final float ARC_COIN_PEAK_Y = 3.95f;
+    static final float ARC_SPAWN_Z = SPAWN_Z - 12f;
+    static final float ARC_SPAWN_INTERVAL = 42f;
+
+    static final class Vec3 {
+        final float x;
+        final float y;
+        final float z;
+
+        Vec3(float x, float y, float z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+    }
+
+    static final Vec3 PLAYER_HITBOX_HALF_EXTENTS = new Vec3(
+            PLAYER_HITBOX_HALF_X,
+            PLAYER_HITBOX_HALF_Y,
+            PLAYER_HITBOX_HALF_Z
+    );
 
     static final class Coin {
         final float x;
@@ -226,6 +258,7 @@ final class RunnerGame {
     private float runPhase;
     private float elapsed;
     private float spawnDistance = 8f;
+    private float arcSpawnDistance = 24f;
     private float waveTimer = 2.5f;
     private float forkTimer = 9f;
     private int rowCounter;
@@ -281,6 +314,7 @@ final class RunnerGame {
         runPhase = 0f;
         elapsed = 0f;
         spawnDistance = 8f;
+        arcSpawnDistance = 24f;
         waveTimer = 2.5f;
         forkTimer = 9f;
         rowCounter = 0;
@@ -292,6 +326,7 @@ final class RunnerGame {
         for (int index = 0; index < 6; index++) {
             spawnRow(-14f - index * 10f);
         }
+        spawnCoinArc(-26f);
     }
 
     void start() {
@@ -445,6 +480,11 @@ final class RunnerGame {
             spawnRow(SPAWN_Z);
             spawnDistance = 7.5f;
         }
+        arcSpawnDistance -= traveled;
+        if (arcSpawnDistance <= 0f) {
+            spawnCoinArc(ARC_SPAWN_Z);
+            arcSpawnDistance = ARC_SPAWN_INTERVAL;
+        }
         waveTimer -= delta;
         if (waveTimer <= 0f) {
             spawnWave(WAVE_SPAWN_Z);
@@ -517,7 +557,7 @@ final class RunnerGame {
     private void addGreenCoin(float x, float z) {
         coinItems.add(new Coin(
                 x,
-                0.75f,
+                GROUND_COIN_Y,
                 z,
                 random.nextFloat() * 6.2831855f,
                 true
@@ -673,14 +713,51 @@ final class RunnerGame {
         }
     }
 
+    static boolean sphereIntersectsBox(
+            Vec3 sphereCenter,
+            float radius,
+            Vec3 boxCenter,
+            Vec3 boxHalfExtents
+    ) {
+        float closestX = clamp(
+                sphereCenter.x,
+                boxCenter.x - boxHalfExtents.x,
+                boxCenter.x + boxHalfExtents.x
+        );
+        float closestY = clamp(
+                sphereCenter.y,
+                boxCenter.y - boxHalfExtents.y,
+                boxCenter.y + boxHalfExtents.y
+        );
+        float closestZ = clamp(
+                sphereCenter.z,
+                boxCenter.z - boxHalfExtents.z,
+                boxCenter.z + boxHalfExtents.z
+        );
+        float deltaX = sphereCenter.x - closestX;
+        float deltaY = sphereCenter.y - closestY;
+        float deltaZ = sphereCenter.z - closestZ;
+        return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ <= radius * radius;
+    }
+
+    private static float clamp(float value, float minimum, float maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    private boolean hitsPlayer(float x, float y, float z, float radius) {
+        return sphereIntersectsBox(
+                new Vec3(x, y, z),
+                radius,
+                new Vec3(playerX, playerY + PLAYER_HITBOX_CENTER_Y, PLAYER_Z),
+                PLAYER_HITBOX_HALF_EXTENTS
+        );
+    }
+
     private void collectCoins() {
         Iterator<Coin> iterator = coinItems.iterator();
         while (iterator.hasNext()) {
             Coin coin = iterator.next();
-            boolean horizontalHit = Math.abs(coin.z - PLAYER_Z) < 0.65f
-                    && Math.abs(coin.x - playerX) < 0.62f;
-            boolean verticalHit = Math.abs(playerY + 0.8f - coin.y) < 0.95f;
-            if (horizontalHit && verticalHit) {
+            if (hitsPlayer(coin.x, coin.y, coin.z, COIN_HITBOX_RADIUS)) {
                 iterator.remove();
                 coinCount += coin.value;
                 spawnCoinParticles(coin);
@@ -856,18 +933,18 @@ final class RunnerGame {
                 freeLaneCount++;
                 lastFreeLane = lane;
                 if (random.nextFloat() < 0.72f / COIN_DENSITY_DIVISOR) {
-                    addCoin(lane, 0.75f, z);
+                    addCoin(lane, GROUND_COIN_Y, z);
                     coinPlaced[lane] = true;
                 }
             }
         }
         if (freeLaneCount > 0 && rowCounter % (2 * COIN_DENSITY_DIVISOR) == 0
                 && !coinPlaced[lastFreeLane]) {
-            addCoin(lastFreeLane, 0.75f, z);
+            addCoin(lastFreeLane, GROUND_COIN_Y, z);
         }
         if (freeLaneCount > 0 && rowCounter % (3 * COIN_DENSITY_DIVISOR) == 0) {
-            addCoin(lastFreeLane, 1.20f, z - 1.4f);
-            addCoin(lastFreeLane, 1.55f, z - 2.8f);
+            addCoin(lastFreeLane, JUMP_COIN_Y, z - 1.4f);
+            addCoin(lastFreeLane, JUMP_COIN_HIGH_Y, z - 2.8f);
         }
         rowCounter++;
     }
@@ -955,6 +1032,65 @@ final class RunnerGame {
 
     private void addCoin(int lane, float y, float z) {
         coinItems.add(new Coin(laneX(lane), y, z, random.nextFloat() * 6.2831855f));
+    }
+
+    void spawnCoinArc(float z) {
+        int firstLane = random.nextInt(LANE_COUNT);
+        for (int offset = 0; offset < LANE_COUNT; offset++) {
+            int lane = (firstLane + offset) % LANE_COUNT;
+            if (isArcLaneClear(lane, z)) {
+                spawnCoinArc(lane, z);
+                return;
+            }
+        }
+    }
+
+    void spawnCoinArc(int lane, float z) {
+        if (lane < 0 || lane >= LANE_COUNT) {
+            throw new IllegalArgumentException("Voie d’arc invalide");
+        }
+        for (int index = 0; index < ARC_COIN_COUNT; index++) {
+            float progress = index / (float) (ARC_COIN_COUNT - 1);
+            float height = ARC_COIN_MIN_Y
+                    + (ARC_COIN_PEAK_Y - ARC_COIN_MIN_Y)
+                    * (float) Math.sin(progress * Math.PI);
+            addCoin(lane, height, z - index * ARC_COIN_SPACING);
+        }
+    }
+
+    private boolean isArcLaneClear(int lane, float z) {
+        float x = laneX(lane);
+        float minimumZ = z - (ARC_COIN_COUNT - 1) * ARC_COIN_SPACING - 1f;
+        float maximumZ = z + 1f;
+        for (Obstacle obstacle : obstacles) {
+            if (obstacle.z >= minimumZ
+                    && obstacle.z <= maximumZ
+                    && Math.abs(obstacle.x - x) < obstacle.width * 0.5f + 0.45f) {
+                return false;
+            }
+        }
+        for (Wave wave : waves) {
+            if (wave.z >= minimumZ - wave.depth
+                    && wave.z <= maximumZ + wave.depth
+                    && wave.coversX(x)) {
+                return false;
+            }
+        }
+        for (Coin coin : coinItems) {
+            if (coin.z >= minimumZ
+                    && coin.z <= maximumZ
+                    && Math.abs(coin.x - x) < 0.01f) {
+                return false;
+            }
+        }
+        for (MatchaPickup matcha : matchaItems) {
+            if (matcha.z >= minimumZ
+                    && matcha.z <= maximumZ
+                    && Math.abs(matcha.x - x) < 0.01f) {
+                return false;
+            }
+        }
+        return true;
     }
 
     void slideDown() {

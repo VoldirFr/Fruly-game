@@ -42,7 +42,7 @@
     <string name="settings_sound">Son du jeu</string>
     <string name="back">Retour</string>
     <string name="tutorial_title">TUTORIEL</string>
-    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.</string>
+    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes pièces hautes demandent un saut. Les arcs de pièces nécessitent de maintenir ↑ longtemps pour les ramasser tous.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.</string>
     <plurals name="menu_coins_plural">
         <item quantity="one">%1$d pièce</item>
         <item quantity="other">%1$d pièces</item>
