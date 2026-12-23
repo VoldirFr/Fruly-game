@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
+source "$ROOT/scripts/versioning.sh"
 
 if [[ -z "${ANDROID_HOME:-}" ]]; then
     echo "ANDROID_HOME doit être défini." >&2
@@ -19,36 +20,53 @@ for tool in "$AAPT" "$APKSIGNER"; do
     fi
 done
 
+VERSION_FILE="$ROOT/version.properties"
+if [[ ! -f "$VERSION_FILE" ]]; then
+    echo "Fichier de version absent: $VERSION_FILE" >&2
+    exit 1
+fi
+current_version=$(sed -n 's/^currentVersion=//p' "$VERSION_FILE")
+next_version=$(next_version_tag "$current_version")
+code=${next_version#v}
+previous_apk="$ROOT/apk/runner/Fraise-Runner-$current_version-debug.apk"
+exported_apk="$ROOT/apk/runner/Fraise-Runner-$next_version-debug.apk"
+if [[ ! -f "$previous_apk" ]]; then
+    echo "APK de la version courante absent: $previous_apk" >&2
+    exit 1
+fi
+if [[ -e "$exported_apk" ]]; then
+    echo "Refus d’écraser une version existante: $exported_apk" >&2
+    exit 1
+fi
+
 ./scripts/test-versioning.sh
 ./scripts/test-runner.sh
 mkdir -p apk/runner
-expected_signer=""
 
-for version in v1 v2 v3; do
-    code=${version#v}
-    printf '\nCompilation de %s (versionCode %s)\n' "$version" "$code"
-    ./gradlew clean assembleDebug -PfrulyVersion="$version"
-    built_apk="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
-    exported_apk="$ROOT/apk/runner/Fraise-Runner-$version-debug.apk"
-    cp "$built_apk" "$exported_apk"
+printf '\nCompilation de %s (versionCode %s), après %s\n' "$next_version" "$code" "$current_version"
+./gradlew clean assembleDebug -PfrulyVersion="$next_version"
+built_apk="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 
-    badging=$("$AAPT" dump badging "$exported_apk")
-    if ! grep -q "versionCode='$code' versionName='$version'" <<< "$badging"; then
-        echo "Métadonnées incorrectes pour $version" >&2
-        exit 1
-    fi
-    "$APKSIGNER" verify "$exported_apk"
-    signer=$("$APKSIGNER" verify --print-certs "$exported_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}')
-    if [[ -z "$signer" ]]; then
-        echo "Empreinte du signataire illisible pour $version" >&2
-        exit 1
-    fi
-    if [[ -z "$expected_signer" ]]; then
-        expected_signer="$signer"
-    elif [[ "$signer" != "$expected_signer" ]]; then
-        echo "Les APK doivent être signés avec la même clé pour se mettre à jour." >&2
-        exit 1
-    fi
-done
+badging=$("$AAPT" dump badging "$built_apk")
+if ! grep -q "versionCode='$code' versionName='$next_version'" <<< "$badging"; then
+    echo "Métadonnées incorrectes pour $next_version" >&2
+    exit 1
+fi
+"$APKSIGNER" verify "$built_apk"
+signer=$("$APKSIGNER" verify --print-certs "$built_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}')
+previous_signer=$("$APKSIGNER" verify --print-certs "$previous_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}')
+if [[ -z "$signer" || -z "$previous_signer" ]]; then
+    echo "Empreinte du signataire illisible." >&2
+    exit 1
+fi
+if [[ "$signer" != "$previous_signer" ]]; then
+    echo "Le nouvel APK doit être signé avec la même clé que $current_version." >&2
+    exit 1
+fi
 
-printf '\nAPK runner v1, v2 et v3 générés dans %s/apk/runner avec le même signataire.\n' "$ROOT"
+cp "$built_apk" "$exported_apk"
+printf 'currentVersion=%s\n' "$next_version" > "$VERSION_FILE"
+following_version=$(next_version_tag "$next_version")
+printf '\nAPK runner %s généré dans %s/apk/runner avec le même signataire que %s.\n' \
+    "$next_version" "$ROOT" "$current_version"
+printf 'Version courante: %s. Prochaine compilation versionnée: %s.\n' "$next_version" "$following_version"
