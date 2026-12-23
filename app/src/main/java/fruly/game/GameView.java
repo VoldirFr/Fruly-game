@@ -18,7 +18,8 @@ import android.widget.FrameLayout;
 
 public class GameView extends FrameLayout implements RunnerRenderer.EventListener {
     private static final String PREFERENCES_NAME = "fruly_runner_preferences";
-    private static final String BEST_COINS_KEY = "runner_best_coins";
+    private static final String BEST_STEPS_KEY = "runner_best_steps";
+    private static final String PLAYER_COINS_KEY = "runner_player_coins";
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
 
     private final RunnerGame game = new RunnerGame();
@@ -30,17 +31,19 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
     private final Typeface boldTypeface = Typeface.create("sans-serif-black", Typeface.BOLD);
 
     private GameSound sound;
-    private volatile int bestCoins;
+    private volatile int bestSteps;
+    private volatile int playerCoins;
     private volatile boolean soundEnabled;
-    private int roundStartBest;
+    private int roundStartBestSteps;
 
     GameView(Context context) {
         super(context);
         setFocusable(true);
         setKeepScreenOn(true);
         preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
-        bestCoins = preferences.getInt(BEST_COINS_KEY, 0);
-        roundStartBest = bestCoins;
+        bestSteps = preferences.getInt(BEST_STEPS_KEY, 0);
+        playerCoins = preferences.getInt(PLAYER_COINS_KEY, 0);
+        roundStartBestSteps = bestSteps;
         soundEnabled = preferences.getBoolean(SOUND_ENABLED_KEY, true);
         sound = new GameSound(context, soundEnabled);
 
@@ -99,8 +102,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         if (sound != null) {
             sound.playCollect();
         }
-        bestCoins = Math.max(bestCoins, game.getCoinCount());
-        preferences.edit().putInt(BEST_COINS_KEY, bestCoins).apply();
+        playerCoins += count;
+        preferences.edit().putInt(PLAYER_COINS_KEY, playerCoins).apply();
         overlay.post(() -> {
             overlay.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             overlay.invalidate();
@@ -112,7 +115,11 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         if (sound != null) {
             sound.playSplash();
         }
-        preferences.edit().putInt(BEST_COINS_KEY, bestCoins).apply();
+        bestSteps = Math.max(bestSteps, game.getStepCount());
+        preferences.edit()
+                .putInt(BEST_STEPS_KEY, bestSteps)
+                .putInt(PLAYER_COINS_KEY, playerCoins)
+                .apply();
         overlay.post(() -> {
             overlay.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             overlay.invalidate();
@@ -122,7 +129,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
     private void startOrJump() {
         RunnerGame.State state = game.getState();
         if (state == RunnerGame.State.READY || state == RunnerGame.State.GAME_OVER) {
-            roundStartBest = bestCoins;
+            roundStartBestSteps = bestSteps;
             glView.queueEvent(game::startIntro);
             if (sound != null) {
                 sound.playFlap();
@@ -139,6 +146,19 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
         }
         overlay.invalidate();
+    }
+
+    private void startChargedJump() {
+        if (game.getState() == RunnerGame.State.RUNNING) {
+            glView.queueEvent(game::startJumpCharge);
+            if (sound != null) {
+                sound.playFlap();
+            }
+        }
+    }
+
+    private void endChargedJump() {
+        glView.queueEvent(game::endJumpCharge);
     }
 
     private void changeLane(int direction) {
@@ -184,6 +204,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         private float downX;
         private float downY;
         private boolean controlConsumed;
+        private boolean jumpDragging;
         private long stateChangedAt;
         private RunnerGame.State lastState;
 
@@ -191,7 +212,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             super(context);
             setWillNotDraw(false);
             setBackgroundColor(Color.TRANSPARENT);
-            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie et touche pour sauter.");
+            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut.");
         }
 
         @Override
@@ -257,76 +278,80 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     width * 0.13f, width * 0.88f, Color.WHITE, Paint.Align.CENTER, true, true);
             drawFitText(canvas, "3D  •  5 VOIES  •  FUYEZ L’EAU", width * 0.5f, height * 0.225f,
                     sp(18), width * 0.88f, Color.rgb(255, 239, 196), Paint.Align.CENTER, true, true);
+            drawFitText(canvas, "COMPTE " + playerCoins + " PIÈCES  •  RECORD " + bestSteps + " PAS",
+                    width * 0.5f, height * 0.275f, sp(16), width * 0.88f,
+                    Color.WHITE, Paint.Align.CENTER, true, true);
 
             int alpha = Math.round(190f + 65f * (float) Math.sin(now / 220f));
-            drawFitText(canvas, "TOUCHE POUR COURIR", width * 0.5f, height * 0.59f,
+            drawFitText(canvas, "TOUCHE POUR COURIR", width * 0.5f, height * 0.52f,
                     sp(23), width * 0.86f, Color.argb(alpha, 255, 255, 255),
                     Paint.Align.CENTER, true, true);
-            panel.set(width * 0.06f, height * 0.68f, width * 0.94f, height * 0.87f);
+            panel.set(width * 0.06f, height * 0.60f, width * 0.94f, height * 0.88f);
             drawPanel(canvas, panel);
-            drawFitText(canvas, "Glisse ← → pour changer de voie", width * 0.5f, height * 0.735f,
+            drawFitText(canvas, "Glisse ← → pour changer de voie", width * 0.5f, height * 0.655f,
                     sp(18), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Touche ou glisse ↑ pour sauter", width * 0.5f, height * 0.785f,
+            drawFitText(canvas, "Glisse ↑ : saut immédiat", width * 0.5f, height * 0.715f,
                     sp(18), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Attrape l’or  •  Évite les caisses", width * 0.5f, height * 0.835f,
+            drawFitText(canvas, "Maintiens ↑ pour sauter plus haut", width * 0.5f, height * 0.775f,
+                    sp(17), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "Évite les obstacles et les vagues", width * 0.5f, height * 0.835f,
                     sp(16), width * 0.80f, Color.rgb(155, 92, 25), Paint.Align.CENTER, true, false);
         }
 
         private void drawHud(Canvas canvas) {
             drawPauseButton(canvas);
-            String score = String.valueOf(game.getCoinCount());
-            float scoreSize = sp(46);
-            paint.setTextSize(scoreSize);
-            paint.setTypeface(boldTypeface);
-            float scoreWidth = paint.measureText(score);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.rgb(255, 217, 90));
-            canvas.drawCircle(width * 0.5f - scoreWidth * 0.5f - sp(22), height * 0.083f,
-                    sp(13), paint);
-            paint.setColor(Color.rgb(184, 126, 20));
-            canvas.drawCircle(width * 0.5f - scoreWidth * 0.5f - sp(22), height * 0.083f,
-                    sp(13), paint);
-            paint.setColor(Color.rgb(255, 217, 90));
-            canvas.drawCircle(width * 0.5f - scoreWidth * 0.5f - sp(22), height * 0.083f,
-                    sp(10), paint);
-            drawFitText(canvas, score, width * 0.5f, height * 0.11f,
-                    scoreSize, width * 0.30f, Color.WHITE, Paint.Align.CENTER, true, true);
-            drawFitText(canvas, "RECORD  " + bestCoins, width * 0.5f, height * 0.155f,
-                    sp(15), width * 0.42f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, game.getStepCount() + " PAS", width * 0.5f, height * 0.11f,
+                    sp(46), width * 0.50f, Color.WHITE, Paint.Align.CENTER, true, true);
+            drawFitText(canvas, "RECORD  " + bestSteps + " PAS", width * 0.5f, height * 0.155f,
+                    sp(15), width * 0.46f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "COMPTE  " + playerCoins + " PIÈCES", width * 0.5f, height * 0.19f,
+                    sp(16), width * 0.52f, Color.rgb(155, 92, 25), Paint.Align.CENTER, true, false);
+            int waveWarning = game.getWaveWarning();
+            if (waveWarning != 0) {
+                String message = waveWarning == 2 ? "CHANGE DE VOIE !" : "SAUTE !";
+                int color = waveWarning == 2 ? Color.rgb(255, 224, 224) : Color.rgb(231, 247, 255);
+                drawFitText(canvas, message, width * 0.5f, height * 0.25f,
+                        sp(25), width * 0.82f, color, Paint.Align.CENTER, true, true);
+            }
         }
 
         private void drawPause(Canvas canvas) {
             drawDarkOverlay(canvas);
-            panel.set(width * 0.10f, height * 0.35f, width * 0.90f, height * 0.65f);
+            panel.set(width * 0.10f, height * 0.35f, width * 0.90f, height * 0.68f);
             drawPanel(canvas, panel);
-            drawFitText(canvas, "PAUSE", width * 0.5f, height * 0.45f,
+            drawFitText(canvas, "PAUSE", width * 0.5f, height * 0.44f,
                     sp(40), width * 0.70f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, game.getCoinCount() + " pièces", width * 0.5f, height * 0.53f,
-                    sp(24), width * 0.70f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Touche pour reprendre", width * 0.5f, height * 0.60f,
+            drawFitText(canvas, game.getStepCount() + " pas", width * 0.5f, height * 0.52f,
+                    sp(24), width * 0.70f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "Compte : " + playerCoins + " pièces", width * 0.5f, height * 0.58f,
+                    sp(18), width * 0.70f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "Touche pour reprendre", width * 0.5f, height * 0.64f,
                     sp(17), width * 0.72f, Color.rgb(78, 45, 24), Paint.Align.CENTER, false, false);
         }
 
         private void drawGameOver(Canvas canvas) {
             drawDarkOverlay(canvas);
-            panel.set(width * 0.08f, height * 0.27f, width * 0.92f, height * 0.77f);
+            panel.set(width * 0.08f, height * 0.25f, width * 0.92f, height * 0.79f);
             drawPanel(canvas, panel);
-            drawFitText(canvas, "TERMINÉ", width * 0.5f, height * 0.36f,
+            drawFitText(canvas, "TERMINÉ", width * 0.5f, height * 0.34f,
                     sp(42), width * 0.74f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            if (game.getCoinCount() > roundStartBest && game.getCoinCount() > 0) {
-                drawFitText(canvas, "NOUVEAU RECORD !", width * 0.5f, height * 0.425f,
+            if (game.getStepCount() > roundStartBestSteps && game.getStepCount() > 0) {
+                drawFitText(canvas, "NOUVEAU RECORD !", width * 0.5f, height * 0.40f,
                         sp(17), width * 0.74f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
             }
-            drawFitText(canvas, game.getCoinCount() + " pièces dorées", width * 0.5f, height * 0.49f,
-                    sp(30), width * 0.74f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Record : " + bestCoins, width * 0.5f, height * 0.555f,
-                    sp(18), width * 0.74f, Color.rgb(78, 45, 24), Paint.Align.CENTER, false, false);
+            drawFitText(canvas, game.getStepCount() + " pas", width * 0.5f, height * 0.47f,
+                    sp(30), width * 0.74f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "+" + game.getCoinCount() + " pièces", width * 0.5f, height * 0.535f,
+                    sp(22), width * 0.74f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "Compte : " + playerCoins + "  •  Record : " + bestSteps + " pas",
+                    width * 0.5f, height * 0.585f, sp(16), width * 0.76f,
+                    Color.rgb(78, 45, 24), Paint.Align.CENTER, false, false);
             buttonPaint.setStyle(Paint.Style.FILL);
             buttonPaint.setColor(Color.rgb(211, 74, 75));
             canvas.drawRoundRect(restartButton, height * 0.025f, height * 0.025f, buttonPaint);
             drawFitText(canvas, "REJOUER", restartButton.centerX(), height * 0.655f,
                     sp(21), restartButton.width() * 0.85f, Color.WHITE, Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Touche pour recommencer", width * 0.5f, height * 0.725f,
+            drawFitText(canvas, "Touche pour recommencer", width * 0.5f, height * 0.735f,
                     sp(15), width * 0.74f, Color.rgb(105, 75, 50), Paint.Align.CENTER, false, false);
         }
 
@@ -442,10 +467,14 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             int action = event.getActionMasked();
+            float deltaX = event.getX() - downX;
+            float deltaY = event.getY() - downY;
+            float touchSlop = 24f * getResources().getDisplayMetrics().density;
             if (action == MotionEvent.ACTION_DOWN) {
                 downX = event.getX();
                 downY = event.getY();
                 controlConsumed = false;
+                jumpDragging = false;
                 if (soundButton.contains(downX, downY)) {
                     controlConsumed = true;
                     toggleSound();
@@ -460,7 +489,30 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 }
                 return true;
             }
+            if (action == MotionEvent.ACTION_MOVE) {
+                RunnerGame.State state = game.getState();
+                if (!controlConsumed && !jumpDragging && state == RunnerGame.State.RUNNING
+                        && deltaY < -touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    jumpDragging = true;
+                    startChargedJump();
+                }
+                return true;
+            }
+            if (action == MotionEvent.ACTION_CANCEL) {
+                if (jumpDragging) {
+                    jumpDragging = false;
+                    endChargedJump();
+                }
+                controlConsumed = false;
+                return true;
+            }
             if (action != MotionEvent.ACTION_UP) {
+                return true;
+            }
+            if (jumpDragging) {
+                jumpDragging = false;
+                endChargedJump();
+                performClick();
                 return true;
             }
             if (controlConsumed) {
@@ -469,9 +521,6 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 return true;
             }
 
-            float deltaX = event.getX() - downX;
-            float deltaY = event.getY() - downY;
-            float touchSlop = 24f * getResources().getDisplayMetrics().density;
             RunnerGame.State state = game.getState();
             if (state == RunnerGame.State.GAME_OVER) {
                 if (SystemClock.uptimeMillis() - stateChangedAt > 800L) {

@@ -15,11 +15,15 @@ final class RunnerGame {
     }
 
     static final int LANE_COUNT = 5;
+    static final int COIN_DENSITY_DIVISOR = 3;
     static final float LANE_WIDTH = 1.35f;
     static final float PLAYER_Z = 0f;
     static final float PLANK_LENGTH = 4f;
     static final float SPAWN_Z = -68f;
     static final float DESPAWN_Z = 8f;
+    static final float STEP_DISTANCE = 2f;
+    static final float BASE_JUMP_VELOCITY = 7.8f;
+    static final float MAX_JUMP_CHARGE = 0.45f;
 
     static final class Coin {
         final float x;
@@ -36,18 +40,63 @@ final class RunnerGame {
     }
 
     static final class Obstacle {
+        enum Kind {
+            SALT,
+            PEPPER,
+            GLASS
+        }
+
         final float x;
         final float width;
         final float height;
         final float depth;
+        final Kind kind;
         float z;
 
         Obstacle(float x, float z, float width, float height, float depth) {
+            this(x, z, width, height, depth, Kind.SALT);
+        }
+
+        Obstacle(float x, float z, float width, float height, float depth, Kind kind) {
             this.x = x;
             this.z = z;
             this.width = width;
             this.height = height;
             this.depth = depth;
+            this.kind = kind;
+        }
+    }
+
+    static final class Wave {
+        final int firstLane;
+        final int laneCount;
+        final float x;
+        final float width;
+        final float height;
+        final float depth;
+        final boolean jumpable;
+        final float phase;
+        float z;
+
+        Wave(int firstLane, int laneCount, float z, float phase) {
+            if (firstLane < 0 || laneCount < 1 || firstLane + laneCount > LANE_COUNT) {
+                throw new IllegalArgumentException("Voies de vague invalides");
+            }
+            this.firstLane = firstLane;
+            this.laneCount = laneCount;
+            this.z = z;
+            this.phase = phase;
+            x = (firstLane + (laneCount - 1) * 0.5f - 2f) * LANE_WIDTH;
+            width = laneCount * LANE_WIDTH;
+            jumpable = laneCount == LANE_COUNT;
+            height = jumpable ? 0.72f : 2.10f;
+            depth = jumpable ? 0.70f : 0.95f;
+        }
+
+        boolean coversX(float playerX) {
+            float minimum = laneX(firstLane) - LANE_WIDTH * 0.5f;
+            float maximum = laneX(firstLane + laneCount - 1) + LANE_WIDTH * 0.5f;
+            return playerX >= minimum - 0.20f && playerX <= maximum + 0.20f;
         }
     }
 
@@ -91,20 +140,27 @@ final class RunnerGame {
     private final Random random;
     private final List<Coin> coinItems = new ArrayList<>();
     private final List<Obstacle> obstacles = new ArrayList<>();
+    private final List<Wave> waves = new ArrayList<>();
     private final List<Particle> particles = new ArrayList<>();
 
     private volatile State state = State.READY;
     private volatile int coinCount;
+    private volatile int stepCount;
+    private volatile int waveWarning;
     private int targetLane = 2;
     private float playerX;
     private float targetX;
     private float playerY;
     private float playerVelocityY;
+    private volatile boolean jumpCharging;
+    private float jumpChargeTime;
     private float distance;
+    private float stepDistance;
     private float speed = 10f;
     private float runPhase;
     private float elapsed;
     private float spawnDistance = 8f;
+    private float waveTimer = 2.5f;
     private int rowCounter;
     private float introTime;
     private float waterX;
@@ -124,18 +180,25 @@ final class RunnerGame {
     private void reset() {
         coinItems.clear();
         obstacles.clear();
+        waves.clear();
         particles.clear();
         coinCount = 0;
+        stepCount = 0;
+        waveWarning = 0;
         targetLane = 2;
         playerX = laneX(targetLane);
         targetX = playerX;
         playerY = 0f;
         playerVelocityY = 0f;
+        jumpCharging = false;
+        jumpChargeTime = 0f;
         distance = 0f;
+        stepDistance = 0f;
         speed = 10f;
         runPhase = 0f;
         elapsed = 0f;
         spawnDistance = 8f;
+        waveTimer = 2.5f;
         rowCounter = 0;
         introTime = 0f;
         waterX = playerX;
@@ -159,6 +222,9 @@ final class RunnerGame {
         }
         for (Obstacle obstacle : obstacles) {
             obstacle.z -= 8f;
+        }
+        for (Wave wave : waves) {
+            wave.z -= 8f;
         }
         state = State.INTRO;
     }
@@ -196,6 +262,9 @@ final class RunnerGame {
             for (Obstacle obstacle : obstacles) {
                 obstacle.z += introSpeed * delta;
             }
+            for (Wave wave : waves) {
+                wave.z += introSpeed * delta;
+            }
         }
         if (introTime >= 4.6f) {
             waterZ = 2.2f;
@@ -210,7 +279,13 @@ final class RunnerGame {
         float delta = Math.min(deltaSeconds, 0.05f);
         elapsed += delta;
         speed = Math.min(20f, 10f + distance * 0.008f);
-        distance += speed * delta;
+        float traveled = speed * delta;
+        distance += traveled;
+        stepDistance += traveled;
+        while (stepDistance >= STEP_DISTANCE) {
+            stepDistance -= STEP_DISTANCE;
+            stepCount++;
+        }
         runPhase += delta * (6f + speed * 0.4f);
         playerX += (targetX - playerX) * Math.min(1f, delta * 12f);
         waterX += (playerX - waterX) * Math.min(1f, delta * 2.8f);
@@ -222,30 +297,51 @@ final class RunnerGame {
         }
 
         if (playerY > 0f || playerVelocityY > 0f) {
-            playerVelocityY = Math.max(-22f, playerVelocityY - 20f * delta);
+            float gravity = jumpCharging ? 8f : 20f;
+            playerVelocityY = Math.max(-22f, playerVelocityY - gravity * delta);
             playerY += playerVelocityY * delta;
+            if (jumpCharging) {
+                jumpChargeTime = Math.min(MAX_JUMP_CHARGE, jumpChargeTime + delta);
+                if (jumpChargeTime >= MAX_JUMP_CHARGE) {
+                    jumpCharging = false;
+                }
+            }
             if (playerY <= 0f) {
                 playerY = 0f;
                 playerVelocityY = 0f;
+                jumpCharging = false;
+                jumpChargeTime = 0f;
             }
         }
 
         for (Coin coin : coinItems) {
-            coin.z += speed * delta;
+            coin.z += traveled;
         }
         for (Obstacle obstacle : obstacles) {
-            obstacle.z += speed * delta;
+            obstacle.z += traveled;
+        }
+        for (Wave wave : waves) {
+            wave.z += traveled;
         }
         updateParticles(delta);
 
-        spawnDistance -= speed * delta;
+        spawnDistance -= traveled;
         if (spawnDistance <= 0f) {
             spawnRow(SPAWN_Z);
             spawnDistance = 7.5f;
         }
+        waveTimer -= delta;
+        if (waveTimer <= 0f) {
+            spawnWave(SPAWN_Z);
+            waveTimer = 7f + random.nextFloat() * 5f;
+        }
+        updateWaveWarning();
         recycleObjects();
         collectCoins();
         checkObstacleCollisions();
+        if (state == State.RUNNING) {
+            checkWaveCollisions();
+        }
     }
 
     private void updateParticles(float delta) {
@@ -264,6 +360,20 @@ final class RunnerGame {
         }
     }
 
+    private void updateWaveWarning() {
+        int warning = 0;
+        for (Wave wave : waves) {
+            if (wave.z > -40f && wave.z < -5f) {
+                if (!wave.jumpable) {
+                    warning = 2;
+                    break;
+                }
+                warning = 1;
+            }
+        }
+        waveWarning = warning;
+    }
+
     private void recycleObjects() {
         Iterator<Coin> coinIterator = coinItems.iterator();
         while (coinIterator.hasNext()) {
@@ -275,6 +385,12 @@ final class RunnerGame {
         while (obstacleIterator.hasNext()) {
             if (obstacleIterator.next().z > DESPAWN_Z) {
                 obstacleIterator.remove();
+            }
+        }
+        Iterator<Wave> waveIterator = waves.iterator();
+        while (waveIterator.hasNext()) {
+            if (waveIterator.next().z > DESPAWN_Z) {
+                waveIterator.remove();
             }
         }
     }
@@ -297,12 +413,30 @@ final class RunnerGame {
     private void checkObstacleCollisions() {
         for (Obstacle obstacle : obstacles) {
             boolean horizontalHit = Math.abs(obstacle.z - PLAYER_Z) < 0.55f
-                    && Math.abs(obstacle.x - playerX) < 0.55f;
+                    && Math.abs(obstacle.x - playerX) < obstacle.width * 0.5f + 0.28f;
             if (horizontalHit && playerY < obstacle.height - 0.15f) {
-                state = State.GAME_OVER;
+                gameOver();
                 return;
             }
         }
+    }
+
+    private void checkWaveCollisions() {
+        for (Wave wave : waves) {
+            boolean horizontalHit = Math.abs(wave.z - PLAYER_Z) < (wave.depth + 0.5f) * 0.5f
+                    && wave.coversX(playerX);
+            if (horizontalHit && (!wave.jumpable || playerY < wave.height - 0.12f)) {
+                gameOver();
+                return;
+            }
+        }
+    }
+
+    private void gameOver() {
+        state = State.GAME_OVER;
+        jumpCharging = false;
+        jumpChargeTime = 0f;
+        waveWarning = 0;
     }
 
     private void spawnCoinParticles(Coin coin) {
@@ -336,15 +470,43 @@ final class RunnerGame {
     }
 
     void spawnRow(float z) {
+        for (Wave wave : waves) {
+            if (Math.abs(wave.z - z) < 5f) {
+                return;
+            }
+        }
         boolean[] blocked = new boolean[LANE_COUNT];
         int obstacleCount = distance > 250f && random.nextFloat() < 0.45f ? 2 : 1;
+        Obstacle.Kind[] kinds = Obstacle.Kind.values();
         for (int index = 0; index < obstacleCount; index++) {
             int lane = random.nextInt(LANE_COUNT);
             while (blocked[lane]) {
                 lane = random.nextInt(LANE_COUNT);
             }
             blocked[lane] = true;
-            obstacles.add(new Obstacle(laneX(lane), z, 0.95f, 0.75f, 0.85f));
+            Obstacle.Kind kind = kinds[random.nextInt(kinds.length)];
+            float width;
+            float height;
+            float depth;
+            switch (kind) {
+                case PEPPER:
+                    width = 0.62f;
+                    height = 1.08f;
+                    depth = 0.62f;
+                    break;
+                case GLASS:
+                    width = 0.72f;
+                    height = 0.88f;
+                    depth = 0.72f;
+                    break;
+                case SALT:
+                default:
+                    width = 0.58f;
+                    height = 0.92f;
+                    depth = 0.58f;
+                    break;
+            }
+            obstacles.add(new Obstacle(laneX(lane), z, width, height, depth, kind));
         }
 
         int freeLaneCount = 0;
@@ -354,20 +516,41 @@ final class RunnerGame {
             if (!blocked[lane]) {
                 freeLaneCount++;
                 lastFreeLane = lane;
-                if (random.nextFloat() < 0.72f) {
+                if (random.nextFloat() < 0.72f / COIN_DENSITY_DIVISOR) {
                     addCoin(lane, 0.75f, z);
                     coinPlaced[lane] = true;
                 }
             }
         }
-        if (freeLaneCount > 0 && rowCounter % 2 == 0 && !coinPlaced[lastFreeLane]) {
+        if (freeLaneCount > 0 && rowCounter % (2 * COIN_DENSITY_DIVISOR) == 0
+                && !coinPlaced[lastFreeLane]) {
             addCoin(lastFreeLane, 0.75f, z);
         }
-        if (freeLaneCount > 0 && rowCounter % 3 == 0) {
+        if (freeLaneCount > 0 && rowCounter % (3 * COIN_DENSITY_DIVISOR) == 0) {
             addCoin(lastFreeLane, 1.20f, z - 1.4f);
             addCoin(lastFreeLane, 1.55f, z - 2.8f);
         }
         rowCounter++;
+    }
+
+    void spawnWave(float z) {
+        boolean fullWidth = random.nextBoolean();
+        int firstLane = fullWidth ? 0 : random.nextInt(LANE_COUNT - 2);
+        int laneCount = fullWidth ? LANE_COUNT : 3;
+        waves.add(new Wave(firstLane, laneCount, z, random.nextFloat() * 6.2831855f));
+        Iterator<Obstacle> obstacleIterator = obstacles.iterator();
+        while (obstacleIterator.hasNext()) {
+            if (Math.abs(obstacleIterator.next().z - z) < 5f) {
+                obstacleIterator.remove();
+            }
+        }
+        Iterator<Coin> coinIterator = coinItems.iterator();
+        while (coinIterator.hasNext()) {
+            if (Math.abs(coinIterator.next().z - z) < 3f) {
+                coinIterator.remove();
+            }
+        }
+        spawnDistance = Math.max(spawnDistance, 7.5f);
     }
 
     private void addCoin(int lane, float y, float z) {
@@ -383,14 +566,33 @@ final class RunnerGame {
     }
 
     void jump() {
-        if (state == State.RUNNING && playerY == 0f && playerVelocityY == 0f) {
-            playerVelocityY = 7.8f;
+        if (canJump()) {
+            playerVelocityY = BASE_JUMP_VELOCITY;
+            jumpCharging = false;
+            jumpChargeTime = 0f;
         }
+    }
+
+    void startJumpCharge() {
+        if (canJump()) {
+            playerVelocityY = BASE_JUMP_VELOCITY;
+            jumpCharging = true;
+            jumpChargeTime = 0f;
+        }
+    }
+
+    void endJumpCharge() {
+        jumpCharging = false;
+    }
+
+    private boolean canJump() {
+        return state == State.RUNNING && playerY == 0f && playerVelocityY == 0f;
     }
 
     void togglePause() {
         if (state == State.RUNNING) {
             state = State.PAUSED;
+            endJumpCharge();
         } else if (state == State.PAUSED) {
             state = State.RUNNING;
         }
@@ -399,6 +601,7 @@ final class RunnerGame {
     void pause() {
         if (state == State.RUNNING) {
             state = State.PAUSED;
+            endJumpCharge();
         }
     }
 
@@ -412,6 +615,14 @@ final class RunnerGame {
 
     int getCoinCount() {
         return coinCount;
+    }
+
+    int getStepCount() {
+        return stepCount;
+    }
+
+    int getWaveWarning() {
+        return waveWarning;
     }
 
     int getTargetLane() {
@@ -462,12 +673,24 @@ final class RunnerGame {
         return waterZ;
     }
 
+    boolean isJumpCharging() {
+        return jumpCharging;
+    }
+
+    float getJumpChargeTime() {
+        return jumpChargeTime;
+    }
+
     List<Coin> getCoinItems() {
         return coinItems;
     }
 
     List<Obstacle> getObstacles() {
         return obstacles;
+    }
+
+    List<Wave> getWaveItems() {
+        return waves;
     }
 
     List<Particle> getParticles() {

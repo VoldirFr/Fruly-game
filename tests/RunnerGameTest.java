@@ -8,11 +8,19 @@ public final class RunnerGameTest {
     public static void main(String[] args) {
         testLanes();
         testJumpAndLanding();
+        testChargedJumpHigher();
+        testStepScore();
         testCoinCollection();
         testObstacleCollision();
         testJumpClearsObstacle();
+        testObstacleKinds();
         testSpawnLeavesFreeLanes();
         testNoDuplicateCoins();
+        testCoinDensityReduced();
+        testWaveTypes();
+        testFullWaveCollisionAndJump();
+        testGiantWaveRequiresLaneChange();
+        testWaveWarning();
         testIntroSequence();
         testWaterFollowsPlayer();
         testFreezeDriedCrumbs();
@@ -40,7 +48,7 @@ public final class RunnerGameTest {
     private static void testJumpAndLanding() {
         RunnerGame game = new RunnerGame(new Random(2));
         game.start();
-        game.getObstacles().clear();
+        clearCourse(game);
         game.jump();
         game.update(0.1f);
         check(game.getPlayerY() > 0f, "jump leaves the table");
@@ -50,14 +58,57 @@ public final class RunnerGameTest {
         check(game.getPlayerY() == 0f, "jump lands on the table");
     }
 
+    private static void testChargedJumpHigher() {
+        RunnerGame simple = new RunnerGame(new Random(12));
+        RunnerGame charged = new RunnerGame(new Random(13));
+        simple.start();
+        charged.start();
+        clearCourse(simple);
+        clearCourse(charged);
+        simple.jump();
+        charged.startJumpCharge();
+        check(charged.isJumpCharging(), "maintained slide starts charge");
+        float simpleMaximum = 0f;
+        float chargedMaximum = 0f;
+        for (int index = 0; index < 200; index++) {
+            simple.update(0.02f);
+            charged.update(0.02f);
+            simpleMaximum = Math.max(simpleMaximum, simple.getPlayerY());
+            chargedMaximum = Math.max(chargedMaximum, charged.getPlayerY());
+            if (index == 0) {
+                check(charged.getPlayerY() > 0f, "slide jumps before finger release");
+            }
+        }
+        check(simpleMaximum > 1f, "simple jump has useful height");
+        check(chargedMaximum > simpleMaximum * 1.5f, "maintained slide jumps higher");
+        check(simple.getPlayerY() == 0f, "simple jump lands");
+        check(charged.getPlayerY() == 0f, "charged jump lands");
+        check(!charged.isJumpCharging(), "charge stops after landing");
+    }
+
+    private static void testStepScore() {
+        RunnerGame game = new RunnerGame(new Random(14));
+        game.start();
+        clearCourse(game);
+        for (int index = 0; index < 20; index++) {
+            game.update(0.05f);
+        }
+        check(game.getStepCount() == 5, "distance scores steps");
+        check(game.getCoinCount() == 0, "steps do not require coins");
+        game.getCoinItems().add(new RunnerGame.Coin(game.getPlayerX(), 0.75f, 0.1f, 0f));
+        game.update(0.01f);
+        check(game.getCoinCount() == 1, "coin enters run currency");
+        check(game.getStepCount() == 5, "coin does not increment step score");
+    }
+
     private static void testCoinCollection() {
         RunnerGame game = new RunnerGame(new Random(3));
         game.start();
-        game.getObstacles().clear();
-        game.getCoinItems().clear();
+        clearCourse(game);
         game.getCoinItems().add(new RunnerGame.Coin(game.getPlayerX(), 0.75f, 0.1f, 0f));
         game.update(0.01f);
-        check(game.getCoinCount() == 1, "coin increments score");
+        check(game.getCoinCount() == 1, "coin increments run currency");
+        check(game.getStepCount() == 0, "coin is not score");
         check(game.getCoinItems().isEmpty(), "collected coin is removed");
         check(!game.getParticles().isEmpty(), "collection creates particles");
     }
@@ -65,7 +116,7 @@ public final class RunnerGameTest {
     private static void testObstacleCollision() {
         RunnerGame game = new RunnerGame(new Random(4));
         game.start();
-        game.getObstacles().clear();
+        clearCourse(game);
         game.getObstacles().add(new RunnerGame.Obstacle(game.getPlayerX(), 0.1f, 0.95f, 0.75f, 0.85f));
         game.update(0.01f);
         check(game.getState() == RunnerGame.State.GAME_OVER, "grounded obstacle collision");
@@ -74,7 +125,7 @@ public final class RunnerGameTest {
     private static void testJumpClearsObstacle() {
         RunnerGame game = new RunnerGame(new Random(5));
         game.start();
-        game.getObstacles().clear();
+        clearCourse(game);
         game.jump();
         for (int index = 0; index < 5; index++) {
             game.update(0.05f);
@@ -82,6 +133,20 @@ public final class RunnerGameTest {
         game.getObstacles().add(new RunnerGame.Obstacle(game.getPlayerX(), 0f, 0.95f, 0.75f, 0.85f));
         game.update(0.01f);
         check(game.getState() == RunnerGame.State.RUNNING, "jump clears obstacle");
+    }
+
+    private static void testObstacleKinds() {
+        RunnerGame game = new RunnerGame(new Random(15));
+        boolean[] seen = new boolean[RunnerGame.Obstacle.Kind.values().length];
+        for (int row = 0; row < 80; row++) {
+            game.spawnRow(-100f - row * 8f);
+            for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
+                seen[obstacle.kind.ordinal()] = true;
+            }
+        }
+        check(seen[RunnerGame.Obstacle.Kind.SALT.ordinal()], "salt shakers spawn");
+        check(seen[RunnerGame.Obstacle.Kind.PEPPER.ordinal()], "pepper shakers spawn");
+        check(seen[RunnerGame.Obstacle.Kind.GLASS.ordinal()], "water glasses spawn");
     }
 
     private static void testSpawnLeavesFreeLanes() {
@@ -112,6 +177,104 @@ public final class RunnerGameTest {
         }
     }
 
+    private static void testCoinDensityReduced() {
+        RunnerGame game = new RunnerGame(new Random(16));
+        clearCourse(game);
+        int rows = 300;
+        for (int row = 0; row < rows; row++) {
+            game.spawnRow(-100f - row * 8f);
+        }
+        int coins = game.getCoinItems().size();
+        check(RunnerGame.COIN_DENSITY_DIVISOR == 3, "coin density divisor is three");
+        check(coins > 60, "coins remain present");
+        check(coins < rows * 1.6f, "coin density is reduced by about three times");
+    }
+
+    private static void testWaveTypes() {
+        RunnerGame game = new RunnerGame(new Random(17));
+        RunnerGame.Wave full = null;
+        RunnerGame.Wave giant = null;
+        for (int index = 0; index < 20; index++) {
+            game.spawnWave(-60f);
+        }
+        for (RunnerGame.Wave wave : game.getWaveItems()) {
+            if (wave.laneCount == RunnerGame.LANE_COUNT && full == null) {
+                full = wave;
+            } else if (wave.laneCount == 3 && giant == null) {
+                giant = wave;
+            }
+        }
+        check(full != null, "full-width waves spawn");
+        check(giant != null, "three-lane giant waves spawn");
+        check(full != null && full.jumpable, "full wave can be jumped");
+        check(giant != null && !giant.jumpable && giant.height > 2f, "giant wave cannot be jumped");
+        check(giant != null && giant.firstLane >= 0 && giant.firstLane + 3 <= RunnerGame.LANE_COUNT,
+                "giant wave leaves two safe lanes");
+    }
+
+    private static void testFullWaveCollisionAndJump() {
+        RunnerGame grounded = new RunnerGame(new Random(18));
+        grounded.start();
+        clearCourse(grounded);
+        grounded.getWaveItems().add(new RunnerGame.Wave(0, RunnerGame.LANE_COUNT, 0.1f, 0f));
+        grounded.update(0.01f);
+        check(grounded.getState() == RunnerGame.State.GAME_OVER, "grounded full wave collides");
+
+        RunnerGame jumping = new RunnerGame(new Random(19));
+        jumping.start();
+        clearCourse(jumping);
+        jumping.jump();
+        for (int index = 0; index < 5; index++) {
+            jumping.update(0.05f);
+        }
+        jumping.getWaveItems().add(new RunnerGame.Wave(0, RunnerGame.LANE_COUNT, 0f, 0f));
+        jumping.update(0.01f);
+        check(jumping.getState() == RunnerGame.State.RUNNING, "jump clears full wave");
+    }
+
+    private static void testGiantWaveRequiresLaneChange() {
+        RunnerGame airborne = new RunnerGame(new Random(20));
+        airborne.start();
+        clearCourse(airborne);
+        airborne.startJumpCharge();
+        for (int index = 0; index < 5; index++) {
+            airborne.update(0.05f);
+        }
+        RunnerGame.Wave giant = new RunnerGame.Wave(0, 3, 0f, 0f);
+        airborne.getWaveItems().add(giant);
+        airborne.update(0.01f);
+        check(airborne.getState() == RunnerGame.State.GAME_OVER, "giant wave hits even when airborne");
+        check(giant.coversX(RunnerGame.laneX(2)), "giant wave covers blocked lane");
+        check(!giant.coversX(RunnerGame.laneX(3)), "giant wave leaves adjacent safe lane");
+
+        RunnerGame safe = new RunnerGame(new Random(21));
+        safe.start();
+        clearCourse(safe);
+        safe.changeLane(1);
+        for (int index = 0; index < 20; index++) {
+            safe.update(0.05f);
+        }
+        safe.getWaveItems().add(new RunnerGame.Wave(0, 3, 0f, 0f));
+        safe.update(0.01f);
+        check(safe.getState() == RunnerGame.State.RUNNING, "lane change avoids giant wave");
+    }
+
+    private static void testWaveWarning() {
+        RunnerGame full = new RunnerGame(new Random(22));
+        full.start();
+        clearCourse(full);
+        full.getWaveItems().add(new RunnerGame.Wave(0, RunnerGame.LANE_COUNT, -20f, 0f));
+        full.update(0.01f);
+        check(full.getWaveWarning() == 1, "full wave asks for a jump");
+
+        RunnerGame giant = new RunnerGame(new Random(23));
+        giant.start();
+        clearCourse(giant);
+        giant.getWaveItems().add(new RunnerGame.Wave(0, 3, -20f, 0f));
+        giant.update(0.01f);
+        check(giant.getWaveWarning() == 2, "giant wave asks for a lane change");
+    }
+
     private static void testIntroSequence() {
         RunnerGame game = new RunnerGame(new Random(9));
         game.startIntro();
@@ -128,13 +291,13 @@ public final class RunnerGameTest {
         check(game.getGlassAngle() == 105f, "glass tip angle is capped");
         check(game.getWaterZ() <= 2.3f, "water follows behind the strawberry");
         check(game.getIntroTime() >= 4.6f, "intro has a readable duration");
+        check(game.getStepCount() == 0, "intro does not increment step score");
     }
 
     private static void testWaterFollowsPlayer() {
         RunnerGame game = new RunnerGame(new Random(11));
         game.start();
-        game.getObstacles().clear();
-        game.getCoinItems().clear();
+        clearCourse(game);
         game.changeLane(1);
         for (int index = 0; index < 20; index++) {
             game.update(0.05f);
@@ -148,7 +311,7 @@ public final class RunnerGameTest {
     private static void testFreezeDriedCrumbs() {
         RunnerGame game = new RunnerGame(new Random(10));
         game.start();
-        game.getObstacles().clear();
+        clearCourse(game);
         for (int index = 0; index < 3; index++) {
             game.update(0.05f);
         }
@@ -159,11 +322,19 @@ public final class RunnerGameTest {
     private static void testObjectRecycling() {
         RunnerGame game = new RunnerGame(new Random(7));
         game.start();
-        game.getObstacles().clear();
+        clearCourse(game);
         game.getObstacles().add(new RunnerGame.Obstacle(0f, 7.99f, 0.95f, 0.75f, 0.85f));
+        game.getWaveItems().add(new RunnerGame.Wave(0, RunnerGame.LANE_COUNT, 7.99f, 0f));
         game.update(0.05f);
         check(game.getObstacles().isEmpty(), "objects recycle behind camera");
+        check(game.getWaveItems().isEmpty(), "waves recycle behind camera");
         check(game.getDistance() > 0f, "infinite distance advances");
+    }
+
+    private static void clearCourse(RunnerGame game) {
+        game.getObstacles().clear();
+        game.getCoinItems().clear();
+        game.getWaveItems().clear();
     }
 
     private static void check(boolean condition, String message) {

@@ -200,6 +200,33 @@ final class Mesh {
         return new float[]{x, y, z};
     }
 
+    static Mesh wave() {
+        List<Float> values = new ArrayList<>();
+        int xSegments = 24;
+        int ySegments = 8;
+        int[] colors = {0x3A9FD5, 0x55B6E3, 0x2F8FC8, 0x72C7EC};
+        for (int yIndex = 0; yIndex < ySegments; yIndex++) {
+            for (int xIndex = 0; xIndex < xSegments; xIndex++) {
+                float[] first = wavePoint(xIndex, yIndex, xSegments, ySegments);
+                float[] second = wavePoint(xIndex + 1, yIndex, xSegments, ySegments);
+                float[] third = wavePoint(xIndex + 1, yIndex + 1, xSegments, ySegments);
+                float[] fourth = wavePoint(xIndex, yIndex + 1, xSegments, ySegments);
+                int color = colors[(xIndex + yIndex) % colors.length];
+                addAutoNormalTriangle(values, first, second, third, color);
+                addAutoNormalTriangle(values, first, third, fourth, color);
+            }
+        }
+        return new Mesh(values);
+    }
+
+    private static float[] wavePoint(int xIndex, int yIndex, int xSegments, int ySegments) {
+        float x = -3.75f + 7.5f * xIndex / xSegments;
+        float y = (float) yIndex / ySegments;
+        float z = (float) Math.sin(x * 2.2f + y * 5.5f) * 0.07f
+                + (float) Math.sin(x * 4.1f - y * 3f) * 0.025f;
+        return new float[]{x, y, z};
+    }
+
     static Mesh glass() {
         List<Float> values = new ArrayList<>();
         int segments = 20;

@@ -86,8 +86,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh woodGrain;
     private Mesh woodRail;
     private Mesh laneGroove;
-    private Mesh crate;
-    private Mesh crateSlat;
+    private Mesh saltBody;
+    private Mesh saltCap;
+    private Mesh pepperBody;
+    private Mesh pepperCap;
+    private Mesh shakerHole;
     private Mesh coin;
     private Mesh particleGold;
     private Mesh particleRed;
@@ -111,6 +114,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh kitchenJar;
     private Mesh kitchenBurner;
     private Mesh water;
+    private Mesh incomingWave;
     private Mesh waterFoam;
     private Mesh glass;
     private Mesh glassWater;
@@ -145,8 +149,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         woodGrain = Mesh.cube(0x9A7B55);
         woodRail = Mesh.cube(0x8A6A47);
         laneGroove = Mesh.cube(0xA88A62);
-        crate = Mesh.cube(0x9A6A3F);
-        crateSlat = Mesh.cube(0xD0A56B);
+        saltBody = Mesh.cylinderY(20, 0.5f, 1f, 0xF4F0E6);
+        saltCap = Mesh.cylinderY(20, 0.5f, 1f, 0xB9BEC0);
+        pepperBody = Mesh.cylinderY(20, 0.5f, 1f, 0x4A3B35);
+        pepperCap = Mesh.cylinderY(20, 0.5f, 1f, 0x8A6A47);
+        shakerHole = Mesh.cube(0x4A4A46);
         coin = Mesh.coin(20);
         particleGold = Mesh.cube(0xFFD95A);
         particleRed = Mesh.cube(0xE85A68);
@@ -170,6 +177,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         kitchenJar = Mesh.cylinderY(12, 0.16f, 0.42f, 0xD9C6A5);
         kitchenBurner = Mesh.cylinderY(16, 0.16f, 0.03f, 0x4A4A46);
         water = Mesh.water();
+        incomingWave = Mesh.wave();
         waterFoam = Mesh.cube(0xE7F7FF);
         glass = Mesh.glass();
         glassWater = Mesh.cylinderY(20, 0.29f, 0.55f, 0x4FB3E8);
@@ -219,6 +227,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         drawObstacles();
         drawCoins();
         drawPlayer();
+        drawObstacleGlasses();
+        drawIncomingWaves();
         drawWater();
         drawGlass();
         drawParticles();
@@ -382,18 +392,52 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private void drawObstacles() {
         for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
-            if (obstacle.z < -80f || obstacle.z > 9f) {
+            if (obstacle.z < -80f || obstacle.z > 9f
+                    || obstacle.kind == RunnerGame.Obstacle.Kind.GLASS) {
                 continue;
             }
-            drawCube(crate, obstacle.x, obstacle.height * 0.5f, obstacle.z,
-                    obstacle.width, obstacle.height, obstacle.depth, 0f);
-            drawCube(crateSlat, obstacle.x, obstacle.height * 0.72f,
-                    obstacle.z + obstacle.depth * 0.51f,
-                    obstacle.width * 0.88f, 0.08f, 0.035f, 0f);
-            drawCube(crateSlat, obstacle.x, obstacle.height * 0.28f,
-                    obstacle.z + obstacle.depth * 0.51f,
-                    obstacle.width * 0.88f, 0.08f, 0.035f, 0f);
+            boolean pepper = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER;
+            Mesh body = pepper ? pepperBody : saltBody;
+            Mesh cap = pepper ? pepperCap : saltCap;
+            float capHeight = obstacle.height * (pepper ? 0.16f : 0.20f);
+            drawCylinder(body, obstacle.x, 0f, obstacle.z,
+                    obstacle.width, obstacle.height - capHeight, obstacle.depth);
+            drawCylinder(cap, obstacle.x, obstacle.height - capHeight, obstacle.z,
+                    obstacle.width * 0.92f, capHeight, obstacle.depth * 0.92f);
+            if (pepper) {
+                drawCylinder(cap, obstacle.x, obstacle.height, obstacle.z,
+                        obstacle.width * 0.38f, obstacle.height * 0.08f, obstacle.depth * 0.38f);
+            } else {
+                drawCube(shakerHole, obstacle.x - obstacle.width * 0.18f, obstacle.height + 0.005f,
+                        obstacle.z - obstacle.depth * 0.12f, 0.055f, 0.02f, 0.055f, 0f);
+                drawCube(shakerHole, obstacle.x + obstacle.width * 0.18f, obstacle.height + 0.005f,
+                        obstacle.z - obstacle.depth * 0.12f, 0.055f, 0.02f, 0.055f, 0f);
+                drawCube(shakerHole, obstacle.x, obstacle.height + 0.005f,
+                        obstacle.z + obstacle.depth * 0.18f, 0.055f, 0.02f, 0.055f, 0f);
+            }
         }
+    }
+
+    private void drawObstacleGlasses() {
+        GLES20.glDepthMask(false);
+        for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
+            if (obstacle.kind != RunnerGame.Obstacle.Kind.GLASS
+                    || obstacle.z < -80f || obstacle.z > 9f) {
+                continue;
+            }
+            float scaleX = obstacle.width / 0.70f;
+            float scaleY = obstacle.height / 0.85f;
+            float scaleZ = obstacle.depth / 0.70f;
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, obstacle.x, 0f, obstacle.z);
+            Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
+            drawMesh(glass, model, 0.38f);
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, obstacle.x, 0.05f * scaleY, obstacle.z);
+            Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
+            drawMesh(glassWater, model, 0.62f);
+        }
+        GLES20.glDepthMask(true);
     }
 
     private void drawCoins() {
@@ -453,6 +497,37 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 0.14f, 0.42f, 0.14f, -25f);
         drawLocalCube(strawberryArm, 0.52f, 0.82f, stride * 0.7f,
                 0.14f, 0.42f, 0.14f, 25f);
+    }
+
+    private void drawIncomingWaves() {
+        GLES20.glDepthMask(false);
+        for (RunnerGame.Wave wave : game.getWaveItems()) {
+            if (wave.z < -80f || wave.z > 9f) {
+                continue;
+            }
+            float surge = (float) Math.sin(elapsed * 5f + wave.phase) * 0.08f;
+            float depthScale = Math.max(0.8f, wave.depth * 1.8f);
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, wave.x, 0f, wave.z - 0.12f + surge);
+            Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height * 0.92f, depthScale);
+            drawMesh(incomingWave, model, 0.48f);
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, wave.x, 0f, wave.z + surge);
+            Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height, depthScale);
+            drawMesh(incomingWave, model, wave.jumpable ? 0.78f : 0.86f);
+
+            int foamCount = wave.laneCount * 2;
+            float segmentWidth = wave.width / foamCount;
+            float foamHeight = wave.jumpable ? 0.10f : 0.16f;
+            for (int index = 0; index < foamCount; index++) {
+                float foamX = wave.x - wave.width * 0.5f + segmentWidth * (index + 0.5f);
+                float foamY = wave.height + (float) Math.sin(elapsed * 6f + wave.phase + index) * 0.06f;
+                float foamZ = wave.z + surge + (float) Math.cos(elapsed * 4f + index) * 0.05f;
+                drawCubeAlpha(waterFoam, foamX, foamY, foamZ,
+                        segmentWidth * 0.92f, foamHeight, 0.16f, 0f, 0.85f);
+            }
+        }
+        GLES20.glDepthMask(true);
     }
 
     private void drawWater() {
@@ -619,9 +694,21 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawCylinder(Mesh mesh, float x, float y, float z, float scale) {
+        drawCylinder(mesh, x, y, z, scale, scale, scale);
+    }
+
+    private void drawCylinder(
+            Mesh mesh,
+            float x,
+            float y,
+            float z,
+            float scaleX,
+            float scaleY,
+            float scaleZ
+    ) {
         Matrix.setIdentityM(model, 0);
         Matrix.translateM(model, 0, x, y, z);
-        Matrix.scaleM(model, 0, scale, scale, scale);
+        Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
         drawMesh(mesh, model);
     }
 

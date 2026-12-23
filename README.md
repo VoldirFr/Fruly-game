@@ -5,12 +5,21 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Jouer
 
 - **Glisser à gauche ou à droite** pour changer de voie.
-- **Toucher l’écran ou glisser vers le haut** pour sauter par-dessus les caisses en bois.
-- **Attraper les pièces dorées** pour augmenter le score et le record local.
-- **Éviter les obstacles** : la vitesse augmente progressivement avec la distance.
+- **Glisser vers le haut** déclenche le saut dès le mouvement, sans attendre de lever le doigt.
+- **Maintenir le glissement vers le haut** réduit la gravité pendant la charge et permet un saut environ deux fois plus haut.
+- **Toucher l’écran** reste une alternative pour effectuer un saut simple.
+- Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
+- **Attraper les pièces dorées** les ajoute immédiatement au compte persistant du joueur, sans augmenter le score. Leur densité dans le niveau est divisée par environ trois.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
 
 La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièces sont générés procéduralement. Aucun modèle 3D, texture ou moteur tiers n’est nécessaire.
+
+## Obstacles et vagues
+
+- Les caisses sont remplacées par des **salières** au corps clair et au capuchon perforé, des **poivrières** sombres et des **verres d’eau transparents**.
+- Une **vague basse sur les cinq voies** arrive parfois de face : il faut la franchir avec un saut.
+- Une **vague géante sur trois voies consécutives** ne peut pas être sautée, même avec une charge maximale : il faut rejoindre l’une des deux voies libres.
+- L’interface affiche **SAUTE !** ou **CHANGE DE VOIE !** lorsqu’une vague approche.
 
 ## Cuisine, poursuite et intro
 
@@ -29,7 +38,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v1 | 1 | [Fraise-Runner-v1-debug.apk](apk/runner/Fraise-Runner-v1-debug.apk) |
 | v2 | 2 | [Fraise-Runner-v2-debug.apk](apk/runner/Fraise-Runner-v2-debug.apk) |
 | v3 | 3 | [Fraise-Runner-v3-debug.apk](apk/runner/Fraise-Runner-v3-debug.apk) |
-| **v4 — version courante** | **4** | **[Fraise-Runner-v4-debug.apk](apk/runner/Fraise-Runner-v4-debug.apk)** |
+| v4 | 4 | [Fraise-Runner-v4-debug.apk](apk/runner/Fraise-Runner-v4-debug.apk) |
+| **v5 — version courante** | **5** | **[Fraise-Runner-v5-debug.apk](apk/runner/Fraise-Runner-v5-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -57,7 +67,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v4`, elle produit `v5` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v5`, elle produit `v6` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -65,7 +75,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v4`, par exemple.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v5`, par exemple.
 
 ## Vérifications
 
