@@ -32,6 +32,8 @@ final class RunnerGame {
     static final float PLAYER_Z = 0f;
     static final float PLANK_LENGTH = 4f;
     static final float SPAWN_Z = -68f;
+    static final float WAVE_SPAWN_Z = SPAWN_Z;
+    static final float CAMERA_Z = 10.5f;
     static final float DESPAWN_Z = 8f;
     static final float STEP_DISTANCE = 2f;
     static final float BASE_JUMP_VELOCITY = 7.8f;
@@ -354,7 +356,7 @@ final class RunnerGame {
         }
         waveTimer -= delta;
         if (waveTimer <= 0f) {
-            spawnWave(SPAWN_Z);
+            spawnWave(WAVE_SPAWN_Z);
             waveTimer = 7f + random.nextFloat() * 5f;
         }
         updateWaveWarning();

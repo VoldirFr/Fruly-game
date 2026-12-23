@@ -18,8 +18,13 @@ import android.widget.FrameLayout;
 
 @SuppressLint("ViewConstructor")
 public class GameView extends FrameLayout implements RunnerRenderer.EventListener {
+    interface HostListener {
+        void onMenuRequested();
+    }
+
     private final RunnerGame game = new RunnerGame();
     private final PlayerProfile playerProfile;
+    private final HostListener hostListener;
     private final GLSurfaceView glView;
     private final RunnerRenderer renderer;
     private final OverlayView overlay;
@@ -32,9 +37,10 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
     private volatile boolean soundEnabled;
     private int roundStartBestSteps;
 
-    GameView(Context context, PlayerProfile playerProfile) {
+    GameView(Context context, PlayerProfile playerProfile, HostListener hostListener) {
         super(context);
         this.playerProfile = playerProfile;
+        this.hostListener = hostListener;
         setFocusable(true);
         setKeepScreenOn(true);
         bestSteps = playerProfile.getBestSteps();
@@ -120,6 +126,11 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         });
     }
 
+    @Override
+    public void onStateChanged() {
+        overlay.post(overlay::invalidate);
+    }
+
     private void startOrJump() {
         RunnerGame.State state = game.getState();
         if (state == RunnerGame.State.READY || state == RunnerGame.State.GAME_OVER) {
@@ -189,6 +200,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         private final RectF pauseButton = new RectF();
         private final RectF soundButton = new RectF();
         private final RectF restartButton = new RectF();
+        private final RectF menuButton = new RectF();
         private final RectF panel = new RectF();
         private final RectF temporaryLeft = new RectF();
         private final RectF temporaryRight = new RectF();
@@ -199,6 +211,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         private float downY;
         private boolean controlConsumed;
         private boolean jumpDragging;
+        private boolean restartRequested;
+        private boolean menuRequested;
         private long stateChangedAt;
         private RunnerGame.State lastState;
 
@@ -206,7 +220,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             super(context);
             setWillNotDraw(false);
             setBackgroundColor(Color.TRANSPARENT);
-            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut.");
+            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. À la fin, choisis Rejouer ou Menu principal.");
         }
 
         @Override
@@ -218,7 +232,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             float top = height * 0.035f;
             pauseButton.set(width * 0.04f, top, width * 0.04f + buttonSize, top + buttonSize);
             soundButton.set(width * 0.96f - buttonSize, top, width * 0.96f, top + buttonSize);
-            restartButton.set(width * 0.20f, height * 0.60f, width * 0.80f, height * 0.68f);
+            restartButton.set(width * 0.10f, height * 0.64f, width * 0.48f, height * 0.72f);
+            menuButton.set(width * 0.52f, height * 0.64f, width * 0.90f, height * 0.72f);
         }
 
         @Override
@@ -243,12 +258,13 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 drawGameOver(canvas);
             }
             drawSoundButton(canvas);
+            if (state == RunnerGame.State.READY || state == RunnerGame.State.INTRO) {
+                postInvalidateOnAnimation();
+            }
         }
 
         private void drawIntro(Canvas canvas) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.argb(45, 48, 25, 12));
-            canvas.drawRect(0f, 0f, width, height, paint);
             paint.setColor(Color.argb(145, 48, 25, 12));
             canvas.drawRect(0f, 0f, width, height * 0.09f, paint);
             canvas.drawRect(0f, height * 0.91f, width, height, paint);
@@ -343,9 +359,13 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             buttonPaint.setStyle(Paint.Style.FILL);
             buttonPaint.setColor(Color.rgb(211, 74, 75));
             canvas.drawRoundRect(restartButton, height * 0.025f, height * 0.025f, buttonPaint);
-            drawFitText(canvas, "REJOUER", restartButton.centerX(), height * 0.655f,
-                    sp(21), restartButton.width() * 0.85f, Color.WHITE, Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Touche pour recommencer", width * 0.5f, height * 0.735f,
+            drawFitText(canvas, "REJOUER", restartButton.centerX(), restartButton.centerY() + sp(7f),
+                    sp(20), restartButton.width() * 0.88f, Color.WHITE, Paint.Align.CENTER, true, false);
+            buttonPaint.setColor(Color.rgb(45, 139, 150));
+            canvas.drawRoundRect(menuButton, height * 0.025f, height * 0.025f, buttonPaint);
+            drawFitText(canvas, "MENU PRINCIPAL", menuButton.centerX(), menuButton.centerY() + sp(7f),
+                    sp(18), menuButton.width() * 0.90f, Color.WHITE, Paint.Align.CENTER, true, false);
+            drawFitText(canvas, "Choisis une action", width * 0.5f, height * 0.76f,
                     sp(15), width * 0.74f, Color.rgb(105, 75, 50), Paint.Align.CENTER, false, false);
         }
 
@@ -469,6 +489,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 downY = event.getY();
                 controlConsumed = false;
                 jumpDragging = false;
+                restartRequested = false;
+                menuRequested = false;
                 if (soundButton.contains(downX, downY)) {
                     controlConsumed = true;
                     toggleSound();
@@ -479,6 +501,16 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                         && pauseButton.contains(downX, downY)) {
                     controlConsumed = true;
                     togglePause();
+                    return true;
+                }
+                if (state == RunnerGame.State.GAME_OVER && restartButton.contains(downX, downY)) {
+                    controlConsumed = true;
+                    restartRequested = true;
+                    return true;
+                }
+                if (state == RunnerGame.State.GAME_OVER && menuButton.contains(downX, downY)) {
+                    controlConsumed = true;
+                    menuRequested = true;
                     return true;
                 }
                 return true;
@@ -498,6 +530,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     endChargedJump();
                 }
                 controlConsumed = false;
+                restartRequested = false;
+                menuRequested = false;
                 return true;
             }
             if (action != MotionEvent.ACTION_UP) {
@@ -511,16 +545,21 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             if (controlConsumed) {
                 controlConsumed = false;
+                if (restartRequested) {
+                    restartRequested = false;
+                    if (SystemClock.uptimeMillis() - stateChangedAt > 800L) {
+                        startOrJump();
+                    }
+                } else if (menuRequested) {
+                    menuRequested = false;
+                    hostListener.onMenuRequested();
+                }
                 performClick();
                 return true;
             }
 
             RunnerGame.State state = game.getState();
-            if (state == RunnerGame.State.GAME_OVER) {
-                if (SystemClock.uptimeMillis() - stateChangedAt > 800L) {
-                    startOrJump();
-                }
-            } else if (state == RunnerGame.State.READY) {
+            if (state == RunnerGame.State.READY) {
                 startOrJump();
             } else if (state == RunnerGame.State.PAUSED) {
                 togglePause();

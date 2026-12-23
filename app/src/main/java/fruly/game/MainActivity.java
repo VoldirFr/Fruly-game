@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
     private void showGame() {
         releaseGame();
         homeView = null;
-        gameView = new GameView(this, playerProfile);
+        gameView = new GameView(this, playerProfile, this::showHome);
         setContentView(gameView);
         gameView.onHostResume();
         hideSystemUi();

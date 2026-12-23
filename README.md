@@ -20,6 +20,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
 - **Attraper les pièces dorées** les ajoute immédiatement au compte persistant du joueur, sans augmenter le score. Leur densité dans le niveau est divisée par environ trois.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
+- À la fin d’une partie, choisir explicitement **Rejouer** ou **Menu principal** ; toucher ailleurs sur l’écran ne relance plus la partie.
 
 La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièces sont générés procéduralement. Aucun modèle 3D, texture ou moteur tiers n’est nécessaire.
 
@@ -28,7 +29,7 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 - Les caisses sont remplacées par des **salières** au corps clair et au capuchon perforé, des **poivrières** sombres et des **verres d’eau transparents**.
 - Une **vague basse sur les cinq voies** arrive parfois de face : il faut la franchir avec un saut.
 - Une **vague géante sur trois voies consécutives** ne peut pas être sautée, même avec une charge maximale : il faut rejoindre l’une des deux voies libres.
-- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles avancent activement vers le joueur et emportent les obstacles sur leur trajectoire.
+- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite, en dégageant les obstacles sur leur trajectoire.
 - `RunnerGame.MotionSpeed` paramètre **trois vitesses** : lent `×0,80`, normal `×1,15` et rapide `×1,50`. Chaque tsunami en tire une aléatoirement au spawn ; l’avertissement s’adapte à cette vitesse.
 - L’interface affiche **SAUTE !** ou **CHANGE DE VOIE !** lorsqu’une vague approche.
 
@@ -39,6 +40,7 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 - Au toucher initial, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course.
 - Un verre placé derrière la fraise bascule sans traverser la table. Un filet d’eau apparaît, puis une nappe transparente avec vagues et écume avance sur le bois.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
+- Le filtre et les consignes du tutoriel sont actualisés à chaque changement d’état et disparaissent lorsque la course commence ; seul l’HUD de jeu reste affiché.
 
 La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate et irrégulière, des pores, des zones pâles, des akènes jaune pâle et des miettes rouges/roses. Cet aspect sec, poreux et friable suit l’apparence réelle des fraises lyophilisées plutôt que l’aspect brillant d’une fraise fraîche.
 
@@ -52,7 +54,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v4 | 4 | [Fraise-Runner-v4-debug.apk](apk/runner/Fraise-Runner-v4-debug.apk) |
 | v5 | 5 | [Fraise-Runner-v5-debug.apk](apk/runner/Fraise-Runner-v5-debug.apk) |
 | v6 | 6 | [Fraise-Runner-v6-debug.apk](apk/runner/Fraise-Runner-v6-debug.apk) |
-| **v7 — version courante** | **7** | **[Fraise-Runner-v7-debug.apk](apk/runner/Fraise-Runner-v7-debug.apk)** |
+| v7 | 7 | [Fraise-Runner-v7-debug.apk](apk/runner/Fraise-Runner-v7-debug.apk) |
+| **v8 — version courante** | **8** | **[Fraise-Runner-v8-debug.apk](apk/runner/Fraise-Runner-v8-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -89,7 +92,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v7`, elle produit `v8` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v8`, elle produit `v9` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -97,7 +100,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v7`, par exemple.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v8`, par exemple.
 
 ## Vérifications
 

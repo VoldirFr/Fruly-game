@@ -11,6 +11,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     interface EventListener {
         void onCoinsCollected(int count);
         void onGameOver();
+
+        void onStateChanged();
     }
 
     private static final String VERTEX_SHADER =
@@ -213,6 +215,9 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                     && game.getState() == RunnerGame.State.GAME_OVER) {
                 eventListener.onGameOver();
             }
+            if (previousState != game.getState()) {
+                eventListener.onStateChanged();
+            }
         }
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
@@ -255,7 +260,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 0,
                 cameraX,
                 4.8f,
-                10.5f,
+                RunnerGame.CAMERA_Z,
                 cameraX * 0.70f,
                 0.7f,
                 -6f,
@@ -271,7 +276,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         float eased = time * time * (3f - 2f * time);
         float startAngle = (float) Math.atan2(4.2f, -4.8f);
         float angle = startAngle * (1f - eased);
-        float radius = 6.4f + (10.5f - 6.4f) * eased;
+        float radius = 6.4f + (RunnerGame.CAMERA_Z - 6.4f) * eased;
         float centerX = game.getPlayerX() * 0.32f;
         float cameraX = centerX + (float) Math.sin(angle) * radius;
         float cameraZ = RunnerGame.PLAYER_Z + (float) Math.cos(angle) * radius;

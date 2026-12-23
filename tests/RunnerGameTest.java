@@ -250,7 +250,10 @@ public final class RunnerGameTest {
         float initialDistance = game.getDistance();
         game.update(0.05f);
         float traveled = game.getDistance() - initialDistance;
-        check(slow.z > -20f, "wave advances toward player");
+        check(RunnerGame.WAVE_SPAWN_Z < RunnerGame.PLAYER_Z
+                        && RunnerGame.CAMERA_Z > RunnerGame.PLAYER_Z,
+                "wave travels from distance toward camera");
+        check(slow.z > -20f && slow.z < RunnerGame.CAMERA_Z, "wave advances toward camera");
         check(Math.abs(slow.z + 20f - traveled * RunnerGame.MotionSpeed.SLOW.multiplier) < 0.0001f,
                 "slow wave uses selected speed");
         check(Math.abs(normal.z + 20f - traveled * RunnerGame.MotionSpeed.NORMAL.multiplier) < 0.0001f,
