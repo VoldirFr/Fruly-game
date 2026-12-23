@@ -200,18 +200,20 @@ final class Mesh {
         return new float[]{x, y, z};
     }
 
-    static Mesh wave() {
+    static Mesh tsunami() {
         List<Float> values = new ArrayList<>();
         int xSegments = 24;
-        int ySegments = 8;
-        int[] colors = {0x3A9FD5, 0x55B6E3, 0x2F8FC8, 0x72C7EC};
+        int ySegments = 16;
+        int[] colors = {0x176B9B, 0x218FC4, 0x2AA7D8, 0x65C6E8};
         for (int yIndex = 0; yIndex < ySegments; yIndex++) {
             for (int xIndex = 0; xIndex < xSegments; xIndex++) {
-                float[] first = wavePoint(xIndex, yIndex, xSegments, ySegments);
-                float[] second = wavePoint(xIndex + 1, yIndex, xSegments, ySegments);
-                float[] third = wavePoint(xIndex + 1, yIndex + 1, xSegments, ySegments);
-                float[] fourth = wavePoint(xIndex, yIndex + 1, xSegments, ySegments);
-                int color = colors[(xIndex + yIndex) % colors.length];
+                float[] first = tsunamiPoint(xIndex, yIndex, xSegments, ySegments);
+                float[] second = tsunamiPoint(xIndex + 1, yIndex, xSegments, ySegments);
+                float[] third = tsunamiPoint(xIndex + 1, yIndex + 1, xSegments, ySegments);
+                float[] fourth = tsunamiPoint(xIndex, yIndex + 1, xSegments, ySegments);
+                int color = yIndex >= ySegments - 2
+                        ? 0xBFEFFF
+                        : colors[(xIndex + yIndex) % colors.length];
                 addAutoNormalTriangle(values, first, second, third, color);
                 addAutoNormalTriangle(values, first, third, fourth, color);
             }
@@ -219,11 +221,21 @@ final class Mesh {
         return new Mesh(values);
     }
 
-    private static float[] wavePoint(int xIndex, int yIndex, int xSegments, int ySegments) {
+    private static float[] tsunamiPoint(int xIndex, int yIndex, int xSegments, int ySegments) {
         float x = -3.75f + 7.5f * xIndex / xSegments;
-        float y = (float) yIndex / ySegments;
-        float z = (float) Math.sin(x * 2.2f + y * 5.5f) * 0.07f
-                + (float) Math.sin(x * 4.1f - y * 3f) * 0.025f;
+        float height = (float) yIndex / ySegments;
+        float y;
+        float z;
+        if (height <= 0.75f) {
+            y = height;
+            z = 0.10f + 0.45f * (height / 0.75f);
+        } else {
+            float angle = (height - 0.75f) / 0.25f * (float) Math.PI * 0.85f;
+            y = 0.75f + (float) Math.sin(angle) * 0.25f;
+            z = 0.55f + (1f - (float) Math.cos(angle)) * 0.45f;
+        }
+        z += (float) Math.sin(x * 2.2f + height * 5.5f) * 0.045f * (0.35f + height);
+        y += (float) Math.sin(x * 1.7f + height * 3f) * 0.015f * height;
         return new float[]{x, y, z};
     }
 

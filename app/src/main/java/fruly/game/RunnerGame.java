@@ -14,6 +14,18 @@ final class RunnerGame {
         GAME_OVER
     }
 
+    enum MotionSpeed {
+        SLOW(0.80f),
+        NORMAL(1.15f),
+        FAST(1.50f);
+
+        final float multiplier;
+
+        MotionSpeed(float multiplier) {
+            this.multiplier = multiplier;
+        }
+    }
+
     static final int LANE_COUNT = 5;
     static final int COIN_DENSITY_DIVISOR = 3;
     static final float LANE_WIDTH = 1.35f;
@@ -76,21 +88,30 @@ final class RunnerGame {
         final float depth;
         final boolean jumpable;
         final float phase;
+        final MotionSpeed motionSpeed;
         float z;
 
         Wave(int firstLane, int laneCount, float z, float phase) {
+            this(firstLane, laneCount, z, phase, MotionSpeed.NORMAL);
+        }
+
+        Wave(int firstLane, int laneCount, float z, float phase, MotionSpeed motionSpeed) {
             if (firstLane < 0 || laneCount < 1 || firstLane + laneCount > LANE_COUNT) {
                 throw new IllegalArgumentException("Voies de vague invalides");
+            }
+            if (motionSpeed == null) {
+                throw new IllegalArgumentException("Vitesse de vague invalide");
             }
             this.firstLane = firstLane;
             this.laneCount = laneCount;
             this.z = z;
             this.phase = phase;
+            this.motionSpeed = motionSpeed;
             x = (firstLane + (laneCount - 1) * 0.5f - 2f) * LANE_WIDTH;
             width = laneCount * LANE_WIDTH;
             jumpable = laneCount == LANE_COUNT;
-            height = jumpable ? 0.72f : 2.10f;
-            depth = jumpable ? 0.70f : 0.95f;
+            height = jumpable ? 0.85f : 2.35f;
+            depth = jumpable ? 0.85f : 1.15f;
         }
 
         boolean coversX(float playerX) {
@@ -263,7 +284,7 @@ final class RunnerGame {
                 obstacle.z += introSpeed * delta;
             }
             for (Wave wave : waves) {
-                wave.z += introSpeed * delta;
+                wave.z += introSpeed * delta * wave.motionSpeed.multiplier;
             }
         }
         if (introTime >= 4.6f) {
@@ -321,8 +342,9 @@ final class RunnerGame {
             obstacle.z += traveled;
         }
         for (Wave wave : waves) {
-            wave.z += traveled;
+            wave.z += traveled * wave.motionSpeed.multiplier;
         }
+        clearWavePaths();
         updateParticles(delta);
 
         spawnDistance -= traveled;
@@ -341,6 +363,19 @@ final class RunnerGame {
         checkObstacleCollisions();
         if (state == State.RUNNING) {
             checkWaveCollisions();
+        }
+    }
+
+    private void clearWavePaths() {
+        Iterator<Obstacle> iterator = obstacles.iterator();
+        while (iterator.hasNext()) {
+            Obstacle obstacle = iterator.next();
+            for (Wave wave : waves) {
+                if (Math.abs(obstacle.z - wave.z) < 2.5f) {
+                    iterator.remove();
+                    break;
+                }
+            }
         }
     }
 
@@ -363,7 +398,8 @@ final class RunnerGame {
     private void updateWaveWarning() {
         int warning = 0;
         for (Wave wave : waves) {
-            if (wave.z > -40f && wave.z < -5f) {
+            float warningDistance = 35f * wave.motionSpeed.multiplier;
+            if (wave.z > -warningDistance && wave.z < -5f) {
                 if (!wave.jumpable) {
                     warning = 2;
                     break;
@@ -537,7 +573,10 @@ final class RunnerGame {
         boolean fullWidth = random.nextBoolean();
         int firstLane = fullWidth ? 0 : random.nextInt(LANE_COUNT - 2);
         int laneCount = fullWidth ? LANE_COUNT : 3;
-        waves.add(new Wave(firstLane, laneCount, z, random.nextFloat() * 6.2831855f));
+        MotionSpeed[] speeds = MotionSpeed.values();
+        MotionSpeed motionSpeed = speeds[random.nextInt(speeds.length)];
+        float phase = random.nextFloat() * 6.2831855f;
+        waves.add(new Wave(firstLane, laneCount, z, phase, motionSpeed));
         Iterator<Obstacle> obstacleIterator = obstacles.iterator();
         while (obstacleIterator.hasNext()) {
             if (Math.abs(obstacleIterator.next().z - z) < 5f) {

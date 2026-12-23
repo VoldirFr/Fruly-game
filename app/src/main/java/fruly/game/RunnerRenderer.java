@@ -177,7 +177,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         kitchenJar = Mesh.cylinderY(12, 0.16f, 0.42f, 0xD9C6A5);
         kitchenBurner = Mesh.cylinderY(16, 0.16f, 0.03f, 0x4A4A46);
         water = Mesh.water();
-        incomingWave = Mesh.wave();
+        incomingWave = Mesh.tsunami();
         waterFoam = Mesh.cube(0xE7F7FF);
         glass = Mesh.glass();
         glassWater = Mesh.cylinderY(20, 0.29f, 0.55f, 0x4FB3E8);
@@ -505,27 +505,41 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             if (wave.z < -80f || wave.z > 9f) {
                 continue;
             }
-            float surge = (float) Math.sin(elapsed * 5f + wave.phase) * 0.08f;
-            float depthScale = Math.max(0.8f, wave.depth * 1.8f);
+            float animation = elapsed * (3.5f + wave.motionSpeed.multiplier * 2f);
+            float surge = (float) Math.sin(animation + wave.phase) * 0.10f;
+            float depthScale = Math.max(1f, wave.depth * 1.35f);
             Matrix.setIdentityM(model, 0);
-            Matrix.translateM(model, 0, wave.x, 0f, wave.z - 0.12f + surge);
-            Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height * 0.92f, depthScale);
-            drawMesh(incomingWave, model, 0.48f);
+            Matrix.translateM(model, 0, wave.x, 0f, wave.z - 0.18f + surge);
+            Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height * 0.94f, depthScale);
+            drawMesh(incomingWave, model, 0.42f);
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, wave.x, 0f, wave.z + surge);
             Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height, depthScale);
-            drawMesh(incomingWave, model, wave.jumpable ? 0.78f : 0.86f);
+            drawMesh(incomingWave, model, wave.jumpable ? 0.84f : 0.90f);
 
-            int foamCount = wave.laneCount * 2;
+            int foamCount = wave.laneCount * 3;
             float segmentWidth = wave.width / foamCount;
-            float foamHeight = wave.jumpable ? 0.10f : 0.16f;
+            float foamHeight = wave.jumpable ? 0.09f : 0.15f;
             for (int index = 0; index < foamCount; index++) {
                 float foamX = wave.x - wave.width * 0.5f + segmentWidth * (index + 0.5f);
-                float foamY = wave.height + (float) Math.sin(elapsed * 6f + wave.phase + index) * 0.06f;
-                float foamZ = wave.z + surge + (float) Math.cos(elapsed * 4f + index) * 0.05f;
+                float crest = (float) Math.sin(animation * 1.3f + wave.phase + index * 0.7f);
+                float foamY = wave.height * (0.88f + crest * 0.08f);
+                float foamZ = wave.z + surge + depthScale
+                        * (1.05f + (float) Math.cos(animation + index) * 0.15f);
                 drawCubeAlpha(waterFoam, foamX, foamY, foamZ,
-                        segmentWidth * 0.92f, foamHeight, 0.16f, 0f, 0.85f);
+                        segmentWidth * 0.85f, foamHeight, 0.18f,
+                        crest * 0.12f, 0.90f);
+                if (index % 2 == 0) {
+                    float sprayY = wave.height * (1.02f
+                            + (float) Math.sin(animation * 1.5f + index) * 0.12f);
+                    float sprayZ = wave.z + surge + depthScale
+                            * (1.15f + (float) Math.cos(animation * 1.2f + index) * 0.20f);
+                    drawCubeAlpha(waterFoam, foamX, sprayY, sprayZ,
+                            0.07f, 0.07f, 0.07f, 0f, 0.75f);
+                }
             }
+            drawCubeAlpha(waterFoam, wave.x, 0.08f, wave.z + surge + depthScale * 0.15f,
+                    wave.width, 0.08f, 0.22f, 0f, 0.65f);
         }
         GLES20.glDepthMask(true);
     }

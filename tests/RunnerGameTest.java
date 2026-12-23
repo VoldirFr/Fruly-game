@@ -18,6 +18,9 @@ public final class RunnerGameTest {
         testNoDuplicateCoins();
         testCoinDensityReduced();
         testWaveTypes();
+        testWaveSpeeds();
+        testWaveAdvancesAtSelectedSpeed();
+        testWaveClearsPath();
         testFullWaveCollisionAndJump();
         testGiantWaveRequiresLaneChange();
         testWaveWarning();
@@ -212,6 +215,64 @@ public final class RunnerGameTest {
                 "giant wave leaves two safe lanes");
     }
 
+    private static void testWaveSpeeds() {
+        RunnerGame game = new RunnerGame(new Random(24));
+        boolean[] seen = new boolean[RunnerGame.MotionSpeed.values().length];
+        for (int index = 0; index < 30; index++) {
+            game.spawnWave(-60f);
+        }
+        for (RunnerGame.Wave wave : game.getWaveItems()) {
+            seen[wave.motionSpeed.ordinal()] = true;
+        }
+        check(RunnerGame.MotionSpeed.values().length == 3, "three moving obstacle speeds");
+        check(seen[RunnerGame.MotionSpeed.SLOW.ordinal()], "slow waves spawn");
+        check(seen[RunnerGame.MotionSpeed.NORMAL.ordinal()], "normal waves spawn");
+        check(seen[RunnerGame.MotionSpeed.FAST.ordinal()], "fast waves spawn");
+        check(RunnerGame.MotionSpeed.SLOW.multiplier < RunnerGame.MotionSpeed.NORMAL.multiplier
+                        && RunnerGame.MotionSpeed.NORMAL.multiplier
+                        < RunnerGame.MotionSpeed.FAST.multiplier,
+                "speed multipliers are ordered");
+    }
+
+    private static void testWaveAdvancesAtSelectedSpeed() {
+        RunnerGame game = new RunnerGame(new Random(25));
+        game.start();
+        clearCourse(game);
+        RunnerGame.Wave slow = new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, -20f, 0f, RunnerGame.MotionSpeed.SLOW);
+        RunnerGame.Wave normal = new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, -20f, 0f, RunnerGame.MotionSpeed.NORMAL);
+        RunnerGame.Wave fast = new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, -20f, 0f, RunnerGame.MotionSpeed.FAST);
+        game.getWaveItems().add(slow);
+        game.getWaveItems().add(normal);
+        game.getWaveItems().add(fast);
+        float initialDistance = game.getDistance();
+        game.update(0.05f);
+        float traveled = game.getDistance() - initialDistance;
+        check(slow.z > -20f, "wave advances toward player");
+        check(Math.abs(slow.z + 20f - traveled * RunnerGame.MotionSpeed.SLOW.multiplier) < 0.0001f,
+                "slow wave uses selected speed");
+        check(Math.abs(normal.z + 20f - traveled * RunnerGame.MotionSpeed.NORMAL.multiplier) < 0.0001f,
+                "normal wave uses selected speed");
+        check(Math.abs(fast.z + 20f - traveled * RunnerGame.MotionSpeed.FAST.multiplier) < 0.0001f,
+                "fast wave uses selected speed");
+        check(normal.z > slow.z && fast.z > normal.z, "fast wave advances faster");
+    }
+
+    private static void testWaveClearsPath() {
+        RunnerGame game = new RunnerGame(new Random(26));
+        game.start();
+        clearCourse(game);
+        game.getObstacles().add(new RunnerGame.Obstacle(
+                RunnerGame.laneX(2), -19.5f, 0.58f, 0.92f, 0.58f,
+                RunnerGame.Obstacle.Kind.SALT));
+        game.getWaveItems().add(new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, -20f, 0f, RunnerGame.MotionSpeed.FAST));
+        game.update(0.05f);
+        check(game.getObstacles().isEmpty(), "tsunami clears obstacles in its path");
+    }
+
     private static void testFullWaveCollisionAndJump() {
         RunnerGame grounded = new RunnerGame(new Random(18));
         grounded.start();
@@ -273,6 +334,22 @@ public final class RunnerGameTest {
         giant.getWaveItems().add(new RunnerGame.Wave(0, 3, -20f, 0f));
         giant.update(0.01f);
         check(giant.getWaveWarning() == 2, "giant wave asks for a lane change");
+
+        RunnerGame slow = new RunnerGame(new Random(27));
+        slow.start();
+        clearCourse(slow);
+        slow.getWaveItems().add(new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, -45f, 0f, RunnerGame.MotionSpeed.SLOW));
+        slow.update(0.01f);
+        check(slow.getWaveWarning() == 0, "slow wave warning starts closer");
+
+        RunnerGame fast = new RunnerGame(new Random(28));
+        fast.start();
+        clearCourse(fast);
+        fast.getWaveItems().add(new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, -45f, 0f, RunnerGame.MotionSpeed.FAST));
+        fast.update(0.01f);
+        check(fast.getWaveWarning() == 1, "fast wave warning starts earlier");
     }
 
     private static void testIntroSequence() {
