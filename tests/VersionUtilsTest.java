@@ -37,6 +37,20 @@ public final class VersionUtilsTest {
         check(VersionUtils.isUpdateAvailable(9, 10), "v9 can update to v10");
         check(!VersionUtils.isUpdateAvailable(10, 9), "v10 is newer than v9");
         check(!VersionUtils.isUpdateAvailable(4, 4), "v4 is current");
+        check(VersionUtils.isUpdateAvailable(8, 9), "v8 can update to v9");
+        check(!VersionUtils.isUpdateAvailable(9, 8), "v9 is newer than v8");
+        check(VersionUtils.parseVersionProperties("currentVersion=v8\n") == 8,
+                "version properties");
+        check(VersionUtils.parseVersionProperties("currentVersion = v9\n") == 9,
+                "version properties whitespace");
+        check(VersionUtils.parseVersionProperties("other=v10\n") == -1,
+                "missing current version");
+        check(VersionUtils.parseVersionProperties("currentVersion=v03\n") == -1,
+                "invalid current version");
+        check(VersionUtils.parseVersionProperties(null) == -1,
+                "null version properties");
+        check(VersionUtils.parseVersionProperties("currentVersion=\\uZZZZ") == -1,
+                "malformed version properties");
         System.out.println("VersionUtilsTest: " + checks + " checks passed");
     }
 

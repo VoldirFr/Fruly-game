@@ -45,8 +45,19 @@ fi
 ./scripts/test-runner.sh
 mkdir -p apk/runner
 
-printf '\nCompilation de %s (versionCode %s), après %s\n' "$next_version" "$code" "$current_version"
-./gradlew clean assembleDebug -PfrulyVersion="$next_version"
+update_branch=${FRULY_UPDATE_BRANCH:-}
+if [[ -z "$update_branch" ]]; then
+    update_branch=$(git symbolic-ref --short -q HEAD 2>/dev/null || true)
+fi
+if [[ -z "$update_branch" ]]; then
+    update_branch=main
+fi
+
+printf '\nCompilation de %s (versionCode %s), après %s, canal debug %s\n' \
+    "$next_version" "$code" "$current_version" "$update_branch"
+./gradlew clean assembleDebug \
+    -PfrulyVersion="$next_version" \
+    -PfrulyUpdateBranch="$update_branch"
 built_apk="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 
 badging=$("$AAPT" dump badging "$built_apk")

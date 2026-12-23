@@ -55,7 +55,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v5 | 5 | [Fraise-Runner-v5-debug.apk](apk/runner/Fraise-Runner-v5-debug.apk) |
 | v6 | 6 | [Fraise-Runner-v6-debug.apk](apk/runner/Fraise-Runner-v6-debug.apk) |
 | v7 | 7 | [Fraise-Runner-v7-debug.apk](apk/runner/Fraise-Runner-v7-debug.apk) |
-| **v8 — version courante** | **8** | **[Fraise-Runner-v8-debug.apk](apk/runner/Fraise-Runner-v8-debug.apk)** |
+| v8 | 8 | [Fraise-Runner-v8-debug.apk](apk/runner/Fraise-Runner-v8-debug.apk) |
+| **v9 — version courante** | **9** | **[Fraise-Runner-v9-debug.apk](apk/runner/Fraise-Runner-v9-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -63,16 +64,19 @@ La version courante est enregistrée dans `version.properties`. Les versions du 
 
 ## Testeur de mise à jour
 
-À chaque lancement, l’application consulte :
+À chaque lancement, l’application consulte d’abord la release signée prioritaire :
 
 `https://api.github.com/repos/VoldirFr/Fruly-game/releases/latest`
 
-- Le tag doit être `v` suivi d’un entier positif : `v4`, `v10`, `v100`, etc.
-- Une version plus récente ouvre une boîte de dialogue permettant de télécharger l’APK dans le navigateur.
-- Une version à jour affiche une confirmation ; une erreur réseau affiche un message non bloquant.
-- L’installation reste manuelle et confirmée par l’utilisateur.
+- Le tag doit être `v` suivi d’un entier positif : `v4`, `v10`, `v100`, etc. Une version plus récente ouvre une boîte de dialogue et l’installation reste manuelle.
+- Si aucune release n’existe (**HTTP 404**) et que l’APK installé est un build **debug**, le testeur consulte alors `version.properties` sur la branche GitHub configurée, via l’API officielle `contents` avec le seul paramètre exact `ref=<branche>`.
+- Le canal debug propose uniquement `apk/runner/Fraise-Runner-v<version>-debug.apk` sur cette même branche. La boîte de dialogue affiche clairement qu’il s’agit d’un **APK debug de test, pas d’une release signée pour la production**.
+- Les builds **release** désactivent complètement ce repli avec `DEBUG_UPDATES_ENABLED=false` : ils acceptent uniquement les releases signées et affichent explicitement « Aucune release signée n’est publiée » si nécessaire.
+- Les erreurs distinguent désormais l’absence de release, la branche introuvable, une URL refusée, une version invalide et un problème réseau au lieu d’afficher uniquement un message générique.
 
-Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans redirection automatique, identifiants, query ou fragment. Un futur bouton de site devra pointer vers ces URLs officielles ; tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
+Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
+
+`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut installer manuellement **v9 une dernière fois**, puis les prochains APK debug pourront être proposés automatiquement.
 
 ## Signature release et sécurité du téléchargement
 
@@ -92,7 +96,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v8`, elle produit `v9` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v9`, elle produit `v10` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -100,7 +104,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v8`, par exemple.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v9`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
 
 ## Vérifications
 

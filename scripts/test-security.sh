@@ -14,7 +14,7 @@ config_checks=0
 check_config() {
     local pattern=$1
     local file=$2
-    if ! grep -q "$pattern" "$file"; then
+    if ! grep -qF -- "$pattern" "$file"; then
         printf 'Configuration de sécurité absente: %s dans %s\n' "$pattern" "$file" >&2
         exit 1
     fi
@@ -24,6 +24,9 @@ check_config() {
 check_config 'android:allowBackup="false"' "$ROOT/app/src/main/AndroidManifest.xml"
 check_config 'android:usesCleartextTraffic="false"' "$ROOT/app/src/main/AndroidManifest.xml"
 check_config 'cleartextTrafficPermitted="false"' "$ROOT/app/src/main/res/xml/network_security_config.xml"
+check_config "buildConfigField 'boolean', 'DEBUG_UPDATES_ENABLED', 'true'" "$ROOT/app/build.gradle"
+check_config "buildConfigField 'boolean', 'DEBUG_UPDATES_ENABLED', 'false'" "$ROOT/app/build.gradle"
+check_config '-PfrulyUpdateBranch="$update_branch"' "$ROOT/scripts/build-versions.sh"
 printf 'SecurityConfigTest: %d checks passed\n' "$config_checks"
 
 error_file="$BUILD_DIR/secure-build-error.txt"

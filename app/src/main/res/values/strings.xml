@@ -3,10 +3,15 @@
     <string name="app_name">Fraise Runner 3D</string>
     <string name="update_current">Fraise Runner %1$s est à jour.</string>
     <string name="update_error">Vérification de mise à jour impossible pour le moment.</string>
+    <string name="update_error_detail">Mise à jour impossible : %1$s.</string>
+    <string name="update_no_release">Aucune release signée n’est publiée sur GitHub.</string>
     <string name="update_available_title">Mise à jour %1$s disponible</string>
     <string name="update_available_message">Version installée : %1$s\nNouvelle version : %2$s\n\nLe téléchargement s’ouvrira dans ton navigateur.</string>
+    <string name="update_debug_available_title">Version debug %1$s disponible</string>
+    <string name="update_debug_available_message">Version installée : %1$s\nNouvelle version de test : %2$s\n\nAttention : ceci est un APK debug, pas une release signée pour la production. Le téléchargement GitHub s’ouvrira dans ton navigateur.</string>
     <string name="update_later">Plus tard</string>
     <string name="update_download">Télécharger</string>
+    <string name="update_download_debug">Ouvrir l’APK debug</string>
     <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
     <string name="update_unsafe_url">Lien de téléchargement refusé pour des raisons de sécurité.</string>
     <string name="menu_logo">FRAISE\nRUNNER</string>

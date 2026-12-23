@@ -326,25 +326,36 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT
                 ).show();
                 break;
+            case NO_RELEASE:
+                Toast.makeText(this, R.string.update_no_release, Toast.LENGTH_LONG).show();
+                break;
             case ERROR:
             default:
-                Toast.makeText(this, R.string.update_error, Toast.LENGTH_LONG).show();
+                String message = result.errorMessage == null || result.errorMessage.isEmpty()
+                        ? getString(R.string.update_error)
+                        : getString(R.string.update_error_detail, result.errorMessage);
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
                 break;
         }
     }
 
     private void showUpdateDialog(UpdateChecker.Result result) {
+        int title = result.debug
+                ? R.string.update_debug_available_title
+                : R.string.update_available_title;
+        int message = result.debug
+                ? R.string.update_debug_available_message
+                : R.string.update_available_message;
+        int download = result.debug ? R.string.update_download_debug : R.string.update_download;
         new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.update_available_title, result.versionTag))
+                .setTitle(getString(title, result.versionTag))
                 .setMessage(getString(
-                        R.string.update_available_message,
+                        message,
                         BuildConfig.VERSION_NAME,
                         result.versionTag
                 ))
                 .setNegativeButton(R.string.update_later, null)
-                .setPositiveButton(R.string.update_download, (dialog, which) ->
-                        openDownload(result)
-                )
+                .setPositiveButton(download, (dialog, which) -> openDownload(result))
                 .show();
     }
 
@@ -357,7 +368,14 @@ public class MainActivity extends Activity {
                 result.downloadUrl,
                 result.versionTag
         );
-        if (!officialPage && !officialAsset) {
+        boolean officialDebug = result.debug
+                && BuildConfig.DEBUG_UPDATES_ENABLED
+                && SecurityUtils.isOfficialDebugApkUrl(
+                        result.downloadUrl,
+                        result.versionTag,
+                        BuildConfig.UPDATE_BRANCH
+                );
+        if (!officialPage && !officialAsset && !officialDebug) {
             Toast.makeText(this, R.string.update_unsafe_url, Toast.LENGTH_LONG).show();
             return;
         }
