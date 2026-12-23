@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+def versionTag = project.findProperty('frulyVersion') ?: 'v3'
+if (!(versionTag ==~ /^v[1-9][0-9]*$/)) {
+    throw new GradleException('frulyVersion doit respecter le format v1, v2, v3, etc.')
+}
+def versionNumber = versionTag.substring(1).toInteger()
+def updateUrl = project.findProperty('frulyUpdateUrl') ?: 'https://api.github.com/repos/VoldirFr/Fruly-game/releases/latest'
+
 android {
     namespace 'fruly.game'
     compileSdk 35
@@ -11,8 +18,13 @@ android {
         applicationId 'fruly.game'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode versionNumber
+        versionName versionTag
+        buildConfigField 'String', 'UPDATE_URL', groovy.json.JsonOutput.toJson(updateUrl)
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fruly — Pelle volante</string>
+    <string name="update_current">Fruly %1$s est à jour.</string>
+    <string name="update_error">Vérification de mise à jour impossible pour le moment.</string>
+    <string name="update_available_title">Mise à jour %1$s disponible</string>
+    <string name="update_available_message">Version installée : %1$s\nNouvelle version : %2$s\n\nLe téléchargement s’ouvrira dans ton navigateur.</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_download">Télécharger</string>
+    <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
 </resources>

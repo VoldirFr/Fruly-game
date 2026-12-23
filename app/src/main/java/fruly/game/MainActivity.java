@@ -1,7 +1,11 @@
 package fruly.game;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -9,6 +13,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private GameView gameView;
@@ -24,6 +29,7 @@ public class MainActivity extends Activity {
         gameView = new GameView(this);
         setContentView(gameView);
         hideSystemUi();
+        checkForUpdates();
     }
 
     @Override
@@ -44,6 +50,56 @@ public class MainActivity extends Activity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             hideSystemUi();
+        }
+    }
+
+    private void checkForUpdates() {
+        UpdateChecker updateChecker = new UpdateChecker(BuildConfig.UPDATE_URL);
+        updateChecker.check(this::handleUpdateResult);
+    }
+
+    private void handleUpdateResult(UpdateChecker.Result result) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        switch (result.status) {
+            case UPDATE_AVAILABLE:
+                showUpdateDialog(result);
+                break;
+            case UP_TO_DATE:
+                Toast.makeText(
+                        this,
+                        getString(R.string.update_current, BuildConfig.VERSION_NAME),
+                        Toast.LENGTH_SHORT
+                ).show();
+                break;
+            case ERROR:
+            default:
+                Toast.makeText(this, R.string.update_error, Toast.LENGTH_LONG).show();
+                break;
+        }
+    }
+
+    private void showUpdateDialog(UpdateChecker.Result result) {
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.update_available_title, result.versionTag))
+                .setMessage(getString(
+                        R.string.update_available_message,
+                        BuildConfig.VERSION_NAME,
+                        result.versionTag
+                ))
+                .setNegativeButton(R.string.update_later, null)
+                .setPositiveButton(R.string.update_download, (dialog, which) ->
+                        openDownload(result.downloadUrl)
+                )
+                .show();
+    }
+
+    private void openDownload(String downloadUrl) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));
+        } catch (ActivityNotFoundException exception) {
+            Toast.makeText(this, R.string.update_browser_error, Toast.LENGTH_LONG).show();
         }
     }
 
