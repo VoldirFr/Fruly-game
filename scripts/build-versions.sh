@@ -20,8 +20,8 @@ for tool in "$AAPT" "$APKSIGNER"; do
 done
 
 ./scripts/test-versioning.sh
-mkdir -p apk
-rm -f apk/Fruly-Game-1.0-debug.apk
+./scripts/test-runner.sh
+mkdir -p apk/runner
 expected_signer=""
 
 for version in v1 v2 v3; do
@@ -29,7 +29,7 @@ for version in v1 v2 v3; do
     printf '\nCompilation de %s (versionCode %s)\n' "$version" "$code"
     ./gradlew clean assembleDebug -PfrulyVersion="$version"
     built_apk="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
-    exported_apk="$ROOT/apk/Fruly-Game-$version-debug.apk"
+    exported_apk="$ROOT/apk/runner/Fraise-Runner-$version-debug.apk"
     cp "$built_apk" "$exported_apk"
 
     badging=$("$AAPT" dump badging "$exported_apk")
@@ -51,4 +51,4 @@ for version in v1 v2 v3; do
     fi
 done
 
-printf '\nAPK v1, v2 et v3 générés dans %s/apk avec le même signataire.\n' "$ROOT"
+printf '\nAPK runner v1, v2 et v3 générés dans %s/apk/runner avec le même signataire.\n' "$ROOT"

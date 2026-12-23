@@ -44,6 +44,6 @@ def apkVersion = android.defaultConfig.versionName
 tasks.register('exportDebugApk', Copy) {
     dependsOn 'assembleDebug'
     from "$buildDir/outputs/apk/debug/app-debug.apk"
-    into rootProject.file('apk')
-    rename { "Fruly-Game-${apkVersion}-debug.apk" }
+    into rootProject.file('apk/runner')
+    rename { "Fraise-Runner-${apkVersion}-debug.apk" }
 }
