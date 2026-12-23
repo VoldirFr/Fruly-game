@@ -69,6 +69,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private static final float KITCHEN_BACK_Z = -55f;
     private static final float KITCHEN_CENTER_Z = (KITCHEN_FRONT_Z + KITCHEN_BACK_Z) * 0.5f;
     private static final float KITCHEN_DEPTH = KITCHEN_FRONT_Z - KITCHEN_BACK_Z;
+    private static final float FORK_CROSS_ANGLE = 32f;
+    private static final float FORK_PIVOT_Y = 1.235f;
+    private static final float FORK_ROOT_Y = 1f;
+    private static final float FORK_WIDTH_SCALE = 2f;
+    private static final float FORK_HEIGHT_SCALE = 0.8f;
+    private static final float FORK_Z_OFFSET = 0.18f;
 
     private final RunnerGame game;
     private final EventListener eventListener;
@@ -103,7 +109,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh pepperBody;
     private Mesh pepperCap;
     private Mesh shakerHole;
-    private Mesh forkMetal;
+    private Mesh forkMesh;
     private Mesh coin;
     private Mesh greenCoin;
     private Mesh matchaCup;
@@ -178,7 +184,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         pepperBody = Mesh.cylinderY(20, 0.5f, 1f, 0x4A3B35);
         pepperCap = Mesh.cylinderY(20, 0.5f, 1f, 0x8A6A47);
         shakerHole = Mesh.cube(0x4A4A46);
-        forkMetal = Mesh.cube(0xD9E2E8);
+        forkMesh = Mesh.fork(0xD9E2E8, 0x9FB4C0);
         coin = Mesh.coin(20);
         greenCoin = Mesh.coin(20, true);
         matchaCup = Mesh.takeawayCup();
@@ -581,27 +587,32 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawForks(RunnerGame.Obstacle obstacle) {
-        drawFork(obstacle.x, obstacle.z - 0.12f, 0.48f, obstacle.width);
-        drawFork(obstacle.x, obstacle.z + 0.12f, -0.48f, obstacle.width);
+        drawFork(obstacle, -FORK_CROSS_ANGLE, -FORK_Z_OFFSET);
+        drawFork(obstacle, FORK_CROSS_ANGLE, FORK_Z_OFFSET);
     }
 
-    private void drawFork(float x, float z, float angle, float width) {
-        float sine = (float) Math.sin(angle);
-        float cosine = (float) Math.cos(angle);
-        drawCubeZ(forkMetal, x, 0.85f, z, 0.14f, 1.7f, 0.14f,
-                (float) Math.toDegrees(angle));
-        float headX = x - sine * 1.55f;
-        float headY = cosine * 1.55f;
-        drawCubeZ(forkMetal, headX, headY, z, width * 0.85f, 0.12f, 0.12f,
-                (float) Math.toDegrees(angle));
-        for (int index = 0; index < 5; index++) {
-            float localX = (index - 2f) * width * 0.18f;
-            float localY = 1.95f;
-            float tineX = x + localX * cosine - localY * sine;
-            float tineY = localX * sine + localY * cosine;
-            drawCubeZ(forkMetal, tineX, tineY, z, 0.08f, 0.65f, 0.08f,
-                    (float) Math.toDegrees(angle));
-        }
+    private void drawFork(RunnerGame.Obstacle obstacle, float angle, float zOffset) {
+        float widthScale = obstacle.width / (RunnerGame.LANE_WIDTH * 3f);
+        float heightScale = obstacle.height / 2.5f;
+        float depthScale = obstacle.depth / 0.9f;
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(
+                model,
+                0,
+                obstacle.x,
+                FORK_ROOT_Y * heightScale,
+                obstacle.z + zOffset * depthScale
+        );
+        Matrix.rotateM(model, 0, angle, 0f, 0f, 1f);
+        Matrix.scaleM(
+                model,
+                0,
+                widthScale * FORK_WIDTH_SCALE,
+                heightScale * FORK_HEIGHT_SCALE,
+                depthScale
+        );
+        Matrix.translateM(model, 0, 0f, -FORK_PIVOT_Y, 0f);
+        drawMesh(forkMesh, model);
     }
 
     private void drawObstacleGlasses() {
@@ -927,23 +938,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.rotateM(model, 0, angleY, 0f, 1f, 0f);
         Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
         drawMesh(mesh, model, alpha);
-    }
-
-    private void drawCubeZ(
-            Mesh mesh,
-            float x,
-            float y,
-            float z,
-            float scaleX,
-            float scaleY,
-            float scaleZ,
-            float angleZ
-    ) {
-        Matrix.setIdentityM(model, 0);
-        Matrix.translateM(model, 0, x, y, z);
-        Matrix.rotateM(model, 0, angleZ, 0f, 0f, 1f);
-        Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
-        drawMesh(mesh, model);
     }
 
     private void drawCylinder(Mesh mesh, float x, float y, float z, float scale) {

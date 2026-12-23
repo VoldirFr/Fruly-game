@@ -67,6 +67,20 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh fork(int rgb, int detailRgb) {
+        List<Float> values = new ArrayList<>();
+        addBox(values, 0f, 0.68f, 0f, 0.16f, 1.36f, 0.14f, rgb);
+        addBox(values, 0f, 0.10f, 0f, 0.24f, 0.20f, 0.16f, detailRgb);
+        addBox(values, 0f, 1.34f, 0f, 0.30f, 0.20f, 0.16f, detailRgb);
+        addBox(values, 0f, 1.47f, 0f, 1.60f, 0.18f, 0.16f, rgb);
+        for (int index = 0; index < 4; index++) {
+            float x = (index - 1.5f) * 0.42f;
+            addBox(values, x, 1.98f, 0f, 0.11f, 0.86f, 0.12f, rgb);
+            addBox(values, x, 2.43f, 0f, 0.09f, 0.08f, 0.10f, detailRgb);
+        }
+        return new Mesh(values);
+    }
+
     static Mesh coin(int segments) {
         return coin(segments, false);
     }
@@ -363,6 +377,60 @@ final class Mesh {
                 ring[0],
                 (float) Math.sin(angle) * ring[1] * irregularity
         };
+    }
+
+    private static void addBox(
+            List<Float> values,
+            float centerX,
+            float centerY,
+            float centerZ,
+            float sizeX,
+            float sizeY,
+            float sizeZ,
+            int rgb
+    ) {
+        float left = centerX - sizeX * 0.5f;
+        float right = centerX + sizeX * 0.5f;
+        float bottom = centerY - sizeY * 0.5f;
+        float top = centerY + sizeY * 0.5f;
+        float back = centerZ - sizeZ * 0.5f;
+        float front = centerZ + sizeZ * 0.5f;
+        addQuad(values,
+                new float[]{left, bottom, front},
+                new float[]{right, bottom, front},
+                new float[]{right, top, front},
+                new float[]{left, top, front},
+                new float[]{0f, 0f, 1f}, rgb);
+        addQuad(values,
+                new float[]{right, bottom, back},
+                new float[]{left, bottom, back},
+                new float[]{left, top, back},
+                new float[]{right, top, back},
+                new float[]{0f, 0f, -1f}, rgb);
+        addQuad(values,
+                new float[]{right, bottom, front},
+                new float[]{right, bottom, back},
+                new float[]{right, top, back},
+                new float[]{right, top, front},
+                new float[]{1f, 0f, 0f}, rgb);
+        addQuad(values,
+                new float[]{left, bottom, back},
+                new float[]{left, bottom, front},
+                new float[]{left, top, front},
+                new float[]{left, top, back},
+                new float[]{-1f, 0f, 0f}, rgb);
+        addQuad(values,
+                new float[]{left, top, front},
+                new float[]{right, top, front},
+                new float[]{right, top, back},
+                new float[]{left, top, back},
+                new float[]{0f, 1f, 0f}, rgb);
+        addQuad(values,
+                new float[]{left, bottom, back},
+                new float[]{right, bottom, back},
+                new float[]{right, bottom, front},
+                new float[]{left, bottom, front},
+                new float[]{0f, -1f, 0f}, rgb);
     }
 
     private static void addQuad(
