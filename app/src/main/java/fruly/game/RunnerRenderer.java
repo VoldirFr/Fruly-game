@@ -304,11 +304,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 view,
                 0,
                 cameraX,
-                4.8f,
+                RunnerGame.CAMERA_Y,
                 RunnerGame.CAMERA_Z,
                 cameraX * 0.70f,
-                0.7f,
-                -6f,
+                RunnerGame.CAMERA_LOOK_Y,
+                RunnerGame.CAMERA_LOOK_Z,
                 0f,
                 1f,
                 0f
@@ -325,10 +325,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         float centerX = game.getPlayerX() * 0.32f;
         float cameraX = centerX + (float) Math.sin(angle) * radius;
         float cameraZ = RunnerGame.PLAYER_Z + (float) Math.cos(angle) * radius;
-        float cameraY = 2.6f + (4.8f - 2.6f) * eased;
+        float cameraY = 2.6f + (RunnerGame.CAMERA_Y - 2.6f) * eased;
         float lookX = 0.8f + (centerX * 0.70f - 0.8f) * eased;
-        float lookY = 0.65f + (0.7f - 0.65f) * eased;
-        float lookZ = 2f + (-6f - 2f) * eased;
+        float lookY = 0.65f + (RunnerGame.CAMERA_LOOK_Y - 0.65f) * eased;
+        float lookZ = 2f + (RunnerGame.CAMERA_LOOK_Z - 2f) * eased;
         Matrix.setLookAtM(
                 view,
                 0,
@@ -355,11 +355,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 kitchenView,
                 0,
                 0f,
-                4.8f,
+                RunnerGame.CAMERA_Y,
                 RunnerGame.CAMERA_Z,
                 0f,
-                0.7f,
-                -6f,
+                RunnerGame.CAMERA_LOOK_Y,
+                RunnerGame.CAMERA_LOOK_Z,
                 0f,
                 1f,
                 0f

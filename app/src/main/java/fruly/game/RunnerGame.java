@@ -33,7 +33,10 @@ final class RunnerGame {
     static final float PLANK_LENGTH = 4f;
     static final float SPAWN_Z = -68f;
     static final float WAVE_SPAWN_Z = SPAWN_Z;
-    static final float CAMERA_Z = 10.5f;
+    static final float CAMERA_Y = 4.2f;
+    static final float CAMERA_Z = 9.4f;
+    static final float CAMERA_LOOK_Y = 0.7f;
+    static final float CAMERA_LOOK_Z = -6f;
     static final float DESPAWN_Z = 8f;
     static final float STEP_DISTANCE = 2f;
     static final float BASE_JUMP_VELOCITY = 7.8f;
@@ -183,9 +186,15 @@ final class RunnerGame {
         }
 
         boolean coversX(float playerX) {
+            return overlapsX(playerX, 0f);
+        }
+
+        boolean overlapsX(float centerX, float objectWidth) {
             float minimum = laneX(firstLane) - LANE_WIDTH * 0.5f;
             float maximum = laneX(firstLane + laneCount - 1) + LANE_WIDTH * 0.5f;
-            return playerX >= minimum - 0.20f && playerX <= maximum + 0.20f;
+            float halfWidth = objectWidth * 0.5f;
+            return centerX + halfWidth >= minimum - 0.20f
+                    && centerX - halfWidth <= maximum + 0.20f;
         }
     }
 
@@ -571,7 +580,7 @@ final class RunnerGame {
             for (Wave wave : waves) {
                 boolean redirected = wave.matchaRedirectTime > 0f;
                 if (Math.abs(obstacle.z - wave.z) < 2.5f
-                        && (!redirected || wave.coversX(obstacle.x))) {
+                        && wave.overlapsX(obstacle.x, obstacle.width)) {
                     if (redirected) {
                         addGreenCoin(obstacle.x, obstacle.z);
                         spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 6);
@@ -1008,22 +1017,27 @@ final class RunnerGame {
         MotionSpeed[] speeds = MotionSpeed.values();
         MotionSpeed motionSpeed = speeds[random.nextInt(speeds.length)];
         float phase = random.nextFloat() * 6.2831855f;
-        waves.add(new Wave(firstLane, laneCount, z, phase, motionSpeed));
+        Wave wave = new Wave(firstLane, laneCount, z, phase, motionSpeed);
+        waves.add(wave);
         Iterator<Obstacle> obstacleIterator = obstacles.iterator();
         while (obstacleIterator.hasNext()) {
-            if (Math.abs(obstacleIterator.next().z - z) < 5f) {
+            Obstacle obstacle = obstacleIterator.next();
+            if (Math.abs(obstacle.z - z) < 5f
+                    && wave.overlapsX(obstacle.x, obstacle.width)) {
                 obstacleIterator.remove();
             }
         }
         Iterator<Coin> coinIterator = coinItems.iterator();
         while (coinIterator.hasNext()) {
-            if (Math.abs(coinIterator.next().z - z) < 3f) {
+            Coin coin = coinIterator.next();
+            if (Math.abs(coin.z - z) < 3f && wave.coversX(coin.x)) {
                 coinIterator.remove();
             }
         }
         Iterator<MatchaPickup> matchaIterator = matchaItems.iterator();
         while (matchaIterator.hasNext()) {
-            if (Math.abs(matchaIterator.next().z - z) < 4f) {
+            MatchaPickup matcha = matchaIterator.next();
+            if (Math.abs(matcha.z - z) < 4f && wave.coversX(matcha.x)) {
                 matchaIterator.remove();
             }
         }

@@ -34,7 +34,7 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 - Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±32°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie.
 - Une **vague basse sur les cinq voies** arrive parfois de face : il faut la franchir avec un saut.
 - Une **vague géante sur trois voies consécutives** ne peut pas être sautée, même avec une charge maximale : il faut rejoindre l’une des deux voies libres.
-- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite, en dégageant les obstacles sur leur trajectoire.
+- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite. Elles ne détruisent que les objets qui chevauchent **les voies impactées** ; les autres voies sont préservées, y compris lors du spawn.
 - `RunnerGame.MotionSpeed` paramètre **trois vitesses non nulles** : lent `×1,15`, normal `×1,30` et rapide `×1,50`. Chaque tsunami en tire une aléatoirement au spawn ; l’avertissement s’adapte à cette vitesse.
 - L’interface affiche **SAUTE !** ou **CHANGE DE VOIE !** lorsqu’une vague approche.
 
@@ -44,7 +44,7 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 - Une **grande cuisine fixe, immobile et colorée** sert de fond : sol bleu, murs jaunes, placards turquoise et terracotta, plans dorés, carrelage corail, bocaux colorés, fenêtre, réfrigérateur, cuisinière, foyers et hotte. Elle n’est plus régénérée avec la distance et utilise son propre repère caméra ; seule la table et les éléments du jeu défilent.
 - Le **plan de travail forme un anneau continu** sur les côtés et au fond. Des placards bas avec portes et poignées soutiennent les plans, et des placards hauts continus sont installés au-dessus. Les murs, le plafond et les poteaux des quatre coins se rejoignent sans modules isolés.
 - Le brouillard utilise maintenant la **distance monde** et reste léger uniquement au loin. Le fond bleu-vert et le plafond évitent l’ancien rendu blanc et pâle qui touchait toute la scène.
-- Au toucher initial, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course.
+- Au toucher initial, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
 - Un verre placé derrière la fraise bascule sans traverser la table. Un filet d’eau apparaît, puis une nappe transparente avec vagues et écume avance sur le bois.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
 - Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** du menu principal.
@@ -78,7 +78,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v12 | 12 | [Fraise-Runner-v12-debug.apk](apk/runner/Fraise-Runner-v12-debug.apk) |
 | v13 | 13 | [Fraise-Runner-v13-debug.apk](apk/runner/Fraise-Runner-v13-debug.apk) |
 | v14 | 14 | [Fraise-Runner-v14-debug.apk](apk/runner/Fraise-Runner-v14-debug.apk) |
-| **v15 — version courante** | **15** | **[Fraise-Runner-v15-debug.apk](apk/runner/Fraise-Runner-v15-debug.apk)** |
+| v15 | 15 | [Fraise-Runner-v15-debug.apk](apk/runner/Fraise-Runner-v15-debug.apk) |
+| **v16 — version courante** | **16** | **[Fraise-Runner-v16-debug.apk](apk/runner/Fraise-Runner-v16-debug.apk)** |
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
@@ -98,7 +99,7 @@ La version courante est enregistrée dans `version.properties`. Les versions du 
 
 Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
 
-`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v15**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
+`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v16**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
 
 ## Signature release et sécurité du téléchargement
 
@@ -118,7 +119,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v15`, elle produit `v16` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v16`, elle produit `v17` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -126,7 +127,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v15`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v16`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
 
 ## Vérifications
 

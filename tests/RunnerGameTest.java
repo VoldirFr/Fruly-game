@@ -7,6 +7,7 @@ public final class RunnerGameTest {
 
     public static void main(String[] args) {
         testLanes();
+        testCameraPlacement();
         testJumpAndLanding();
         testChargedJumpHigher();
         testStepScore();
@@ -25,6 +26,8 @@ public final class RunnerGameTest {
         testWaveSpeeds();
         testWaveAdvancesAtSelectedSpeed();
         testWaveClearsPath();
+        testWaveClearsOnlyImpactedLanes();
+        testWaveSpawnClearsOnlyImpactedLanes();
         testFullWaveCollisionAndJump();
         testGiantWaveRequiresLaneChange();
         testWaveWarning();
@@ -57,6 +60,25 @@ public final class RunnerGameTest {
         check(game.getTargetLane() == 4, "right boundary");
         check(RunnerGame.laneX(0) == -2.7f, "outer left lane position");
         check(RunnerGame.laneX(4) == 2.7f, "outer right lane position");
+    }
+
+    private static void testCameraPlacement() {
+        double previousAngle = Math.atan2(4.8f - 0.7f, 10.5f - (-6f));
+        double currentAngle = Math.atan2(
+                RunnerGame.CAMERA_Y - RunnerGame.CAMERA_LOOK_Y,
+                RunnerGame.CAMERA_Z - RunnerGame.CAMERA_LOOK_Z
+        );
+        double previousDistance = Math.hypot(4.8f - 0.7f, 10.5f - (-6f));
+        double currentDistance = Math.hypot(
+                RunnerGame.CAMERA_Y - RunnerGame.CAMERA_LOOK_Y,
+                RunnerGame.CAMERA_Z - RunnerGame.CAMERA_LOOK_Z
+        );
+        check(RunnerGame.CAMERA_Y < 4.8f, "camera height is lower");
+        check(RunnerGame.CAMERA_Z < 10.5f, "camera is closer to the player");
+        check(currentAngle < previousAngle, "camera pitch angle is lower");
+        check(currentDistance < previousDistance, "camera look-target distance is shorter");
+        check(RunnerGame.CAMERA_LOOK_Z < RunnerGame.PLAYER_Z,
+                "camera still looks down the runnable table");
     }
 
     private static void testJumpAndLanding() {
@@ -429,6 +451,60 @@ public final class RunnerGameTest {
         check(game.getObstacles().isEmpty(), "tsunami clears obstacles in its path");
     }
 
+    private static void testWaveClearsOnlyImpactedLanes() {
+        RunnerGame game = new RunnerGame(new Random(45));
+        game.start();
+        clearCourse(game);
+        for (int lane = 0; lane < RunnerGame.LANE_COUNT; lane++) {
+            game.getObstacles().add(new RunnerGame.Obstacle(
+                    RunnerGame.laneX(lane), -19.5f, 0.58f, 0.92f, 0.58f,
+                    RunnerGame.Obstacle.Kind.SALT));
+        }
+        game.getWaveItems().add(new RunnerGame.Wave(
+                0, 3, -20f, 0f, RunnerGame.MotionSpeed.FAST));
+        game.update(0.05f);
+        check(game.getObstacles().size() == 2,
+                "partial tsunami preserves both unimpacted lanes");
+        for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
+            check(obstacle.x == RunnerGame.laneX(3) || obstacle.x == RunnerGame.laneX(4),
+                    "only obstacles outside the wave remain");
+        }
+    }
+
+    private static void testWaveSpawnClearsOnlyImpactedLanes() {
+        RunnerGame game = new RunnerGame(new PartialWaveRandom());
+        game.start();
+        clearCourse(game);
+        for (int lane = 0; lane < RunnerGame.LANE_COUNT; lane++) {
+            float x = RunnerGame.laneX(lane);
+            game.getObstacles().add(new RunnerGame.Obstacle(
+                    x, -60f, 0.58f, 0.92f, 0.58f, RunnerGame.Obstacle.Kind.SALT));
+            game.getCoinItems().add(new RunnerGame.Coin(
+                    x, RunnerGame.GROUND_COIN_Y, -60f, 0f));
+            game.getMatchaItems().add(new RunnerGame.MatchaPickup(x, 0.85f, -60f, 0f));
+        }
+        game.spawnWave(-60f);
+        RunnerGame.Wave wave = game.getWaveItems().get(0);
+        check(wave.firstLane == 0 && wave.laneCount == 3,
+                "deterministic partial wave covers three left lanes");
+        check(game.getObstacles().size() == 2,
+                "wave spawn preserves obstacles outside its lanes");
+        check(game.getCoinItems().size() == 2,
+                "wave spawn preserves coins outside its lanes");
+        check(game.getMatchaItems().size() == 2,
+                "wave spawn preserves matcha outside its lanes");
+        for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
+            check(!wave.overlapsX(obstacle.x, obstacle.width),
+                    "remaining obstacle does not overlap the wave");
+        }
+        for (RunnerGame.Coin coin : game.getCoinItems()) {
+            check(!wave.coversX(coin.x), "remaining coin is outside the wave");
+        }
+        for (RunnerGame.MatchaPickup matcha : game.getMatchaItems()) {
+            check(!wave.coversX(matcha.x), "remaining matcha is outside the wave");
+        }
+    }
+
     private static void testFullWaveCollisionAndJump() {
         RunnerGame grounded = new RunnerGame(new Random(18));
         grounded.start();
@@ -762,6 +838,23 @@ public final class RunnerGameTest {
         side.update(0.01f);
         check(side.getState() == RunnerGame.State.GAME_OVER,
                 "rolling on a side lane does not clear forks");
+    }
+
+    private static final class PartialWaveRandom extends Random {
+        @Override
+        public boolean nextBoolean() {
+            return false;
+        }
+
+        @Override
+        public int nextInt(int bound) {
+            return 0;
+        }
+
+        @Override
+        public float nextFloat() {
+            return 0.5f;
+        }
     }
 
     private static void clearCourse(RunnerGame game) {
