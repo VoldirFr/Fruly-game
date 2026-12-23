@@ -9,12 +9,14 @@ final class PlayerProfile {
     private static final String BEST_STEPS_KEY = "runner_best_steps";
     private static final String PLAYER_COINS_KEY = "runner_player_coins";
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
+    private static final String MATCHA_OWNED_KEY = "runner_matcha_owned";
 
     private final SharedPreferences preferences;
     private volatile String pseudo;
     private volatile int bestSteps;
     private volatile int coins;
     private volatile boolean soundEnabled;
+    private volatile boolean matchaOwned;
 
     PlayerProfile(Context context) {
         preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
@@ -24,6 +26,7 @@ final class PlayerProfile {
         bestSteps = preferences.getInt(BEST_STEPS_KEY, 0);
         coins = preferences.getInt(PLAYER_COINS_KEY, 0);
         soundEnabled = preferences.getBoolean(SOUND_ENABLED_KEY, true);
+        matchaOwned = preferences.getBoolean(MATCHA_OWNED_KEY, false);
     }
 
     boolean isRegistered() {
@@ -66,6 +69,23 @@ final class PlayerProfile {
         }
         coins += count;
         preferences.edit().putInt(PLAYER_COINS_KEY, coins).apply();
+    }
+
+    boolean isMatchaOwned() {
+        return matchaOwned;
+    }
+
+    synchronized boolean purchaseMatcha() {
+        if (!MatchaProduct.canPurchase(coins, matchaOwned)) {
+            return false;
+        }
+        coins -= MatchaProduct.COST;
+        matchaOwned = true;
+        preferences.edit()
+                .putInt(PLAYER_COINS_KEY, coins)
+                .putBoolean(MATCHA_OWNED_KEY, true)
+                .apply();
+        return true;
     }
 
     boolean isSoundEnabled() {

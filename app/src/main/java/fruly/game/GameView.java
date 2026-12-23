@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.opengl.GLSurfaceView;
@@ -41,6 +42,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         super(context);
         this.playerProfile = playerProfile;
         this.hostListener = hostListener;
+        game.setMatchaUnlocked(playerProfile.isMatchaOwned());
         setFocusable(true);
         setKeepScreenOn(true);
         bestSteps = playerProfile.getBestSteps();
@@ -239,6 +241,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
             RunnerGame.State state = game.getState();
             long now = SystemClock.uptimeMillis();
             if (state != lastState) {
@@ -258,7 +261,9 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 drawGameOver(canvas);
             }
             drawSoundButton(canvas);
-            if (state == RunnerGame.State.READY || state == RunnerGame.State.INTRO) {
+            if (state == RunnerGame.State.READY
+                    || state == RunnerGame.State.INTRO
+                    || state == RunnerGame.State.RUNNING) {
                 postInvalidateOnAnimation();
             }
         }
@@ -281,9 +286,6 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         }
 
         private void drawReady(Canvas canvas, long now) {
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.argb(65, 48, 25, 12));
-            canvas.drawRect(0f, 0f, width, height, paint);
             drawFitText(canvas, "FRAISE RUNNER", width * 0.5f, height * 0.17f,
                     width * 0.13f, width * 0.88f, Color.WHITE, Paint.Align.CENTER, true, true);
             drawFitText(canvas, "3D  •  5 VOIES  •  FUYEZ L’EAU", width * 0.5f, height * 0.225f,
@@ -296,8 +298,6 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             drawFitText(canvas, "TOUCHE POUR COURIR", width * 0.5f, height * 0.52f,
                     sp(23), width * 0.86f, Color.argb(alpha, 255, 255, 255),
                     Paint.Align.CENTER, true, true);
-            panel.set(width * 0.06f, height * 0.60f, width * 0.94f, height * 0.88f);
-            drawPanel(canvas, panel);
             drawFitText(canvas, "Glisse ← → pour changer de voie", width * 0.5f, height * 0.655f,
                     sp(18), width * 0.80f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Glisse ↑ : saut immédiat", width * 0.5f, height * 0.715f,
@@ -316,11 +316,18 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     sp(15), width * 0.46f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
             drawFitText(canvas, "COMPTE  " + playerCoins + " PIÈCES", width * 0.5f, height * 0.19f,
                     sp(16), width * 0.52f, Color.rgb(155, 92, 25), Paint.Align.CENTER, true, false);
+            float matchaTime = game.getMatchaEffectTime();
+            if (matchaTime > 0f) {
+                drawFitText(canvas, "MATCHA  " + (int) Math.ceil(matchaTime) + " s",
+                        width * 0.5f, height * 0.225f, sp(18), width * 0.52f,
+                        Color.rgb(32, 145, 78), Paint.Align.CENTER, true, true);
+            }
             int waveWarning = game.getWaveWarning();
             if (waveWarning != 0) {
                 String message = waveWarning == 2 ? "CHANGE DE VOIE !" : "SAUTE !";
                 int color = waveWarning == 2 ? Color.rgb(255, 224, 224) : Color.rgb(231, 247, 255);
-                drawFitText(canvas, message, width * 0.5f, height * 0.25f,
+                float warningY = matchaTime > 0f ? height * 0.29f : height * 0.25f;
+                drawFitText(canvas, message, width * 0.5f, warningY,
                         sp(25), width * 0.82f, color, Paint.Align.CENTER, true, true);
             }
         }

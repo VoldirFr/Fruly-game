@@ -28,6 +28,11 @@ public final class RunnerGameTest {
         testWaterFollowsPlayer();
         testFreezeDriedCrumbs();
         testObjectRecycling();
+        testSpeedIncrease();
+        testMatchaUnlockAndCollection();
+        testMatchaDestroysFixedObstacle();
+        testMatchaRedirectsWaveAndDropsGreenCoins();
+        testGreenCoinValue();
         System.out.println("RunnerGameTest: " + checks + " checks passed");
     }
 
@@ -225,6 +230,9 @@ public final class RunnerGameTest {
             seen[wave.motionSpeed.ordinal()] = true;
         }
         check(RunnerGame.MotionSpeed.values().length == 3, "three moving obstacle speeds");
+        check(RunnerGame.MotionSpeed.SLOW.multiplier == 1.15f, "slow wave is 1.15");
+        check(RunnerGame.MotionSpeed.NORMAL.multiplier == 1.30f, "normal wave is 1.30");
+        check(RunnerGame.MotionSpeed.FAST.multiplier == 1.50f, "fast wave is 1.50");
         check(seen[RunnerGame.MotionSpeed.SLOW.ordinal()], "slow waves spawn");
         check(seen[RunnerGame.MotionSpeed.NORMAL.ordinal()], "normal waves spawn");
         check(seen[RunnerGame.MotionSpeed.FAST.ordinal()], "fast waves spawn");
@@ -411,10 +419,131 @@ public final class RunnerGameTest {
         check(game.getDistance() > 0f, "infinite distance advances");
     }
 
+    private static void testSpeedIncrease() {
+        RunnerGame game = new RunnerGame(new Random(29));
+        game.start();
+        clearCourse(game);
+        for (int index = 0; index < 201; index++) {
+            game.getObstacles().clear();
+            game.getWaveItems().clear();
+            game.update(0.05f);
+        }
+        check(game.getState() == RunnerGame.State.RUNNING, "speed test remains running");
+        check(Math.abs(game.getSpeedBonus() - RunnerGame.SPEED_INCREASE_STEP) < 0.0001f,
+                "speed increases by 0.05 after ten seconds");
+        check(game.getSpeedIncreaseTimer() < 0.1f, "speed timer restarts after ten seconds");
+    }
+
+    private static void testMatchaUnlockAndCollection() {
+        RunnerGame locked = new RunnerGame(new Random(30));
+        locked.spawnMatcha(-20f);
+        check(locked.getMatchaItems().isEmpty(), "locked matcha does not spawn");
+
+        RunnerGame game = new RunnerGame(new Random(31));
+        game.setMatchaUnlocked(true);
+        game.start();
+        clearCourse(game);
+        game.spawnMatcha(-20f);
+        check(game.getMatchaItems().size() == 1, "unlocked matcha can spawn");
+        game.getMatchaItems().clear();
+        game.getMatchaItems().add(new RunnerGame.MatchaPickup(
+                game.getPlayerX(), 0.85f, 0.1f, 0f));
+        game.update(0.01f);
+        check(game.getMatchaItems().isEmpty(), "matcha pickup is collected");
+        check(game.getMatchaEffectTime() > 9.9f, "matcha starts ten second effect");
+        boolean greenParticle = false;
+        for (RunnerGame.Particle particle : game.getParticles()) {
+            if (particle.color == RunnerGame.MATCHA_GREEN) {
+                greenParticle = true;
+            }
+        }
+        check(greenParticle, "matcha creates green bubbles");
+        for (int index = 0; index < 201; index++) {
+            clearCourse(game);
+            game.update(0.05f);
+        }
+        check(game.getMatchaEffectTime() == 0f, "matcha effect expires after ten seconds");
+    }
+
+    private static void testMatchaDestroysFixedObstacle() {
+        RunnerGame game = new RunnerGame(new Random(32));
+        game.setMatchaUnlocked(true);
+        game.start();
+        clearCourse(game);
+        game.getMatchaItems().add(new RunnerGame.MatchaPickup(
+                game.getPlayerX(), 0.85f, 0.1f, 0f));
+        game.update(0.01f);
+        game.getObstacles().add(new RunnerGame.Obstacle(
+                game.getPlayerX(), 0.1f, 0.95f, 0.75f, 0.85f));
+        game.update(0.01f);
+        check(game.getState() == RunnerGame.State.RUNNING, "matcha prevents fixed obstacle death");
+        check(game.getObstacles().isEmpty(), "matcha destroys the next fixed obstacle");
+        check(game.getMatchaEffectTime() == 0f, "fixed obstacle consumes matcha effect");
+    }
+
+    private static void testMatchaRedirectsWaveAndDropsGreenCoins() {
+        RunnerGame game = new RunnerGame(new Random(33));
+        game.setMatchaUnlocked(true);
+        game.start();
+        clearCourse(game);
+        game.getMatchaItems().add(new RunnerGame.MatchaPickup(
+                game.getPlayerX(), 0.85f, 0.1f, 0f));
+        game.update(0.01f);
+        RunnerGame.Wave wave = new RunnerGame.Wave(
+                0, RunnerGame.LANE_COUNT, 0.1f, 0f, RunnerGame.MotionSpeed.NORMAL);
+        game.getWaveItems().add(wave);
+        game.update(0.01f);
+        check(game.getState() == RunnerGame.State.RUNNING, "matcha prevents wave death");
+        check(wave.matchaRedirectTime > 2.9f, "wave redirects for three seconds");
+        check(game.getMatchaEffectTime() > 0f, "wave redirect keeps matcha effect");
+        float before = wave.z;
+        game.update(0.05f);
+        check(wave.z < before, "redirected wave moves in the opposite direction");
+        float expectedDistance = game.getSpeed() * RunnerGame.MATCHA_WAVE_SPEED_MULTIPLIER * 0.05f;
+        check(Math.abs(before - wave.z - expectedDistance) < 0.001f,
+                "redirected wave uses 1.2 times player speed");
+        game.getObstacles().add(new RunnerGame.Obstacle(
+                wave.x, wave.z, 0.58f, 0.92f, 0.58f, RunnerGame.Obstacle.Kind.SALT));
+        game.update(0.01f);
+        check(game.getObstacles().isEmpty(), "redirected wave destroys obstacles");
+        boolean greenDrop = false;
+        for (RunnerGame.Coin coin : game.getCoinItems()) {
+            if (coin.green && coin.value == RunnerGame.GREEN_COIN_VALUE) {
+                greenDrop = true;
+            }
+        }
+        check(greenDrop, "destroyed obstacle leaves a green coin");
+        RunnerGame.Wave otherWave = new RunnerGame.Wave(
+                0, 3, wave.z, 0f, RunnerGame.MotionSpeed.NORMAL);
+        game.getWaveItems().add(otherWave);
+        game.update(0.01f);
+        check(!game.getWaveItems().contains(otherWave),
+                "redirected wave destroys other waves");
+        wave.z = -20f;
+        for (int index = 0; index < 61; index++) {
+            game.getObstacles().clear();
+            game.getCoinItems().clear();
+            game.update(0.05f);
+        }
+        check(wave.matchaRedirectTime == 0f, "wave redirect ends after three seconds");
+    }
+
+    private static void testGreenCoinValue() {
+        RunnerGame game = new RunnerGame(new Random(34));
+        game.start();
+        clearCourse(game);
+        game.getCoinItems().add(new RunnerGame.Coin(
+                game.getPlayerX(), 0.75f, 0.1f, 0f, true));
+        game.update(0.01f);
+        check(game.getCoinCount() == RunnerGame.GREEN_COIN_VALUE,
+                "green coin adds three gold coins");
+    }
+
     private static void clearCourse(RunnerGame game) {
         game.getObstacles().clear();
         game.getCoinItems().clear();
         game.getWaveItems().clear();
+        game.getMatchaItems().clear();
     }
 
     private static void check(boolean condition, String message) {

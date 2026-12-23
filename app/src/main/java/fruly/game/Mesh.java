@@ -68,12 +68,16 @@ final class Mesh {
     }
 
     static Mesh coin(int segments) {
+        return coin(segments, false);
+    }
+
+    static Mesh coin(int segments, boolean green) {
         List<Float> values = new ArrayList<>();
         float radius = 0.34f;
         float halfDepth = 0.07f;
-        int frontColor = 0xFFD95A;
-        int backColor = 0xE8A92F;
-        int sideColor = 0xC98518;
+        int frontColor = green ? 0x63D68B : 0xFFD95A;
+        int backColor = green ? 0x2E9B62 : 0xE8A92F;
+        int sideColor = green ? 0x1F7348 : 0xC98518;
         for (int index = 0; index < segments; index++) {
             float firstAngle = (float) (index * Math.PI * 2 / segments);
             float secondAngle = (float) ((index + 1) * Math.PI * 2 / segments);
@@ -201,10 +205,16 @@ final class Mesh {
     }
 
     static Mesh tsunami() {
+        return tsunami(false);
+    }
+
+    static Mesh tsunami(boolean green) {
         List<Float> values = new ArrayList<>();
         int xSegments = 24;
         int ySegments = 16;
-        int[] colors = {0x176B9B, 0x218FC4, 0x2AA7D8, 0x65C6E8};
+        int[] colors = green
+                ? new int[]{0x1D6B45, 0x2E9B62, 0x63D68B, 0x9BE7B1}
+                : new int[]{0x176B9B, 0x218FC4, 0x2AA7D8, 0x65C6E8};
         for (int yIndex = 0; yIndex < ySegments; yIndex++) {
             for (int xIndex = 0; xIndex < xSegments; xIndex++) {
                 float[] first = tsunamiPoint(xIndex, yIndex, xSegments, ySegments);
@@ -212,7 +222,7 @@ final class Mesh {
                 float[] third = tsunamiPoint(xIndex + 1, yIndex + 1, xSegments, ySegments);
                 float[] fourth = tsunamiPoint(xIndex, yIndex + 1, xSegments, ySegments);
                 int color = yIndex >= ySegments - 2
-                        ? 0xBFEFFF
+                        ? (green ? 0xC9F7D4 : 0xBFEFFF)
                         : colors[(xIndex + yIndex) % colors.length];
                 addAutoNormalTriangle(values, first, second, third, color);
                 addAutoNormalTriangle(values, first, third, fourth, color);
@@ -237,6 +247,34 @@ final class Mesh {
         z += (float) Math.sin(x * 2.2f + height * 5.5f) * 0.045f * (0.35f + height);
         y += (float) Math.sin(x * 1.7f + height * 3f) * 0.015f * height;
         return new float[]{x, y, z};
+    }
+
+    static Mesh sphere(int segments, int rings, int rgb) {
+        List<Float> values = new ArrayList<>();
+        for (int ring = 0; ring < rings; ring++) {
+            float firstPhi = (float) (ring * Math.PI / rings);
+            float secondPhi = (float) ((ring + 1) * Math.PI / rings);
+            for (int segment = 0; segment < segments; segment++) {
+                float firstTheta = (float) (segment * Math.PI * 2 / segments);
+                float secondTheta = (float) ((segment + 1) * Math.PI * 2 / segments);
+                float[] first = spherePoint(firstPhi, firstTheta);
+                float[] second = spherePoint(firstPhi, secondTheta);
+                float[] third = spherePoint(secondPhi, secondTheta);
+                float[] fourth = spherePoint(secondPhi, firstTheta);
+                addAutoNormalTriangle(values, first, second, third, rgb);
+                addAutoNormalTriangle(values, first, third, fourth, rgb);
+            }
+        }
+        return new Mesh(values);
+    }
+
+    private static float[] spherePoint(float phi, float theta) {
+        float sine = (float) Math.sin(phi);
+        return new float[]{
+                0.5f * sine * (float) Math.cos(theta),
+                0.5f * (float) Math.cos(phi),
+                0.5f * sine * (float) Math.sin(theta)
+        };
     }
 
     static Mesh glass() {

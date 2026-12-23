@@ -163,12 +163,36 @@ public class MainActivity extends Activity {
         LinearLayout layout = createScreenLayout();
         addText(layout, getString(R.string.laboratory_title), 32f,
                 Color.rgb(45, 139, 150), true);
-        int bestSteps = playerProfile.getBestSteps();
+        addText(layout, getString(R.string.matcha_name), 26f,
+                Color.rgb(62, 145, 85), true);
+        addText(layout, getString(R.string.matcha_description), 18f,
+                Color.rgb(120, 78, 48), false);
         addText(layout, getResources().getQuantityString(
-                R.plurals.laboratory_message_plural,
-                bestSteps,
-                bestSteps
-        ), 19f, Color.rgb(120, 78, 48), false);
+                R.plurals.matcha_price_plural,
+                MatchaProduct.COST,
+                MatchaProduct.COST
+        ), 19f, Color.rgb(184, 126, 20), true);
+        if (playerProfile.isMatchaOwned()) {
+            addText(layout, getString(R.string.matcha_unlocked), 17f,
+                    Color.rgb(62, 145, 85), true);
+            Button improveButton = addButton(
+                    layout,
+                    R.string.matcha_improve,
+                    Color.rgb(145, 145, 145),
+                    null
+            );
+            improveButton.setEnabled(false);
+            improveButton.setAlpha(0.45f);
+        } else {
+            addButton(layout, R.string.matcha_buy, Color.rgb(62, 145, 85), view -> {
+                if (playerProfile.purchaseMatcha()) {
+                    Toast.makeText(this, R.string.matcha_purchase_success, Toast.LENGTH_SHORT).show();
+                    showLaboratory();
+                } else {
+                    Toast.makeText(this, R.string.matcha_not_enough, Toast.LENGTH_LONG).show();
+                }
+            });
+        }
         addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
     }
 
@@ -277,7 +301,7 @@ public class MainActivity extends Activity {
         return input;
     }
 
-    private void addButton(
+    private Button addButton(
             LinearLayout layout,
             int textResource,
             int color,
@@ -300,6 +324,7 @@ public class MainActivity extends Activity {
         );
         params.setMargins(dp(8), dp(10), dp(8), dp(10));
         layout.addView(button, params);
+        return button;
     }
 
     private int dp(int value) {

@@ -28,6 +28,13 @@
     <string name="registration_error">Utilise entre 1 et 20 caractères.</string>
     <string name="shop_title">BOUTIQUE</string>
     <string name="laboratory_title">LABORATOIRE</string>
+    <string name="matcha_name">Gobelet de Matcha</string>
+    <string name="matcha_description">Donne la force de surmonter les épreuves</string>
+    <string name="matcha_buy">Acheter</string>
+    <string name="matcha_improve">Améliorer</string>
+    <string name="matcha_unlocked">Objet débloqué : il peut parfois apparaître en jeu.</string>
+    <string name="matcha_purchase_success">Gobelet de Matcha débloqué !</string>
+    <string name="matcha_not_enough">Il te faut 500 pièces pour acheter cet objet.</string>
     <string name="settings_title">PARAMÈTRES</string>
     <string name="settings_pseudo">Pseudo du joueur</string>
     <string name="settings_save">Enregistrer le pseudo</string>
@@ -46,8 +53,8 @@
         <item quantity="one">La boutique ouvrira bientôt.\nSolde : %1$d pièce.</item>
         <item quantity="other">La boutique ouvrira bientôt.\nSolde : %1$d pièces.</item>
     </plurals>
-    <plurals name="laboratory_message_plural">
-        <item quantity="one">Le laboratoire ouvrira bientôt.\nRecord actuel : %1$d pas.</item>
-        <item quantity="other">Le laboratoire ouvrira bientôt.\nRecord actuel : %1$d pas.</item>
+    <plurals name="matcha_price_plural">
+        <item quantity="one">Prix : %1$d pièce</item>
+        <item quantity="other">Prix : %1$d pièces</item>
     </plurals>
 </resources>

@@ -15,8 +15,8 @@ final class RunnerGame {
     }
 
     enum MotionSpeed {
-        SLOW(0.80f),
-        NORMAL(1.15f),
+        SLOW(1.15f),
+        NORMAL(1.30f),
         FAST(1.50f);
 
         final float multiplier;
@@ -38,14 +38,44 @@ final class RunnerGame {
     static final float STEP_DISTANCE = 2f;
     static final float BASE_JUMP_VELOCITY = 7.8f;
     static final float MAX_JUMP_CHARGE = 0.45f;
+    static final float SPEED_INCREASE_INTERVAL = 10f;
+    static final float SPEED_INCREASE_STEP = 0.05f;
+    static final float MATCHA_EFFECT_DURATION = 10f;
+    static final float MATCHA_WAVE_DURATION = 3f;
+    static final float MATCHA_WAVE_SPEED_MULTIPLIER = 1.2f;
+    static final int GREEN_COIN_VALUE = 3;
+    static final int MATCHA_GREEN = 0x63D68B;
+    static final float NEGATIVE_DESPAWN_Z = -90f;
 
     static final class Coin {
         final float x;
         final float y;
         final float phase;
+        final boolean green;
+        final int value;
         float z;
 
         Coin(float x, float y, float z, float phase) {
+            this(x, y, z, phase, false);
+        }
+
+        Coin(float x, float y, float z, float phase, boolean green) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.phase = phase;
+            this.green = green;
+            value = green ? GREEN_COIN_VALUE : 1;
+        }
+    }
+
+    static final class MatchaPickup {
+        final float x;
+        final float y;
+        final float phase;
+        float z;
+
+        MatchaPickup(float x, float y, float z, float phase) {
             this.x = x;
             this.y = y;
             this.z = z;
@@ -92,6 +122,7 @@ final class RunnerGame {
         final float phase;
         final MotionSpeed motionSpeed;
         float z;
+        float matchaRedirectTime;
 
         Wave(int firstLane, int laneCount, float z, float phase) {
             this(firstLane, laneCount, z, phase, MotionSpeed.NORMAL);
@@ -162,6 +193,7 @@ final class RunnerGame {
 
     private final Random random;
     private final List<Coin> coinItems = new ArrayList<>();
+    private final List<MatchaPickup> matchaItems = new ArrayList<>();
     private final List<Obstacle> obstacles = new ArrayList<>();
     private final List<Wave> waves = new ArrayList<>();
     private final List<Particle> particles = new ArrayList<>();
@@ -170,6 +202,10 @@ final class RunnerGame {
     private volatile int coinCount;
     private volatile int stepCount;
     private volatile int waveWarning;
+    private volatile float matchaEffectTime;
+    private volatile boolean matchaUnlocked;
+    private float matchaSpawnTimer;
+    private float matchaBubbleTimer;
     private int targetLane = 2;
     private float playerX;
     private float targetX;
@@ -180,6 +216,8 @@ final class RunnerGame {
     private float distance;
     private float stepDistance;
     private float speed = 10f;
+    private float speedBonus;
+    private float speedIncreaseTimer;
     private float runPhase;
     private float elapsed;
     private float spawnDistance = 8f;
@@ -200,14 +238,26 @@ final class RunnerGame {
         reset();
     }
 
+    void setMatchaUnlocked(boolean unlocked) {
+        matchaUnlocked = unlocked;
+        if (!unlocked) {
+            matchaItems.clear();
+            matchaEffectTime = 0f;
+        }
+    }
+
     private void reset() {
         coinItems.clear();
+        matchaItems.clear();
         obstacles.clear();
         waves.clear();
         particles.clear();
         coinCount = 0;
         stepCount = 0;
         waveWarning = 0;
+        matchaEffectTime = 0f;
+        matchaSpawnTimer = 8f;
+        matchaBubbleTimer = 0f;
         targetLane = 2;
         playerX = laneX(targetLane);
         targetX = playerX;
@@ -218,6 +268,8 @@ final class RunnerGame {
         distance = 0f;
         stepDistance = 0f;
         speed = 10f;
+        speedBonus = 0f;
+        speedIncreaseTimer = 0f;
         runPhase = 0f;
         elapsed = 0f;
         spawnDistance = 8f;
@@ -242,6 +294,9 @@ final class RunnerGame {
         reset();
         for (Coin coin : coinItems) {
             coin.z -= 8f;
+        }
+        for (MatchaPickup matcha : matchaItems) {
+            matcha.z -= 8f;
         }
         for (Obstacle obstacle : obstacles) {
             obstacle.z -= 8f;
@@ -282,6 +337,9 @@ final class RunnerGame {
             for (Coin coin : coinItems) {
                 coin.z += introSpeed * delta;
             }
+            for (MatchaPickup matcha : matchaItems) {
+                matcha.z += introSpeed * delta;
+            }
             for (Obstacle obstacle : obstacles) {
                 obstacle.z += introSpeed * delta;
             }
@@ -301,7 +359,12 @@ final class RunnerGame {
         }
         float delta = Math.min(deltaSeconds, 0.05f);
         elapsed += delta;
-        speed = Math.min(20f, 10f + distance * 0.008f);
+        speedIncreaseTimer += delta;
+        while (speedIncreaseTimer >= SPEED_INCREASE_INTERVAL) {
+            speedIncreaseTimer -= SPEED_INCREASE_INTERVAL;
+            speedBonus += SPEED_INCREASE_STEP;
+        }
+        speed = 10f + distance * 0.008f + speedBonus;
         float traveled = speed * delta;
         distance += traveled;
         stepDistance += traveled;
@@ -313,6 +376,7 @@ final class RunnerGame {
         playerX += (targetX - playerX) * Math.min(1f, delta * 12f);
         waterX += (playerX - waterX) * Math.min(1f, delta * 2.8f);
         waterZ = 2.2f + (float) Math.sin(elapsed * 1.8f) * 0.12f;
+        updateMatchaEffect(delta);
         crumbTimer -= delta;
         if (crumbTimer <= 0f) {
             crumbTimer = 0.12f + random.nextFloat() * 0.08f;
@@ -340,13 +404,28 @@ final class RunnerGame {
         for (Coin coin : coinItems) {
             coin.z += traveled;
         }
+        for (MatchaPickup matcha : matchaItems) {
+            matcha.z += traveled;
+        }
         for (Obstacle obstacle : obstacles) {
             obstacle.z += traveled;
         }
         for (Wave wave : waves) {
-            wave.z += traveled * wave.motionSpeed.multiplier;
+            if (wave.matchaRedirectTime > 0f) {
+                float redirectedDelta = Math.min(delta, wave.matchaRedirectTime);
+                wave.z -= speed * MATCHA_WAVE_SPEED_MULTIPLIER * redirectedDelta;
+                wave.matchaRedirectTime -= redirectedDelta;
+                float normalDelta = delta - redirectedDelta;
+                if (normalDelta > 0f) {
+                    wave.z += speed * normalDelta * wave.motionSpeed.multiplier;
+                }
+            } else {
+                wave.z += traveled * wave.motionSpeed.multiplier;
+            }
         }
         clearWavePaths();
+        clearRedirectedWaveCoins();
+        clearRedirectedWaveObjects();
         updateParticles(delta);
 
         spawnDistance -= traveled;
@@ -359,13 +438,73 @@ final class RunnerGame {
             spawnWave(WAVE_SPAWN_Z);
             waveTimer = 7f + random.nextFloat() * 5f;
         }
+        if (matchaUnlocked) {
+            matchaSpawnTimer -= delta;
+            if (matchaSpawnTimer <= 0f) {
+                spawnMatcha(SPAWN_Z);
+                matchaSpawnTimer = 12f + random.nextFloat() * 10f;
+            }
+        }
         updateWaveWarning();
         recycleObjects();
         collectCoins();
+        collectMatcha();
         checkObstacleCollisions();
         if (state == State.RUNNING) {
             checkWaveCollisions();
         }
+    }
+
+    private void updateMatchaEffect(float delta) {
+        if (matchaEffectTime <= 0f) {
+            return;
+        }
+        matchaEffectTime = Math.max(0f, matchaEffectTime - delta);
+        matchaBubbleTimer -= delta;
+        while (matchaBubbleTimer <= 0f && matchaEffectTime > 0f) {
+            spawnMatchaBubble();
+            matchaBubbleTimer += 0.12f;
+        }
+    }
+
+    private void spawnMatchaBubble() {
+        particles.add(new Particle(
+                playerX + (random.nextFloat() - 0.5f) * 0.65f,
+                playerY + 0.35f + random.nextFloat() * 0.75f,
+                PLAYER_Z + 0.25f,
+                (random.nextFloat() - 0.5f) * 0.35f,
+                0.35f + random.nextFloat() * 0.45f,
+                0.25f + random.nextFloat() * 0.45f,
+                0.65f + random.nextFloat() * 0.35f,
+                MATCHA_GREEN
+        ));
+    }
+
+    private void spawnMatchaBurst(float x, float y, float z, int count) {
+        for (int index = 0; index < count; index++) {
+            float angle = random.nextFloat() * (float) (Math.PI * 2);
+            float particleSpeed = 1f + random.nextFloat() * 2.5f;
+            particles.add(new Particle(
+                    x,
+                    y,
+                    z,
+                    (float) Math.cos(angle) * particleSpeed,
+                    0.8f + random.nextFloat() * 2f,
+                    (float) Math.sin(angle) * particleSpeed,
+                    0.45f + random.nextFloat() * 0.45f,
+                    MATCHA_GREEN
+            ));
+        }
+    }
+
+    private void addGreenCoin(float x, float z) {
+        coinItems.add(new Coin(
+                x,
+                0.75f,
+                z,
+                random.nextFloat() * 6.2831855f,
+                true
+        ));
     }
 
     private void clearWavePaths() {
@@ -373,7 +512,79 @@ final class RunnerGame {
         while (iterator.hasNext()) {
             Obstacle obstacle = iterator.next();
             for (Wave wave : waves) {
-                if (Math.abs(obstacle.z - wave.z) < 2.5f) {
+                boolean redirected = wave.matchaRedirectTime > 0f;
+                if (Math.abs(obstacle.z - wave.z) < 2.5f
+                        && (!redirected || wave.coversX(obstacle.x))) {
+                    if (redirected) {
+                        addGreenCoin(obstacle.x, obstacle.z);
+                        spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 6);
+                    }
+                    iterator.remove();
+                    break;
+                }
+            }
+        }
+    }
+
+    private void clearRedirectedWaveCoins() {
+        List<Coin> greenDrops = new ArrayList<>();
+        Iterator<Coin> iterator = coinItems.iterator();
+        while (iterator.hasNext()) {
+            Coin coin = iterator.next();
+            if (coin.green) {
+                continue;
+            }
+            for (Wave wave : waves) {
+                if (wave.matchaRedirectTime > 0f
+                        && Math.abs(coin.z - wave.z) < 2.5f
+                        && wave.coversX(coin.x)) {
+                    iterator.remove();
+                    greenDrops.add(new Coin(
+                            coin.x,
+                            coin.y,
+                            coin.z,
+                            coin.phase,
+                            true
+                    ));
+                    break;
+                }
+            }
+        }
+        coinItems.addAll(greenDrops);
+    }
+
+    private void clearRedirectedWaveObjects() {
+        List<Wave> destroyedWaves = new ArrayList<>();
+        for (Wave source : waves) {
+            if (source.matchaRedirectTime <= 0f) {
+                continue;
+            }
+            for (Wave target : waves) {
+                if (target == source || destroyedWaves.contains(target)) {
+                    continue;
+                }
+                boolean overlapsX = Math.abs(source.x - target.x)
+                        < (source.width + target.width) * 0.5f;
+                if (overlapsX && Math.abs(source.z - target.z) < 2.5f) {
+                    destroyedWaves.add(target);
+                    for (int lane = target.firstLane;
+                            lane < target.firstLane + target.laneCount;
+                            lane++) {
+                        addGreenCoin(laneX(lane), target.z);
+                    }
+                }
+            }
+        }
+        if (!destroyedWaves.isEmpty()) {
+            waves.removeAll(destroyedWaves);
+        }
+        Iterator<MatchaPickup> iterator = matchaItems.iterator();
+        while (iterator.hasNext()) {
+            MatchaPickup matcha = iterator.next();
+            for (Wave wave : waves) {
+                if (wave.matchaRedirectTime > 0f
+                        && Math.abs(matcha.z - wave.z) < 2.5f
+                        && wave.coversX(matcha.x)) {
                     iterator.remove();
                     break;
                 }
@@ -393,7 +604,9 @@ final class RunnerGame {
             particle.x += particle.velocityX * delta;
             particle.y += particle.velocityY * delta;
             particle.z += particle.velocityZ * delta;
-            particle.velocityY -= 9f * delta;
+            if (particle.color != MATCHA_GREEN) {
+                particle.velocityY -= 9f * delta;
+            }
         }
     }
 
@@ -415,19 +628,29 @@ final class RunnerGame {
     private void recycleObjects() {
         Iterator<Coin> coinIterator = coinItems.iterator();
         while (coinIterator.hasNext()) {
-            if (coinIterator.next().z > DESPAWN_Z) {
+            Coin coin = coinIterator.next();
+            if (coin.z > DESPAWN_Z || coin.z < NEGATIVE_DESPAWN_Z) {
                 coinIterator.remove();
+            }
+        }
+        Iterator<MatchaPickup> matchaIterator = matchaItems.iterator();
+        while (matchaIterator.hasNext()) {
+            MatchaPickup matcha = matchaIterator.next();
+            if (matcha.z > DESPAWN_Z || matcha.z < NEGATIVE_DESPAWN_Z) {
+                matchaIterator.remove();
             }
         }
         Iterator<Obstacle> obstacleIterator = obstacles.iterator();
         while (obstacleIterator.hasNext()) {
-            if (obstacleIterator.next().z > DESPAWN_Z) {
+            Obstacle obstacle = obstacleIterator.next();
+            if (obstacle.z > DESPAWN_Z || obstacle.z < NEGATIVE_DESPAWN_Z) {
                 obstacleIterator.remove();
             }
         }
         Iterator<Wave> waveIterator = waves.iterator();
         while (waveIterator.hasNext()) {
-            if (waveIterator.next().z > DESPAWN_Z) {
+            Wave wave = waveIterator.next();
+            if (wave.z > DESPAWN_Z || wave.z < NEGATIVE_DESPAWN_Z) {
                 waveIterator.remove();
             }
         }
@@ -442,17 +665,42 @@ final class RunnerGame {
             boolean verticalHit = Math.abs(playerY + 0.8f - coin.y) < 0.95f;
             if (horizontalHit && verticalHit) {
                 iterator.remove();
-                coinCount++;
+                coinCount += coin.value;
                 spawnCoinParticles(coin);
             }
         }
     }
 
+    private void collectMatcha() {
+        Iterator<MatchaPickup> iterator = matchaItems.iterator();
+        while (iterator.hasNext()) {
+            MatchaPickup matcha = iterator.next();
+            boolean horizontalHit = Math.abs(matcha.z - PLAYER_Z) < 0.65f
+                    && Math.abs(matcha.x - playerX) < 0.62f;
+            boolean verticalHit = Math.abs(playerY + 0.8f - matcha.y) < 0.95f;
+            if (horizontalHit && verticalHit) {
+                iterator.remove();
+                matchaEffectTime = MATCHA_EFFECT_DURATION;
+                matchaBubbleTimer = 0f;
+                spawnMatchaBurst(matcha.x, matcha.y, matcha.z, 18);
+            }
+        }
+    }
+
     private void checkObstacleCollisions() {
-        for (Obstacle obstacle : obstacles) {
+        Iterator<Obstacle> iterator = obstacles.iterator();
+        while (iterator.hasNext()) {
+            Obstacle obstacle = iterator.next();
             boolean horizontalHit = Math.abs(obstacle.z - PLAYER_Z) < 0.55f
                     && Math.abs(obstacle.x - playerX) < obstacle.width * 0.5f + 0.28f;
             if (horizontalHit && playerY < obstacle.height - 0.15f) {
+                if (matchaEffectTime > 0f) {
+                    iterator.remove();
+                    matchaEffectTime = 0f;
+                    matchaBubbleTimer = 0f;
+                    spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 14);
+                    return;
+                }
                 gameOver();
                 return;
             }
@@ -464,6 +712,15 @@ final class RunnerGame {
             boolean horizontalHit = Math.abs(wave.z - PLAYER_Z) < (wave.depth + 0.5f) * 0.5f
                     && wave.coversX(playerX);
             if (horizontalHit && (!wave.jumpable || playerY < wave.height - 0.12f)) {
+                if (wave.matchaRedirectTime > 0f) {
+                    continue;
+                }
+                if (matchaEffectTime > 0f) {
+                    wave.matchaRedirectTime = MATCHA_WAVE_DURATION;
+                    wave.z -= 0.65f;
+                    spawnMatchaBurst(wave.x, wave.height * 0.6f, wave.z, 24);
+                    continue;
+                }
                 gameOver();
                 return;
             }
@@ -475,6 +732,8 @@ final class RunnerGame {
         jumpCharging = false;
         jumpChargeTime = 0f;
         waveWarning = 0;
+        matchaEffectTime = 0f;
+        matchaBubbleTimer = 0f;
     }
 
     private void spawnCoinParticles(Coin coin) {
@@ -488,7 +747,8 @@ final class RunnerGame {
                     (float) Math.cos(angle) * speed,
                     1.5f + random.nextFloat() * 2.5f,
                     (float) Math.sin(angle) * speed,
-                    0.45f + random.nextFloat() * 0.35f
+                    0.45f + random.nextFloat() * 0.35f,
+                    coin.green ? MATCHA_GREEN : 0xFFD95A
             ));
         }
     }
@@ -571,6 +831,35 @@ final class RunnerGame {
         rowCounter++;
     }
 
+    void spawnMatcha(float z) {
+        if (!matchaUnlocked) {
+            return;
+        }
+        int lane = random.nextInt(LANE_COUNT);
+        float x = laneX(lane);
+        for (MatchaPickup matcha : matchaItems) {
+            if (Math.abs(matcha.z - z) < 4f) {
+                return;
+            }
+        }
+        for (Obstacle obstacle : obstacles) {
+            if (Math.abs(obstacle.z - z) < 3f && Math.abs(obstacle.x - x) < 1f) {
+                return;
+            }
+        }
+        for (Wave wave : waves) {
+            if (Math.abs(wave.z - z) < 5f && wave.coversX(x)) {
+                return;
+            }
+        }
+        matchaItems.add(new MatchaPickup(
+                x,
+                0.85f,
+                z,
+                random.nextFloat() * 6.2831855f
+        ));
+    }
+
     void spawnWave(float z) {
         boolean fullWidth = random.nextBoolean();
         int firstLane = fullWidth ? 0 : random.nextInt(LANE_COUNT - 2);
@@ -589,6 +878,12 @@ final class RunnerGame {
         while (coinIterator.hasNext()) {
             if (Math.abs(coinIterator.next().z - z) < 3f) {
                 coinIterator.remove();
+            }
+        }
+        Iterator<MatchaPickup> matchaIterator = matchaItems.iterator();
+        while (matchaIterator.hasNext()) {
+            if (Math.abs(matchaIterator.next().z - z) < 4f) {
+                matchaIterator.remove();
             }
         }
         spawnDistance = Math.max(spawnDistance, 7.5f);
@@ -666,6 +961,14 @@ final class RunnerGame {
         return waveWarning;
     }
 
+    float getMatchaEffectTime() {
+        return matchaEffectTime;
+    }
+
+    boolean isMatchaUnlocked() {
+        return matchaUnlocked;
+    }
+
     int getTargetLane() {
         return targetLane;
     }
@@ -688,6 +991,14 @@ final class RunnerGame {
 
     float getSpeed() {
         return speed;
+    }
+
+    float getSpeedBonus() {
+        return speedBonus;
+    }
+
+    float getSpeedIncreaseTimer() {
+        return speedIncreaseTimer;
     }
 
     float getRunPhase() {
@@ -724,6 +1035,10 @@ final class RunnerGame {
 
     List<Coin> getCoinItems() {
         return coinItems;
+    }
+
+    List<MatchaPickup> getMatchaItems() {
+        return matchaItems;
     }
 
     List<Obstacle> getObstacles() {
