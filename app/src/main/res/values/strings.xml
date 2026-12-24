@@ -15,7 +15,7 @@
     <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
     <string name="update_unsafe_url">Lien de téléchargement refusé pour des raisons de sécurité.</string>
     <string name="menu_logo">FRAISE\nRUNNER</string>
-    <string name="menu_subtitle">La fraise lyophilisée contre l’eau</string>
+    <string name="menu_subtitle">Les fruits lyophilisés contre l’eau</string>
     <string name="menu_play">Jouer</string>
     <string name="menu_shop">Boutique</string>
     <string name="menu_laboratory">Laboratoire</string>
@@ -44,6 +44,54 @@
     <string name="back">Retour</string>
     <string name="tutorial_title">TUTORIEL</string>
     <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes pièces hautes demandent un saut. Les arcs de pièces nécessitent de maintenir ↑ longtemps pour les ramasser tous.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.</string>
+    <string name="menu_skins">Choisir un skin</string>
+    <string name="menu_selected_skin">Skin : %1$s</string>
+    <string name="shop_skins_hint">Achète un personnage, puis sélectionne-le avec le bouton cintre à côté de Jouer.</string>
+    <string name="skins_title">MES SKINS</string>
+    <string name="skins_hint">Seuls les personnages possédés peuvent être sélectionnés.</string>
+    <string name="skin_kiwi_description">Une rondelle vert pâle avec un cœur clair et une couronne de graines sombres.</string>
+    <string name="skin_dragon_description">Un éclat magenta sec et poreux, parsemé de petites graines noires.</string>
+    <string name="skin_kiwi_unlock_hint">Achète ce skin dans la Boutique pour 100 pièces.</string>
+    <string name="skin_passion_unlock_hint">Utilise un code dans les Paramètres pour le débloquer.</string>
+    <string name="skin_dragon_unlock_hint">Réalise 1000 pas, puis achète-le dans la Boutique pour 5000 pièces.</string>
+    <string name="skin_buy">Acheter</string>
+    <string name="skin_owned">Possédé</string>
+    <string name="skin_owned_status">Possédé</string>
+    <string name="skin_locked">Verrouillé</string>
+    <string name="skin_not_owned">Non débloqué</string>
+    <string name="skin_select">Sélectionner</string>
+    <string name="skin_selected">Sélectionné</string>
+    <string name="skin_current">Skin actuellement sélectionné</string>
+    <string name="skin_purchase_success">%1$s débloqué ! Retrouve-le dans tes skins.</string>
+    <string name="skin_selected_toast">%1$s sélectionné.</string>
+    <string name="settings_enter_code">Entrer un code</string>
+    <string name="promo_dialog_title">Entrer un code</string>
+    <string name="promo_dialog_message">Saisis un code de 8 caractères maximum.</string>
+    <string name="promo_hint">Code (8 caractères max.)</string>
+    <string name="promo_validate">Valider</string>
+    <string name="promo_success">Fruit de la passion lyophilisé débloqué dans tes skins !</string>
+    <string name="promo_already_owned">Tu possèdes déjà le fruit de la passion lyophilisé.</string>
+    <string name="promo_invalid">Code invalide.</string>
+    <plurals name="skin_price_plural">
+        <item quantity="one">Prix : %1$d pièce</item>
+        <item quantity="other">Prix : %1$d pièces</item>
+    </plurals>
+    <plurals name="skin_dragon_progress_plural">
+        <item quantity="one">Record : %1$d / %2$d pas\nTermine ce défi pour pouvoir l’acheter.</item>
+        <item quantity="other">Record : %1$d / %2$d pas\nTermine ce défi pour pouvoir l’acheter.</item>
+    </plurals>
+    <plurals name="skin_dragon_ready_plural">
+        <item quantity="one">Défi réussi ! Prix : %1$d pièce.</item>
+        <item quantity="other">Défi réussi ! Prix : %1$d pièces.</item>
+    </plurals>
+    <plurals name="skin_buy_price_plural">
+        <item quantity="one">Acheter — %1$d pièce</item>
+        <item quantity="other">Acheter — %1$d pièces</item>
+    </plurals>
+    <plurals name="skin_not_enough_plural">
+        <item quantity="one">Il te faut %1$d pièce pour acheter %2$s.</item>
+        <item quantity="other">Il te faut %1$d pièces pour acheter %2$s.</item>
+    </plurals>
     <plurals name="menu_coins_plural">
         <item quantity="one">%1$d pièce</item>
         <item quantity="other">%1$d pièces</item>
@@ -51,10 +99,6 @@
     <plurals name="menu_record_plural">
         <item quantity="one">Record : %1$d pas  •  %2$s</item>
         <item quantity="other">Record : %1$d pas  •  %2$s</item>
-    </plurals>
-    <plurals name="shop_message_plural">
-        <item quantity="one">La boutique ouvrira bientôt.\nSolde : %1$d pièce.</item>
-        <item quantity="other">La boutique ouvrira bientôt.\nSolde : %1$d pièces.</item>
     </plurals>
     <plurals name="matcha_price_plural">
         <item quantity="one">Prix : %1$d pièce</item>

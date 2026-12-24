@@ -3,6 +3,8 @@ package fruly.game;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.Set;
+
 final class PlayerProfile {
     private static final String PREFERENCES_NAME = "fruly_runner_preferences";
     private static final String PSEUDO_KEY = "runner_player_pseudo";
@@ -10,8 +12,11 @@ final class PlayerProfile {
     private static final String PLAYER_COINS_KEY = "runner_player_coins";
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
     private static final String MATCHA_OWNED_KEY = "runner_matcha_owned";
+    private static final String OWNED_SKINS_KEY = "runner_owned_skins";
+    private static final String SELECTED_SKIN_KEY = "runner_selected_skin";
 
     private final SharedPreferences preferences;
+    private final SkinInventory skinInventory;
     private volatile String pseudo;
     private volatile int bestSteps;
     private volatile int coins;
@@ -27,6 +32,10 @@ final class PlayerProfile {
         coins = preferences.getInt(PLAYER_COINS_KEY, 0);
         soundEnabled = preferences.getBoolean(SOUND_ENABLED_KEY, true);
         matchaOwned = preferences.getBoolean(MATCHA_OWNED_KEY, false);
+        skinInventory = new SkinInventory(
+                preferences.getStringSet(OWNED_SKINS_KEY, null),
+                preferences.getString(SELECTED_SKIN_KEY, null)
+        );
     }
 
     boolean isRegistered() {
@@ -86,6 +95,55 @@ final class PlayerProfile {
                 .putBoolean(MATCHA_OWNED_KEY, true)
                 .apply();
         return true;
+    }
+
+    synchronized boolean isSkinOwned(SkinCatalog.Id skin) {
+        return skinInventory.isOwned(skin);
+    }
+
+    synchronized SkinCatalog.Id getSelectedSkin() {
+        return skinInventory.getSelectedSkin();
+    }
+
+    synchronized Set<SkinCatalog.Id> getOwnedSkins() {
+        return skinInventory.getOwnedSkins();
+    }
+
+    synchronized boolean selectSkin(SkinCatalog.Id skin) {
+        if (!skinInventory.select(skin)) {
+            return false;
+        }
+        preferences.edit()
+                .putString(SELECTED_SKIN_KEY, skinInventory.getSelectedStorageId())
+                .apply();
+        return true;
+    }
+
+    synchronized boolean purchaseSkin(SkinCatalog.Id skin) {
+        if (!SkinCatalog.canPurchase(skin, coins, bestSteps, skinInventory.isOwned(skin))) {
+            return false;
+        }
+        coins -= skin.cost;
+        skinInventory.unlock(skin);
+        preferences.edit()
+                .putInt(PLAYER_COINS_KEY, coins)
+                .putStringSet(OWNED_SKINS_KEY, skinInventory.getOwnedStorageIds())
+                .apply();
+        return true;
+    }
+
+    synchronized SkinCatalog.PromoResult redeemPromoCode(String rawCode) {
+        SkinCatalog.PromoResult result = SkinCatalog.redeemPromoCode(
+                rawCode,
+                skinInventory.isOwned(SkinCatalog.Id.PASSION_FRUIT)
+        );
+        if (result == SkinCatalog.PromoResult.UNLOCKED) {
+            skinInventory.unlock(SkinCatalog.Id.PASSION_FRUIT);
+            preferences.edit()
+                    .putStringSet(OWNED_SKINS_KEY, skinInventory.getOwnedStorageIds())
+                    .apply();
+        }
+        return result;
     }
 
     boolean isSoundEnabled() {

@@ -20,6 +20,8 @@ final class HomeView extends ScrollView {
     interface Listener {
         void onPlay();
 
+        void onSkins();
+
         void onShop();
 
         void onLaboratory();
@@ -32,6 +34,7 @@ final class HomeView extends ScrollView {
     private final PlayerProfile playerProfile;
     private final TextView pseudoView;
     private final TextView coinsView;
+    private final TextView skinView;
     private final TextView recordView;
 
     HomeView(Context context, PlayerProfile playerProfile, Listener listener) {
@@ -119,10 +122,49 @@ final class HomeView extends ScrollView {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        subtitleParams.setMargins(0, dp(8), 0, dp(20));
+        subtitleParams.setMargins(0, dp(8), 0, dp(8));
         content.addView(subtitleView, subtitleParams);
 
-        addButton(content, R.string.menu_play, Color.rgb(201, 45, 73), view -> listener.onPlay());
+        skinView = new TextView(context);
+        skinView.setTextColor(Color.rgb(105, 90, 160));
+        skinView.setTextSize(16f);
+        skinView.setTypeface(Typeface.DEFAULT_BOLD);
+        skinView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams skinViewParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        skinViewParams.setMargins(0, 0, 0, dp(12));
+        content.addView(skinView, skinViewParams);
+
+        LinearLayout playRow = new LinearLayout(context);
+        playRow.setOrientation(LinearLayout.HORIZONTAL);
+        playRow.setGravity(Gravity.CENTER_VERTICAL);
+        Button playButton = addButton(playRow, R.string.menu_play,
+                Color.rgb(201, 45, 73), view -> listener.onPlay());
+        LinearLayout.LayoutParams playParams =
+                (LinearLayout.LayoutParams) playButton.getLayoutParams();
+        playParams.width = 0;
+        playParams.weight = 1f;
+        playParams.setMargins(dp(12), dp(8), dp(4), dp(8));
+        playButton.setLayoutParams(playParams);
+        ImageButton skinsButton = new ImageButton(context);
+        skinsButton.setImageResource(R.drawable.ic_skins);
+        skinsButton.setContentDescription(getContext().getText(R.string.menu_skins));
+        skinsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable skinsBackground = new GradientDrawable();
+        skinsBackground.setColor(Color.rgb(105, 90, 160));
+        skinsBackground.setCornerRadius(dp(14));
+        skinsButton.setBackground(skinsBackground);
+        skinsButton.setOnClickListener(view -> listener.onSkins());
+        LinearLayout.LayoutParams skinsParams = new LinearLayout.LayoutParams(dp(56), dp(56));
+        skinsParams.setMargins(dp(4), dp(8), dp(12), dp(8));
+        playRow.addView(skinsButton, skinsParams);
+        content.addView(playRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
         addButton(content, R.string.menu_shop, Color.rgb(184, 126, 20), view -> listener.onShop());
         addButton(content, R.string.menu_laboratory, Color.rgb(45, 139, 150),
                 view -> listener.onLaboratory());
@@ -149,6 +191,8 @@ final class HomeView extends ScrollView {
         int coins = playerProfile.getCoins();
         int bestSteps = playerProfile.getBestSteps();
         pseudoView.setText(getContext().getString(R.string.menu_pseudo, playerProfile.getPseudo()));
+        skinView.setText(getContext().getString(R.string.menu_selected_skin,
+                playerProfile.getSelectedSkin().displayName));
         coinsView.setText(getResources().getQuantityString(
                 R.plurals.menu_coins_plural,
                 coins,
@@ -162,7 +206,7 @@ final class HomeView extends ScrollView {
         ));
     }
 
-    private void addButton(
+    private Button addButton(
             LinearLayout content,
             int textResource,
             int color,
@@ -185,6 +229,7 @@ final class HomeView extends ScrollView {
         );
         params.setMargins(dp(12), dp(8), dp(12), dp(8));
         content.addView(button, params);
+        return button;
     }
 
     private int dp(int value) {

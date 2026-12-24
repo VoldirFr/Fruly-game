@@ -1,16 +1,26 @@
 # Fraise Runner 3D
 
-Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des endless runners. Une fraise lyophilisée low-poly court sur une table en bois infinie à **5 voies** et collecte des **pièces dorées**.
+Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des endless runners. Un fruit lyophilisé low-poly court sur une table en bois infinie à **5 voies** et collecte des **pièces dorées**. Plusieurs personnages à débloquer et à sélectionner sont disponibles.
 
 ## Accueil et profil
 
 - Au premier lancement, ou si aucun pseudo n’est enregistré, l’application demande un **pseudo de 1 à 20 caractères** avant d’afficher l’accueil.
 - Le menu d’accueil propose **Jouer**, **Boutique**, **Laboratoire** et **Tutoriel**, ainsi qu’un **engrenage de paramètres**. Le bouton Tutoriel ouvre les contrôles dans un écran dédié.
-- La fraise et le verre plein sont visibles dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
+- Un bouton **cintre** placé à côté de **Jouer** ouvre **Mes skins**. Le nom du personnage sélectionné est affiché sur l’accueil.
+- Le skin sélectionné et le verre plein sont visibles dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
-- Les paramètres permettent de modifier le pseudo et de couper ou réactiver le son.
+- Les paramètres permettent de modifier le pseudo, de couper ou réactiver le son et d’**entrer un code de 8 caractères maximum**.
 - La boutique et le laboratoire ont leurs propres écrans avec retour. Le laboratoire présente les objets dans une **liste de cases** ; chaque case contient un aperçu **3D en rotation, légèrement incliné**. Toucher une case affiche ou masque la bulle de détail avec **Acheter/Améliorer** et **Retour**.
 - Le bouton Retour Android ramène du jeu ou des écrans secondaires vers l’accueil.
+
+## Boutique et skins
+
+- La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
+- Le **Kiwi lyophilisé** s’achète dans la Boutique pour **100 pièces**. Son modèle est une rondelle vert pâle avec bord brun, cœur crème et graines sombres en couronne sur les deux faces.
+- Le **Fruit de la passion lyophilisé** se débloque avec le code **`thankyou`** dans **Paramètres → Entrer un code**. Il prend la forme d’un **cube jaune** à graines sombres, inspiré des dés de fruit de la passion lyophilisé. Le code est insensible à la casse et le déblocage est persistant.
+- Le **Fruit du dragon rouge lyophilisé** peut être acheté après une partie d’**au moins 1000 pas**, enregistrée dans le record du joueur. Il coûte ensuite **5000 pièces**. Son modèle est un éclat anguleux magenta, mat et poreux, parsemé de graines noires.
+- **Mes skins** présente un aperçu **3D en rotation et légèrement incliné**. Seuls les personnages possédés peuvent être sélectionnés ; les autres affichent leur condition de déblocage. Le choix est sauvegardé et utilisé dans le menu comme pendant la course, sans modifier la hitbox ni les mécaniques.
+- Les achats déduisent le prix du solde persistant et empêchent tout double achat. Le fruit du dragon reste verrouillé même avec 5000 pièces tant que le record est inférieur à 1000 pas.
 
 ## Jouer
 
@@ -21,13 +31,13 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - **Glisser vers le bas en l’air** provoque une descente très rapide au sol. **Glisser vers le bas au sol** déclenche une roulade basse pour passer sous les fourchettes.
 - Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
 - **Attraper les pièces dorées** les ajoute immédiatement au compte persistant du joueur, sans augmenter le score. Leur densité dans le niveau est divisée par environ trois. Une **pièce verte** vaut **3 pièces d’or**.
-- Les pièces basses restent ramassables au sol. Les pièces de saut sont relevées à **1,95/2,15** et la fraise utilise une **hitbox 3D réduite**, testée par vecteurs entre le centre de la pièce et le point le plus proche de sa boîte : les anciennes hauteurs `1,20/1,55` ne sont plus ramassables sans sauter.
+- Les pièces basses restent ramassables au sol. Les pièces de saut sont relevées à **1,95/2,15** et chaque skin utilise la même **hitbox 3D réduite**, testée par vecteurs entre le centre de la pièce et le point le plus proche de sa boîte : les anciennes hauteurs `1,20/1,55` ne sont plus ramassables sans sauter.
 - Des **arcs de 7 pièces** apparaissent sur une voie libre, avec une courbe de **3,35 à 3,95** d’altitude. Un saut simple ou une charge courte ne suffit pas : il faut **maintenir le glissement vers le haut** pour suivre toute la courbe et ramasser les sept pièces.
 - La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
 - À la fin d’une partie, choisir explicitement **Rejouer** ou **Menu principal** ; toucher ailleurs sur l’écran ne relance plus la partie.
 
-La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièces sont générés procéduralement. Aucun modèle 3D, texture ou moteur tiers n’est nécessaire.
+La table, les veines du bois, les fruits, leurs graines, leurs détails et les pièces sont générés procéduralement. Aucun modèle 3D, texture ou moteur tiers n’est nécessaire.
 
 ## Obstacles et vagues
 
@@ -82,13 +92,14 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v15 | 15 | [Fraise-Runner-v15-debug.apk](apk/runner/Fraise-Runner-v15-debug.apk) |
 | v16 | 16 | [Fraise-Runner-v16-debug.apk](apk/runner/Fraise-Runner-v16-debug.apk) |
 | v17 | 17 | [Fraise-Runner-v17-debug.apk](apk/runner/Fraise-Runner-v17-debug.apk) |
-| **v18 — version courante** | **18** | **[Fraise-Runner-v18-debug.apk](apk/runner/Fraise-Runner-v18-debug.apk)** |
+| v18 | 18 | [Fraise-Runner-v18-debug.apk](apk/runner/Fraise-Runner-v18-debug.apk) |
+| **v19 — version courante** | **19** | **[Fraise-Runner-v19-debug.apk](apk/runner/Fraise-Runner-v19-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v18 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement. **La v18 conserve le même signataire que la v17 : la mise à jour v17 → v18 peut utiliser le testeur intégré.**
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v19 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement. **Les versions v17, v18 et v19 partagent le même signataire : les mises à jour v17 → v18 → v19 peuvent utiliser le testeur intégré.**
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. La continuité **v17 → v18** a été vérifiée. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. La continuité **v18 → v19** a été vérifiée. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -104,7 +115,7 @@ La version courante est enregistrée dans `version.properties`. À partir de la 
 
 Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
 
-`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v18**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes, sous réserve de la transition de signature documentée ci-dessus.
+`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v19**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes, sous réserve de la transition de signature documentée ci-dessus.
 
 ## Signature release et sécurité du téléchargement
 
@@ -124,7 +135,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v18`, elle produit `v19` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v19`, elle produit `v20` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -132,7 +143,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v18`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v19`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
 
 ## Vérifications
 
@@ -146,12 +157,15 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v18`, p
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
 
-Pour la **v18**, les quatre suites totalisent **393 contrôles automatisés**. Les builds debug/release et `lintDebug` réussissent, avec `No issues found.` L’APK exporté porte `versionCode='18' versionName='v18'`, sa signature est valide et son signataire est identique à celui de la v17 ; les empreintes des 20 APK précédents sont inchangées.
+Pour la **v19**, les quatre suites totalisent **429 contrôles automatisés**, dont 36 nouveaux contrôles des prix, du code promo, du seuil de 1000 pas et de la persistance des skins. Les builds debug/release et `lintDebug` réussissent, avec `No issues found.` L’APK exporté porte `versionCode='19' versionName='v19'`, sa signature est valide et son signataire est identique à celui de la v18 ; les empreintes des 21 APK précédents sont inchangées.
 
-Les shaders OpenGL ES 100 sont également validés avec `glslangValidator`. Aucune capture sur appareil n’est revendiquée pour l’aperçu d’accueil de la v18 : sa validation visuelle reste à effectuer sur un appareil Android.
+Les shaders OpenGL ES 100 sont également validés avec `glslangValidator`. Aucune capture sur appareil n’est revendiquée pour les nouveaux skins et leur écran de sélection dans la v19 : leur validation visuelle reste à effectuer sur un appareil Android.
 
 ## Références visuelles
 
 - [Guide visuel des fraises lyophilisées — Eherbal](https://eherbal.co/what-do-freeze-dried-strawberries-look-like-a-visual-guide-to-their-unique-appearance/)
 - [Fraises lyophilisées — L’Île aux Épices](https://ileauxepices.com/fruits-secs/746-fraise-lyophilisee.html)
 - [Conseils et guide des fraises lyophilisées — Lyochef](https://lyochef.com/blogs/guides-conseils-pratiques/fraise-lyophilisee)
+- [Mix de fruits lyophilisés — Früly](https://fruly.fr/products/food-and-beverage-example-product-3)
+- [Dés de fruit de la passion et autres fruits lyophilisés — VFD](https://vfdfoodsupply.com/en-us/collections/freeze-dried-fruits)
+- [Fruit du dragon rouge lyophilisé — Arctic Farms](https://arcticfarms.com/products/freeze-dried-organic-dragon-fruit)

@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -32,6 +33,7 @@ public class MainActivity extends Activity {
     private GameView gameView;
     private HomeView homeView;
     private LaboratoryView laboratoryView;
+    private SkinsView skinsView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +65,9 @@ public class MainActivity extends Activity {
         if (laboratoryView != null) {
             laboratoryView.onHostResume();
         }
+        if (skinsView != null) {
+            skinsView.onHostResume();
+        }
         hideSystemUi();
     }
 
@@ -73,6 +78,9 @@ public class MainActivity extends Activity {
         }
         if (laboratoryView != null) {
             laboratoryView.onHostPause();
+        }
+        if (skinsView != null) {
+            skinsView.onHostPause();
         }
         super.onPause();
     }
@@ -117,6 +125,7 @@ public class MainActivity extends Activity {
     }
 
     private void showHome() {
+        releaseSkins();
         releaseLaboratory();
         releaseGame();
         gameView = new GameView(this, playerProfile, this::showHome);
@@ -125,6 +134,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPlay() {
                 showGame();
+            }
+
+            @Override
+            public void onSkins() {
+                showSkins();
             }
 
             @Override
@@ -157,6 +171,7 @@ public class MainActivity extends Activity {
     }
 
     private void showGame() {
+        releaseSkins();
         releaseLaboratory();
         if (gameView == null) {
             gameView = new GameView(this, playerProfile, this::showHome);
@@ -172,20 +187,65 @@ public class MainActivity extends Activity {
     }
 
     private void showShop() {
+        releaseSkins();
+        releaseLaboratory();
+        releaseGame();
         homeView = null;
-        LinearLayout layout = createScreenLayout();
-        addText(layout, getString(R.string.shop_title), 32f,
-                Color.rgb(184, 126, 20), true);
-        int coins = playerProfile.getCoins();
-        addText(layout, getResources().getQuantityString(
-                R.plurals.shop_message_plural,
-                coins,
-                coins
-        ), 19f, Color.rgb(120, 78, 48), false);
-        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+        ShopView shopView = new ShopView(this, playerProfile, new ShopView.Listener() {
+            @Override
+            public boolean onPurchaseRequested(SkinCatalog.Id skin) {
+                return handleSkinPurchase(skin);
+            }
+
+            @Override
+            public void onBackRequested() {
+                showHome();
+            }
+        });
+        setContentView(shopView);
+        hideSystemUi();
+    }
+
+    private void showSkins() {
+        releaseSkins();
+        releaseLaboratory();
+        releaseGame();
+        homeView = null;
+        skinsView = new SkinsView(this, playerProfile, new SkinsView.Listener() {
+            @Override
+            public void onBackRequested() {
+                showHome();
+            }
+        });
+        setContentView(skinsView);
+        skinsView.onHostResume();
+        hideSystemUi();
+    }
+
+    private boolean handleSkinPurchase(SkinCatalog.Id skin) {
+        if (playerProfile.purchaseSkin(skin)) {
+            Toast.makeText(
+                    this,
+                    getString(R.string.skin_purchase_success, skin.displayName),
+                    Toast.LENGTH_LONG
+            ).show();
+            return true;
+        }
+        Toast.makeText(
+                this,
+                getResources().getQuantityString(
+                        R.plurals.skin_not_enough_plural,
+                        skin.cost,
+                        skin.cost,
+                        skin.displayName
+                ),
+                Toast.LENGTH_LONG
+        ).show();
+        return false;
     }
 
     private void showLaboratory() {
+        releaseSkins();
         releaseLaboratory();
         releaseGame();
         homeView = null;
@@ -256,6 +316,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        addButton(layout, R.string.settings_enter_code, Color.rgb(105, 90, 160),
+                view -> showPromoCodeDialog());
         addButton(layout, R.string.settings_save, Color.rgb(201, 45, 73), view -> {
             if (playerProfile.setPseudo(pseudoInput.getText().toString())) {
                 Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show();
@@ -265,6 +327,51 @@ public class MainActivity extends Activity {
             }
         });
         addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+    }
+
+    private void showPromoCodeDialog() {
+        EditText input = new EditText(this);
+        input.setHint(R.string.promo_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setSingleLine(true);
+        input.setMaxLines(1);
+        input.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(SkinCatalog.PROMO_CODE_MAX_LENGTH)
+        });
+        input.setPadding(dp(20), dp(12), dp(20), dp(12));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.promo_dialog_title)
+                .setMessage(R.string.promo_dialog_message)
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.promo_validate,
+                        (dialog, which) -> handlePromoCode(input.getText().toString()))
+                .show();
+    }
+
+    private void handlePromoCode(String rawCode) {
+        SkinCatalog.PromoResult result = playerProfile.redeemPromoCode(rawCode);
+        int message;
+        switch (result) {
+            case UNLOCKED:
+                message = R.string.promo_success;
+                break;
+            case ALREADY_OWNED:
+                message = R.string.promo_already_owned;
+                break;
+            case INVALID:
+            default:
+                message = R.string.promo_invalid;
+                break;
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private void releaseSkins() {
+        if (skinsView != null) {
+            skinsView.onHostPause();
+            skinsView = null;
+        }
     }
 
     private void releaseLaboratory() {
@@ -282,6 +389,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout createScreenLayout() {
+        releaseSkins();
         releaseGame();
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);

@@ -192,6 +192,61 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh kiwiSlice() {
+        List<Float> values = new ArrayList<>();
+        int segments = 20;
+        float halfDepth = 0.11f;
+        int[] colors = {0xC7DB78, 0xD7E58E, 0xB7CF68, 0xE0E9A4};
+        for (int index = 0; index < segments; index++) {
+            float firstAngle = (float) (index * Math.PI * 2 / segments);
+            float secondAngle = (float) ((index + 1) * Math.PI * 2 / segments);
+            float[] frontFirst = kiwiPoint(firstAngle, halfDepth);
+            float[] frontSecond = kiwiPoint(secondAngle, halfDepth);
+            float[] backFirst = kiwiPoint(firstAngle, -halfDepth);
+            float[] backSecond = kiwiPoint(secondAngle, -halfDepth);
+            int color = colors[index % colors.length];
+            addAutoNormalTriangle(values,
+                    new float[]{0f, 0f, halfDepth}, frontFirst, frontSecond, color);
+            addAutoNormalTriangle(values,
+                    new float[]{0f, 0f, -halfDepth}, backSecond, backFirst, color);
+            addAutoNormalTriangle(values, frontFirst, backFirst, backSecond, 0x8A6A3F);
+            addAutoNormalTriangle(values, frontFirst, backSecond, frontSecond, 0x8A6A3F);
+        }
+        return new Mesh(values);
+    }
+
+    private static float[] kiwiPoint(float angle, float z) {
+        float irregularity = 1f + (float) Math.sin(angle * 5f) * 0.035f;
+        return new float[]{
+                (float) Math.cos(angle) * 0.62f * irregularity,
+                (float) Math.sin(angle) * 0.62f * irregularity,
+                z
+        };
+    }
+
+    static Mesh dragonFruitChunk() {
+        List<Float> values = new ArrayList<>();
+        float[][] points = {
+                {-0.46f, -0.48f, -0.36f}, {0.50f, -0.42f, -0.40f},
+                {0.44f, -0.50f, 0.43f}, {-0.52f, -0.44f, 0.38f},
+                {-0.40f, 0.46f, -0.34f}, {0.42f, 0.52f, -0.38f},
+                {0.50f, 0.44f, 0.36f}, {-0.44f, 0.50f, 0.46f}
+        };
+        addAutoNormalTriangle(values, points[3], points[2], points[6], 0xE82A9A);
+        addAutoNormalTriangle(values, points[3], points[6], points[7], 0xD81B8C);
+        addAutoNormalTriangle(values, points[1], points[0], points[4], 0xA80E68);
+        addAutoNormalTriangle(values, points[1], points[4], points[5], 0xC41580);
+        addAutoNormalTriangle(values, points[2], points[1], points[5], 0xF23DAA);
+        addAutoNormalTriangle(values, points[2], points[5], points[6], 0xD81B8C);
+        addAutoNormalTriangle(values, points[0], points[3], points[7], 0xC41580);
+        addAutoNormalTriangle(values, points[0], points[7], points[4], 0xA80E68);
+        addAutoNormalTriangle(values, points[7], points[6], points[5], 0xF065B7);
+        addAutoNormalTriangle(values, points[7], points[5], points[4], 0xE82A9A);
+        addAutoNormalTriangle(values, points[0], points[1], points[2], 0xA80E68);
+        addAutoNormalTriangle(values, points[0], points[2], points[3], 0xC41580);
+        return new Mesh(values);
+    }
+
     static Mesh water() {
         List<Float> values = new ArrayList<>();
         int xSegments = 24;

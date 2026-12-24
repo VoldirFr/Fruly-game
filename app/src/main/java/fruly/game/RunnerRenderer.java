@@ -49,22 +49,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "  gl_FragColor = vec4(mix(lit, fogColor, fog * 0.25), vColor.a * uAlpha);\n" +
             "}\n";
 
-    private static final float[][] SEEDS = {
-            {0.15f, 0.42f, 0.43f}, {0.85f, 0.55f, 0.50f},
-            {1.55f, 0.38f, 0.42f}, {2.25f, 0.62f, 0.50f},
-            {2.95f, 0.45f, 0.45f}, {3.65f, 0.72f, 0.48f},
-            {4.35f, 0.50f, 0.46f}, {5.05f, 0.82f, 0.45f},
-            {5.75f, 0.60f, 0.48f}, {0.55f, 0.95f, 0.40f},
-            {2.65f, 1.02f, 0.36f}, {4.75f, 1.08f, 0.32f}
-    };
-
-    private static final float[][] PALE_PATCHES = {
-            {0.35f, 0.50f, 0.47f}, {1.25f, 0.76f, 0.48f},
-            {2.05f, 0.44f, 0.44f}, {2.85f, 0.88f, 0.43f},
-            {3.55f, 0.58f, 0.47f}, {4.25f, 0.92f, 0.40f},
-            {5.15f, 0.52f, 0.46f}, {5.85f, 0.82f, 0.42f}
-    };
-
     private static final float KITCHEN_FRONT_Z = 12.5f;
     private static final float KITCHEN_BACK_Z = -55f;
     private static final float KITCHEN_CENTER_Z = (KITCHEN_FRONT_Z + KITCHEN_BACK_Z) * 0.5f;
@@ -78,6 +62,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private final RunnerGame game;
     private final EventListener eventListener;
+    private final SkinCatalog.Id playerSkin;
     private final float[] projection = new float[16];
     private final float[] view = new float[16];
     private final float[] kitchenView = new float[16];
@@ -119,14 +104,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh particleGold;
     private Mesh particleRed;
     private Mesh particlePink;
-    private Mesh strawberryBody;
-    private Mesh strawberryLeaves;
-    private Mesh strawberryStem;
-    private Mesh strawberrySeed;
-    private Mesh strawberryLeg;
-    private Mesh strawberryArm;
-    private Mesh strawberryPatch;
-    private Mesh strawberryPore;
+    private FruitRenderer fruitRenderer;
     private Mesh kitchenFloor;
     private Mesh kitchenWall;
     private Mesh kitchenCeiling;
@@ -148,9 +126,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh glass;
     private Mesh glassWater;
 
-    RunnerRenderer(RunnerGame game, EventListener eventListener) {
+    RunnerRenderer(RunnerGame game, EventListener eventListener, SkinCatalog.Id playerSkin) {
         this.game = game;
         this.eventListener = eventListener;
+        this.playerSkin = playerSkin == null ? SkinCatalog.Id.STRAWBERRY : playerSkin;
     }
 
     void setHostPaused(boolean hostPaused) {
@@ -194,14 +173,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         particleGold = Mesh.cube(0xFFD95A);
         particleRed = Mesh.cube(0xE85A68);
         particlePink = Mesh.cube(0xF3A0A8);
-        strawberryBody = Mesh.strawberryBody();
-        strawberryLeaves = Mesh.strawberryLeaves();
-        strawberryStem = Mesh.cube(0x6E9B62);
-        strawberrySeed = Mesh.cube(0xE8D6A0);
-        strawberryLeg = Mesh.cube(0x9E2F3E);
-        strawberryArm = Mesh.cube(0xE85A68);
-        strawberryPatch = Mesh.cube(0xF3A0A8);
-        strawberryPore = Mesh.cube(0xB83A4B);
+        fruitRenderer = new FruitRenderer(playerSkin);
         kitchenFloor = Mesh.cube(0x5D96AD);
         kitchenWall = Mesh.cube(0xE9B95F);
         kitchenCeiling = Mesh.cube(0x4F8791);
@@ -683,39 +655,14 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             Matrix.scaleM(playerRoot, 0, 1.1f, 0.38f, 1.1f);
         }
 
-        drawLocalMesh(strawberryBody, 0f, 0.22f, 0f, 1f, 1f, 1f, 0f);
-        drawLocalMesh(strawberryLeaves, 0f, 0.22f, 0f, 1f, 1f, 1f, 0f);
-        drawLocalCube(strawberryStem, 0f, 1.52f, 0f, 0.10f, 0.20f, 0.10f, 0f);
-
-        for (float[] seed : SEEDS) {
-            float x = (float) Math.cos(seed[0]) * seed[2];
-            float z = (float) Math.sin(seed[0]) * seed[2];
-            drawLocalCube(strawberrySeed, x, 0.22f + seed[1], z,
-                    0.055f, 0.075f, 0.035f, seed[0] * 57.2958f);
-        }
-        for (float[] patch : PALE_PATCHES) {
-            float x = (float) Math.cos(patch[0]) * patch[2];
-            float z = (float) Math.sin(patch[0]) * patch[2];
-            drawLocalCube(strawberryPatch, x, 0.22f + patch[1], z,
-                    0.11f, 0.07f, 0.025f, patch[0] * 57.2958f);
-        }
-        for (int index = 0; index < 4; index++) {
-            float[] seed = SEEDS[index * 2];
-            float x = (float) Math.cos(seed[0]) * seed[2] * 1.01f;
-            float z = (float) Math.sin(seed[0]) * seed[2] * 1.01f;
-            drawLocalCube(strawberryPore, x, 0.25f + seed[1], z,
-                    0.035f, 0.045f, 0.020f, seed[0] * 57.2958f);
-        }
-
-        float stride = (float) Math.sin(runPhase) * 0.18f;
-        drawLocalCube(strawberryLeg, -0.20f, 0.16f, stride,
-                0.18f, 0.28f, 0.22f, 0f);
-        drawLocalCube(strawberryLeg, 0.20f, 0.16f, -stride,
-                0.18f, 0.28f, 0.22f, 0f);
-        drawLocalCube(strawberryArm, -0.52f, 0.82f, -stride * 0.7f,
-                0.14f, 0.42f, 0.14f, -25f);
-        drawLocalCube(strawberryArm, 0.52f, 0.82f, stride * 0.7f,
-                0.14f, 0.42f, 0.14f, 25f);
+        fruitRenderer.draw(
+                playerRoot,
+                runPhase,
+                modelHandle,
+                positionHandle,
+                normalHandle,
+                colorHandle
+        );
     }
 
     private void drawIncomingWaves() {
@@ -862,32 +809,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                     scale, scale, scale, elapsed * 100f);
         }
         GLES20.glDepthMask(true);
-    }
-
-    private void drawLocalCube(
-            Mesh mesh,
-            float x,
-            float y,
-            float z,
-            float scaleX,
-            float scaleY,
-            float scaleZ,
-            float angleZ
-    ) {
-        drawLocalMesh(mesh, x, y, z, scaleX, scaleY, scaleZ, angleZ);
-    }
-
-    private void drawLocalMesh(
-            Mesh mesh,
-            float x,
-            float y,
-            float z,
-            float scaleX,
-            float scaleY,
-            float scaleZ,
-            float angleZ
-    ) {
-        drawLocalMeshAlpha(mesh, x, y, z, scaleX, scaleY, scaleZ, angleZ, 1f);
     }
 
     private void drawLocalMeshAlpha(

@@ -51,7 +51,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         soundEnabled = playerProfile.isSoundEnabled();
         sound = new GameSound(context, soundEnabled);
 
-        renderer = new RunnerRenderer(game, this);
+        renderer = new RunnerRenderer(game, this, playerProfile.getSelectedSkin());
         glView = new GLSurfaceView(context);
         glView.setEGLContextClientVersion(2);
         glView.setPreserveEGLContextOnPause(true);
