@@ -42,12 +42,19 @@ final class LaboratoryItemView extends GLSurfaceView {
                 "attribute vec4 aColor;\n" +
                 "varying vec4 vColor;\n" +
                 "varying float vLight;\n" +
+                "varying float vSpecular;\n" +
+                "varying float vRim;\n" +
                 "void main() {\n" +
                 "  gl_Position = uViewProjection * uModel * aPosition;\n" +
                 "  mat3 normalMatrix = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz);\n" +
                 "  vec3 normal = normalize(normalMatrix * aNormal);\n" +
-                "  float diffuse = max(dot(normal, normalize(vec3(0.35, 0.85, 0.45))), 0.0);\n" +
-                "  vLight = 0.72 + 0.28 * diffuse;\n" +
+                "  vec3 viewDirection = normalize(vec3(0.0, 0.0, 1.0));\n" +
+                "  vec3 lightDirection = normalize(vec3(0.35, 0.85, 0.45));\n" +
+                "  float diffuse = max(dot(normal, lightDirection), 0.0);\n" +
+                "  vec3 reflected = reflect(-lightDirection, normal);\n" +
+                "  vSpecular = pow(max(dot(reflected, viewDirection), 0.0), 24.0);\n" +
+                "  vRim = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.0);\n" +
+                "  vLight = 0.62 + 0.38 * diffuse;\n" +
                 "  vColor = aColor;\n" +
                 "}\n";
 
@@ -55,8 +62,12 @@ final class LaboratoryItemView extends GLSurfaceView {
                 "precision mediump float;\n" +
                 "varying vec4 vColor;\n" +
                 "varying float vLight;\n" +
+                "varying float vSpecular;\n" +
+                "varying float vRim;\n" +
                 "void main() {\n" +
-                "  gl_FragColor = vec4(vColor.rgb * vLight, vColor.a);\n" +
+                "  vec3 lit = vColor.rgb * (vLight + vSpecular * 0.14);\n" +
+                "  lit += vec3(vSpecular * 0.03 + vRim * 0.025);\n" +
+                "  gl_FragColor = vec4(lit, vColor.a);\n" +
                 "}\n";
 
         private final float[] projection = new float[16];
@@ -96,8 +107,8 @@ final class LaboratoryItemView extends GLSurfaceView {
             modelHandle = GLES20.glGetUniformLocation(program, "uModel");
             viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
             cup = Mesh.takeawayCup();
-            lid = Mesh.cylinderY(20, 0.5f, 1f, 0xF4F1E8);
-            logo = Mesh.disc(24, 0x2E9B62);
+            lid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
+            logo = Mesh.disc(48, 0x2E9B62);
             lastFrameNanos = 0L;
         }
 
@@ -136,9 +147,12 @@ final class LaboratoryItemView extends GLSurfaceView {
             GLES20.glUniformMatrix4fv(viewProjectionHandle, 1, false, viewProjection, 0);
 
             Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, 0f, (float) Math.sin(elapsed * 2f) * 0.035f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.spinDegrees(elapsed), 0f, 1f, 0f);
-            Matrix.rotateM(model, 0, LaboratoryState.TILT_X_DEGREES, 1f, 0f, 0f);
-            Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES, 0f, 0f, 1f);
+            Matrix.rotateM(model, 0, LaboratoryState.TILT_X_DEGREES
+                    + (float) Math.sin(elapsed * 1.6f) * 2f, 1f, 0f, 0f);
+            Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES
+                    + (float) Math.sin(elapsed * 1.2f) * 2f, 0f, 0f, 1f);
             Matrix.scaleM(model, 0, 1.15f, 1.15f, 1.15f);
             Matrix.translateM(model, 0, 0f, -0.46f, 0f);
             drawMesh(cup, model);

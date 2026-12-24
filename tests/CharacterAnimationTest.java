@@ -1,0 +1,80 @@
+package fruly.game;
+
+public final class CharacterAnimationTest {
+    private static int checks;
+
+    public static void main(String[] args) {
+        testEasingAndBounds();
+        testRunCycle();
+        testBlinking();
+        testPhaseSanitizing();
+        System.out.println("CharacterAnimationTest: " + checks + " checks passed");
+    }
+
+    private static void testEasingAndBounds() {
+        check(CharacterAnimation.clamp01(-1f) == 0f, "negative values clamp to zero");
+        check(CharacterAnimation.clamp01(2f) == 1f, "large values clamp to one");
+        check(CharacterAnimation.clamp01(Float.NaN) == 0f, "NaN is safe");
+        check(CharacterAnimation.smoothStep(0f) == 0f, "ease starts at zero");
+        check(CharacterAnimation.smoothStep(1f) == 1f, "ease ends at one");
+        check(CharacterAnimation.smoothStep(0.5f) == 0.5f, "ease is symmetric");
+        check(CharacterAnimation.smoothStep(0.25f) < 0.25f,
+                "ease starts gently");
+        check(CharacterAnimation.smoothStep(0.75f) > 0.75f,
+                "ease finishes gently");
+    }
+
+    private static void testRunCycle() {
+        check(CharacterAnimation.swing(0f, 0f) == 0f, "stride starts neutral");
+        check(CharacterAnimation.bounce(0f) == 0f, "bounce starts at contact");
+        check(CharacterAnimation.bounce((float) Math.PI * 0.5f) == 1f,
+                "bounce reaches its peak");
+        float minimumSquash = Float.MAX_VALUE;
+        float maximumSquash = -Float.MAX_VALUE;
+        for (int index = 0; index < 64; index++) {
+            float phase = index * 0.1f;
+            float squash = CharacterAnimation.squash(phase);
+            minimumSquash = Math.min(minimumSquash, squash);
+            maximumSquash = Math.max(maximumSquash, squash);
+            check(CharacterAnimation.bounce(phase) >= 0f
+                    && CharacterAnimation.bounce(phase) <= 1f,
+                    "bounce stays normalized");
+        }
+        check(minimumSquash >= 0.96f && maximumSquash <= 1.04f,
+                "squash remains subtle and stable");
+        check(CharacterAnimation.idleSway(0f) == 0f, "idle sway starts neutral");
+    }
+
+    private static void testBlinking() {
+        float minimum = 1f;
+        float maximum = 0f;
+        for (int index = 0; index < 170; index++) {
+            float blink = CharacterAnimation.blink(index * 0.05f);
+            minimum = Math.min(minimum, blink);
+            maximum = Math.max(maximum, blink);
+            check(blink >= 0.15f && blink <= 1f, "blink stays in a valid range");
+        }
+        check(minimum < 0.2f, "eyes close during a blink");
+        check(maximum == 1f, "eyes open between blinks");
+    }
+
+    private static void testPhaseSanitizing() {
+        check(CharacterAnimation.positiveModulo(-1f, 8f) == 7f,
+                "negative phases wrap positively");
+        check(CharacterAnimation.positiveModulo(9f, 8f) == 1f,
+                "large phases wrap");
+        check(CharacterAnimation.positiveModulo(Float.NaN, 8f) == 0f,
+                "NaN phase is safe");
+        check(CharacterAnimation.positiveModulo(1f, 0f) == 0f,
+                "zero modulus is safe");
+        check(CharacterAnimation.phase((float) (Math.PI * 2d)) == 0f,
+                "full turn wraps to zero");
+    }
+
+    private static void check(boolean condition, String message) {
+        checks++;
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

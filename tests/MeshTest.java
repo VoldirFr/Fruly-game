@@ -1,0 +1,177 @@
+package fruly.game;
+
+import java.lang.reflect.Field;
+import java.nio.FloatBuffer;
+
+public final class MeshTest {
+    private static int checks;
+    private static Field bufferField;
+    private static Field countField;
+
+    public static void main(String[] args) throws Exception {
+        bufferField = Mesh.class.getDeclaredField("buffer");
+        countField = Mesh.class.getDeclaredField("vertexCount");
+        bufferField.setAccessible(true);
+        countField.setAccessible(true);
+        String[] names = {
+                "cube", "rounded box", "capsule", "fork", "coin", "strawberry",
+                "leaves", "kiwi", "dragon fruit", "water", "tsunami", "sphere",
+                "glass", "cylinder", "takeaway cup", "disc"
+        };
+        Mesh[] meshes = {
+                Mesh.cube(0xFFFFFF), Mesh.roundedBox(0xFFFFFF),
+                Mesh.capsuleY(20, 14, 0xFFFFFF), Mesh.fork(0xFFFFFF, 0xAAAAAA),
+                Mesh.coin(48), Mesh.strawberryBody(), Mesh.strawberryLeaves(),
+                Mesh.kiwiSlice(), Mesh.dragonFruitChunk(), Mesh.water(), Mesh.tsunami(),
+                Mesh.sphere(24, 16, 0xFFFFFF), Mesh.glass(),
+                Mesh.cylinderY(40, 0.5f, 1f, 0xFFFFFF), Mesh.takeawayCup(),
+                Mesh.disc(48, 0xFFFFFF)
+        };
+        for (int index = 0; index < meshes.length; index++) {
+            validateMesh(names[index], meshes[index]);
+        }
+        testOutwardNormals();
+        testCoinShape();
+        testCapsulePoles();
+        testRoundedBoxPoles();
+        testStrawberryNormals();
+        System.out.println("MeshTest: " + checks + " checks passed");
+    }
+
+    private static void validateMesh(String name, Mesh mesh) throws Exception {
+        FloatBuffer buffer = buffer(mesh);
+        int count = count(mesh);
+        check(count > 0 && count % 3 == 0, name + " has complete triangles");
+        boolean finite = true;
+        boolean unitNormals = true;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int offset = vertex * 10;
+            for (int component = 0; component < 10; component++) {
+                float value = buffer.get(offset + component);
+                finite &= !Float.isNaN(value) && !Float.isInfinite(value);
+            }
+            float x = buffer.get(offset + 3);
+            float y = buffer.get(offset + 4);
+            float z = buffer.get(offset + 5);
+            float length = (float) Math.sqrt(x * x + y * y + z * z);
+            unitNormals &= Math.abs(length - 1f) <= 0.02f;
+        }
+        check(finite, name + " has only finite vertex values");
+        check(unitNormals, name + " has unit normals");
+    }
+
+    private static void testOutwardNormals() throws Exception {
+        check(outwardDot(Mesh.roundedBox(0xFFFFFF), 0f) > 0d,
+                "rounded box normals point outward");
+        check(outwardDot(Mesh.sphere(24, 16, 0xFFFFFF), 0f) > 0d,
+                "sphere normals point outward");
+        check(outwardDot(Mesh.capsuleY(20, 14, 0xFFFFFF), 0f) > 0d,
+                "capsule normals point outward");
+        check(outwardDot(Mesh.dragonFruitChunk(), 0f) > 0d,
+                "dragon fruit normals point outward");
+    }
+
+    private static void testCoinShape() throws Exception {
+        Mesh mesh = Mesh.coin(48);
+        FloatBuffer buffer = buffer(mesh);
+        int count = count(mesh);
+        float maximumRadius = 0f;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int offset = vertex * 10;
+            float x = buffer.get(offset);
+            float y = buffer.get(offset + 1);
+            maximumRadius = Math.max(maximumRadius, (float) Math.sqrt(x * x + y * y));
+        }
+        check(maximumRadius > 0.33f && maximumRadius < 0.341f,
+                "coin keeps a circular silhouette");
+        check(count >= 1000, "coin uses a smooth bevel");
+    }
+
+    private static void testCapsulePoles() throws Exception {
+        Mesh mesh = Mesh.capsuleY(20, 14, 0xFFFFFF);
+        FloatBuffer buffer = buffer(mesh);
+        int count = count(mesh);
+        boolean bottom = false;
+        boolean top = false;
+        boolean valid = true;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int offset = vertex * 10;
+            float y = buffer.get(offset + 1);
+            if (Math.abs(Math.abs(y) - 0.5f) > 0.0001f) {
+                continue;
+            }
+            float nx = buffer.get(offset + 3);
+            float ny = buffer.get(offset + 4);
+            float nz = buffer.get(offset + 5);
+            bottom |= y < 0f;
+            top |= y > 0f;
+            valid &= Math.abs(nx) < 0.0001f && Math.abs(nz) < 0.0001f
+                    && Math.abs(ny - Math.signum(y)) < 0.0001f;
+        }
+        check(bottom && top && valid, "capsule poles have clean axial normals");
+    }
+
+    private static void testRoundedBoxPoles() throws Exception {
+        Mesh mesh = Mesh.roundedBox(0xFFFFFF);
+        FloatBuffer buffer = buffer(mesh);
+        int count = count(mesh);
+        boolean valid = true;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int offset = vertex * 10;
+            float y = buffer.get(offset + 1);
+            if (Math.abs(Math.abs(y) - 0.5f) > 0.0001f) {
+                continue;
+            }
+            valid &= Math.abs(buffer.get(offset + 4) - Math.signum(y)) < 0.0001f;
+        }
+        check(valid, "rounded box poles are closed and axial");
+    }
+
+    private static void testStrawberryNormals() throws Exception {
+        Mesh mesh = Mesh.strawberryBody();
+        FloatBuffer buffer = buffer(mesh);
+        int count = count(mesh);
+        float minimumRadial = 1f;
+        float maximumRadial = 0f;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int offset = vertex * 10;
+            float nx = buffer.get(offset + 3);
+            float nz = buffer.get(offset + 5);
+            float radial = (float) Math.sqrt(nx * nx + nz * nz);
+            minimumRadial = Math.min(minimumRadial, radial);
+            maximumRadial = Math.max(maximumRadial, radial);
+        }
+        check(outwardDot(mesh, 0.6f) > 0d, "strawberry normals point outward");
+        check(minimumRadial < 0.1f && maximumRadial > 0.8f,
+                "strawberry normals vary smoothly from poles to sides");
+        check(count >= 5000, "strawberry keeps a high-density smooth surface");
+    }
+
+    private static double outwardDot(Mesh mesh, float centerY) throws Exception {
+        FloatBuffer buffer = buffer(mesh);
+        int count = count(mesh);
+        double result = 0d;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int offset = vertex * 10;
+            result += buffer.get(offset) * buffer.get(offset + 3)
+                    + (buffer.get(offset + 1) - centerY) * buffer.get(offset + 4)
+                    + buffer.get(offset + 2) * buffer.get(offset + 5);
+        }
+        return result / count;
+    }
+
+    private static FloatBuffer buffer(Mesh mesh) throws Exception {
+        return (FloatBuffer) bufferField.get(mesh);
+    }
+
+    private static int count(Mesh mesh) throws Exception {
+        return countField.getInt(mesh);
+    }
+
+    private static void check(boolean condition, String message) {
+        checks++;
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

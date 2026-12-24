@@ -25,14 +25,23 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
             "varying float vDepth;\n" +
+            "varying float vSpecular;\n" +
+            "varying float vRim;\n" +
             "void main() {\n" +
             "  gl_Position = uViewProjection * uModel * aPosition;\n" +
             "  vec4 viewPosition = uView * uModel * aPosition;\n" +
             "  vDepth = max(0.0, -viewPosition.z);\n" +
             "  mat3 normalMatrix = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz);\n" +
             "  vec3 normal = normalize(normalMatrix * aNormal);\n" +
-            "  float diffuse = max(dot(normal, normalize(vec3(0.35, 0.85, 0.45))), 0.0);\n" +
-            "  vLight = 0.68 + 0.32 * diffuse;\n" +
+            "  mat3 viewNormalMatrix = mat3(uView[0].xyz, uView[1].xyz, uView[2].xyz);\n" +
+            "  vec3 viewNormal = normalize(viewNormalMatrix * normal);\n" +
+            "  vec3 viewDirection = normalize(-viewPosition.xyz);\n" +
+            "  vec3 lightDirection = normalize(vec3(0.35, 0.85, 0.45));\n" +
+            "  float diffuse = max(dot(normal, lightDirection), 0.0);\n" +
+            "  vec3 reflected = reflect(-lightDirection, normal);\n" +
+            "  vSpecular = pow(max(dot(reflected, viewDirection), 0.0), 24.0);\n" +
+            "  vRim = pow(1.0 - max(dot(viewNormal, viewDirection), 0.0), 2.0);\n" +
+            "  vLight = 0.60 + 0.40 * diffuse;\n" +
             "  vColor = aColor;\n" +
             "}\n";
 
@@ -42,9 +51,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
             "varying float vDepth;\n" +
+            "varying float vSpecular;\n" +
+            "varying float vRim;\n" +
             "void main() {\n" +
             "  float fog = smoothstep(45.0, 120.0, vDepth);\n" +
-            "  vec3 lit = vColor.rgb * vLight;\n" +
+            "  vec3 lit = vColor.rgb * (vLight + vSpecular * 0.16);\n" +
+            "  lit += vec3(vSpecular * 0.035 + vRim * 0.025);\n" +
             "  vec3 fogColor = vec3(0.22, 0.38, 0.42);\n" +
             "  gl_FragColor = vec4(mix(lit, fogColor, fog * 0.25), vColor.a * uAlpha);\n" +
             "}\n";
@@ -105,6 +117,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh particleRed;
     private Mesh particlePink;
     private FruitRenderer fruitRenderer;
+    private Mesh playerShadow;
     private Mesh kitchenFloor;
     private Mesh kitchenWall;
     private Mesh kitchenCeiling;
@@ -156,44 +169,45 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         woodLight = Mesh.cube(0xC7A87A);
         woodDark = Mesh.cube(0xB99B70);
         woodGrain = Mesh.cube(0x9A7B55);
-        woodRail = Mesh.cube(0x8A6A47);
+        woodRail = Mesh.roundedBox(0x8A6A47);
         laneGroove = Mesh.cube(0xA88A62);
-        saltBody = Mesh.cylinderY(20, 0.5f, 1f, 0xF4F0E6);
-        saltCap = Mesh.cylinderY(20, 0.5f, 1f, 0xB9BEC0);
-        pepperBody = Mesh.cylinderY(20, 0.5f, 1f, 0x4A3B35);
-        pepperCap = Mesh.cylinderY(20, 0.5f, 1f, 0x8A6A47);
-        shakerHole = Mesh.cube(0x4A4A46);
+        saltBody = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F0E6);
+        saltCap = Mesh.cylinderY(40, 0.5f, 1f, 0xB9BEC0);
+        pepperBody = Mesh.cylinderY(40, 0.5f, 1f, 0x4A3B35);
+        pepperCap = Mesh.cylinderY(40, 0.5f, 1f, 0x8A6A47);
+        shakerHole = Mesh.sphere(12, 8, 0x4A4A46);
         forkMesh = Mesh.fork(0xD9E2E8, 0x9FB4C0);
-        coin = Mesh.coin(20);
-        greenCoin = Mesh.coin(20, true);
+        coin = Mesh.coin(48);
+        greenCoin = Mesh.coin(48, true);
         matchaCup = Mesh.takeawayCup();
-        matchaLid = Mesh.cylinderY(20, 0.5f, 1f, 0xF4F1E8);
-        matchaLogo = Mesh.disc(24, 0x2E9B62);
-        matchaBubble = Mesh.sphere(10, 6, RunnerGame.MATCHA_GREEN);
-        particleGold = Mesh.cube(0xFFD95A);
-        particleRed = Mesh.cube(0xE85A68);
-        particlePink = Mesh.cube(0xF3A0A8);
+        matchaLid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
+        matchaLogo = Mesh.disc(48, 0x2E9B62);
+        matchaBubble = Mesh.sphere(16, 12, RunnerGame.MATCHA_GREEN);
+        particleGold = Mesh.sphere(12, 8, 0xFFD95A);
+        particleRed = Mesh.sphere(12, 8, 0xE85A68);
+        particlePink = Mesh.sphere(12, 8, 0xF3A0A8);
         fruitRenderer = new FruitRenderer(playerSkin);
+        playerShadow = Mesh.sphere(20, 12, 0x203B3A);
         kitchenFloor = Mesh.cube(0x5D96AD);
         kitchenWall = Mesh.cube(0xE9B95F);
         kitchenCeiling = Mesh.cube(0x4F8791);
-        kitchenCabinet = Mesh.cube(0x247F78);
-        kitchenCabinetAlt = Mesh.cube(0xD96B4F);
-        kitchenCounter = Mesh.cube(0xF2B84B);
-        kitchenCounterEdge = Mesh.cube(0x814A32);
-        kitchenDark = Mesh.cube(0x49345A);
-        kitchenMetal = Mesh.cube(0xD9E2E8);
-        kitchenWindow = Mesh.cube(0x69C5E8);
-        kitchenTile = Mesh.cube(0xE76F51);
-        kitchenJar = Mesh.cylinderY(12, 0.16f, 0.42f, 0xE76F51);
-        kitchenBurner = Mesh.cylinderY(16, 0.16f, 0.03f, 0x4A4A46);
+        kitchenCabinet = Mesh.roundedBox(0x247F78);
+        kitchenCabinetAlt = Mesh.roundedBox(0xD96B4F);
+        kitchenCounter = Mesh.roundedBox(0xF2B84B);
+        kitchenCounterEdge = Mesh.roundedBox(0x814A32);
+        kitchenDark = Mesh.roundedBox(0x49345A);
+        kitchenMetal = Mesh.roundedBox(0xD9E2E8);
+        kitchenWindow = Mesh.roundedBox(0x69C5E8);
+        kitchenTile = Mesh.roundedBox(0xE76F51);
+        kitchenJar = Mesh.cylinderY(32, 0.16f, 0.42f, 0xE76F51);
+        kitchenBurner = Mesh.cylinderY(32, 0.16f, 0.03f, 0x4A4A46);
         water = Mesh.water();
         incomingWave = Mesh.tsunami();
         incomingMatchaWave = Mesh.tsunami(true);
-        waterFoam = Mesh.cube(0xE7F7FF);
-        matchaFoam = Mesh.cube(0xC9F7D4);
+        waterFoam = Mesh.sphere(12, 8, 0xE7F7FF);
+        matchaFoam = Mesh.sphere(12, 8, 0xC9F7D4);
         glass = Mesh.glass();
-        glassWater = Mesh.cylinderY(20, 0.29f, 0.55f, 0x4FB3E8);
+        glassWater = Mesh.cylinderY(40, 0.29f, 0.55f, 0x4FB3E8);
         lastFrameNanos = 0L;
     }
 
@@ -615,13 +629,17 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 continue;
             }
             float bob = (float) Math.sin(elapsed * 3f + matcha.phase) * 0.08f;
-            drawCylinder(matchaCup, matcha.x, 0.04f + bob, matcha.z, 1f);
-            drawCylinder(matchaLid, matcha.x, 0.80f + bob, matcha.z,
-                    0.78f, 0.12f, 0.78f);
-            Matrix.setIdentityM(model, 0);
-            Matrix.translateM(model, 0, matcha.x, 0.43f + bob, matcha.z + 0.36f);
-            Matrix.scaleM(model, 0, 0.32f, 0.32f, 0.32f);
-            drawMesh(matchaLogo, model);
+            Matrix.setIdentityM(playerRoot, 0);
+            Matrix.translateM(playerRoot, 0, matcha.x, 0.04f + bob, matcha.z);
+            Matrix.rotateM(playerRoot, 0,
+                    (float) Math.sin(elapsed * 1.8f + matcha.phase) * 12f, 0f, 1f, 0f);
+            Matrix.rotateM(playerRoot, 0,
+                    (float) Math.sin(elapsed * 2.2f + matcha.phase) * 5f, 1f, 0f, 0f);
+            drawLocalMeshAlpha(matchaCup, 0f, 0f, 0f, 1f, 1f, 1f, 0f, 1f);
+            drawLocalMeshAlpha(matchaLid, 0f, 0.76f, 0f,
+                    0.78f, 0.12f, 0.78f, 0f, 1f);
+            drawLocalMeshAlpha(matchaLogo, 0f, 0.39f, 0.36f,
+                    0.32f, 0.32f, 0.32f, 0f, 1f);
         }
     }
 
@@ -633,6 +651,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             float bob = (float) Math.sin(elapsed * 3f + coinItem.phase) * 0.08f;
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, coinItem.x, coinItem.y + bob, coinItem.z);
+            Matrix.rotateM(model, 0,
+                    (float) Math.sin(elapsed * 2f + coinItem.phase) * 16f, 1f, 0f, 0f);
             Matrix.rotateM(model, 0, elapsed * 140f + coinItem.phase * 57.2958f, 0f, 1f, 0f);
             drawMesh(coinItem.green ? greenCoin : coin, model);
         }
@@ -640,14 +660,26 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private void drawPlayer() {
         float runPhase = game.getRunPhase();
-        float bob = game.getState() == RunnerGame.State.RUNNING
-                ? Math.abs((float) Math.sin(runPhase)) * 0.05f
+        boolean running = game.getState() == RunnerGame.State.RUNNING;
+        float bob = running
+                ? CharacterAnimation.bounce(runPhase) * 0.065f
                 : (float) Math.sin(elapsed * 2f) * 0.025f;
+        float shadowScale = Math.max(0.48f, 1f - game.getPlayerY() * 0.16f);
+        GLES20.glDepthMask(false);
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, game.getPlayerX(), 0.035f, RunnerGame.PLAYER_Z);
+        Matrix.scaleM(model, 0, 0.88f * shadowScale, 0.035f, 0.52f * shadowScale);
+        drawMesh(playerShadow, model, 0.24f);
+        GLES20.glDepthMask(true);
+
         Matrix.setIdentityM(playerRoot, 0);
         Matrix.translateM(playerRoot, 0, game.getPlayerX(), game.getPlayerY() + bob, RunnerGame.PLAYER_Z);
         Matrix.rotateM(playerRoot, 0,
-                (game.getTargetX() - game.getPlayerX()) * -8f, 0f, 0f, 1f);
-        Matrix.rotateM(playerRoot, 0, -6f, 1f, 0f, 0f);
+                (game.getTargetX() - game.getPlayerX()) * -10f, 0f, 0f, 1f);
+        float lean = running
+                ? -4f - Math.min(10f, game.getSpeed() * 0.25f) + game.getPlayerVelocityY() * 0.18f
+                : -2f;
+        Matrix.rotateM(playerRoot, 0, lean, 1f, 0f, 0f);
         if (game.isRolling()) {
             float progress = 1f - game.getRollTime() / RunnerGame.ROLL_DURATION;
             Matrix.translateM(playerRoot, 0, 0f, 0.30f, 0f);
@@ -655,9 +687,14 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             Matrix.scaleM(playerRoot, 0, 1.1f, 0.38f, 1.1f);
         }
 
+        GLES20.glUniform1f(alphaHandle, 1f);
         fruitRenderer.draw(
                 playerRoot,
                 runPhase,
+                game.getTargetX() - game.getPlayerX(),
+                game.getPlayerVelocityY(),
+                game.getPlayerY() > 0.01f,
+                running,
                 modelHandle,
                 positionHandle,
                 normalHandle,

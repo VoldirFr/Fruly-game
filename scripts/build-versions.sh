@@ -43,6 +43,7 @@ fi
 ./scripts/test-versioning.sh
 ./scripts/test-player.sh
 ./scripts/test-runner.sh
+./scripts/test-meshes.sh
 mkdir -p apk/runner
 
 update_branch=${FRULY_UPDATE_BRANCH:-}
