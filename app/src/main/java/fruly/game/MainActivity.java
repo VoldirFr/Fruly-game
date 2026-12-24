@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private PlayerProfile playerProfile;
     private GameView gameView;
     private HomeView homeView;
+    private LaboratoryView laboratoryView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +59,9 @@ public class MainActivity extends Activity {
         if (homeView != null) {
             homeView.refresh();
         }
+        if (laboratoryView != null) {
+            laboratoryView.onHostResume();
+        }
         hideSystemUi();
     }
 
@@ -65,6 +69,9 @@ public class MainActivity extends Activity {
     protected void onPause() {
         if (gameView != null) {
             gameView.onHostPause();
+        }
+        if (laboratoryView != null) {
+            laboratoryView.onHostPause();
         }
         super.onPause();
     }
@@ -109,6 +116,7 @@ public class MainActivity extends Activity {
     }
 
     private void showHome() {
+        releaseLaboratory();
         releaseGame();
         homeView = new HomeView(this, playerProfile, new HomeView.Listener() {
             @Override
@@ -164,45 +172,42 @@ public class MainActivity extends Activity {
     }
 
     private void showLaboratory() {
+        releaseLaboratory();
+        releaseGame();
         homeView = null;
-        LinearLayout layout = createScreenLayout();
-        addText(layout, getString(R.string.laboratory_title), 32f,
-                Color.rgb(45, 139, 150), true);
-        addText(layout, getString(R.string.matcha_name), 26f,
-                Color.rgb(62, 145, 85), true);
-        addText(layout, getString(R.string.matcha_description), 18f,
-                Color.rgb(120, 78, 48), false);
-        addText(layout, getResources().getQuantityString(
-                R.plurals.matcha_price_plural,
-                MatchaProduct.COST,
-                MatchaProduct.COST
-        ), 19f, Color.rgb(184, 126, 20), true);
-        if (playerProfile.isMatchaOwned()) {
-            addText(layout, getString(R.string.matcha_unlocked), 17f,
-                    Color.rgb(62, 145, 85), true);
-            Button improveButton = addButton(
-                    layout,
-                    R.string.matcha_improve,
-                    Color.rgb(145, 145, 145),
-                    null
-            );
-            improveButton.setEnabled(false);
-            improveButton.setAlpha(0.45f);
-        } else {
-            addButton(layout, R.string.matcha_buy, Color.rgb(62, 145, 85), view -> {
+        laboratoryView = new LaboratoryView(this, playerProfile, new LaboratoryView.Listener() {
+            @Override
+            public void onPurchaseRequested() {
                 if (playerProfile.purchaseMatcha()) {
-                    Toast.makeText(this, R.string.matcha_purchase_success, Toast.LENGTH_SHORT).show();
-                    showLaboratory();
+                    Toast.makeText(
+                            MainActivity.this,
+                            R.string.matcha_purchase_success,
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    if (laboratoryView != null) {
+                        laboratoryView.refresh();
+                    }
                 } else {
-                    Toast.makeText(this, getResources().getQuantityString(
-                            R.plurals.matcha_not_enough_plural,
-                            MatchaProduct.COST,
-                            MatchaProduct.COST
-                    ), Toast.LENGTH_LONG).show();
+                    Toast.makeText(
+                            MainActivity.this,
+                            getResources().getQuantityString(
+                                    R.plurals.matcha_not_enough_plural,
+                                    MatchaProduct.COST,
+                                    MatchaProduct.COST
+                            ),
+                            Toast.LENGTH_LONG
+                    ).show();
                 }
-            });
-        }
-        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+            }
+
+            @Override
+            public void onBackRequested() {
+                showHome();
+            }
+        });
+        setContentView(laboratoryView);
+        laboratoryView.onHostResume();
+        hideSystemUi();
     }
 
     private void showTutorial() {
@@ -246,6 +251,13 @@ public class MainActivity extends Activity {
             }
         });
         addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+    }
+
+    private void releaseLaboratory() {
+        if (laboratoryView != null) {
+            laboratoryView.onHostPause();
+            laboratoryView = null;
+        }
     }
 
     private void releaseGame() {

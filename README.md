@@ -8,7 +8,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - Le menu d’accueil propose **Jouer**, **Boutique**, **Laboratoire** et **Tutoriel**, ainsi qu’un **engrenage de paramètres**. Le bouton Tutoriel ouvre les contrôles dans un écran dédié.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
 - Les paramètres permettent de modifier le pseudo et de couper ou réactiver le son.
-- La boutique et le laboratoire ont leurs propres écrans avec retour. Le laboratoire permet d’acheter le **Gobelet de Matcha** et de retrouver son état débloqué.
+- La boutique et le laboratoire ont leurs propres écrans avec retour. Le laboratoire présente les objets dans une **liste de cases** ; chaque case contient un aperçu **3D en rotation, légèrement incliné**. Toucher une case affiche ou masque la bulle de détail avec **Acheter/Améliorer** et **Retour**.
 - Le bouton Retour Android ramène du jeu ou des écrans secondaires vers l’accueil.
 
 ## Jouer

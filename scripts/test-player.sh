@@ -8,7 +8,10 @@ mkdir -p "$BUILD_DIR"
 javac -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/PlayerName.java" \
     "$ROOT/app/src/main/java/fruly/game/MatchaProduct.java" \
+    "$ROOT/app/src/main/java/fruly/game/LaboratoryState.java" \
     "$ROOT/tests/PlayerNameTest.java" \
-    "$ROOT/tests/MatchaProductTest.java"
+    "$ROOT/tests/MatchaProductTest.java" \
+    "$ROOT/tests/LaboratoryStateTest.java"
 java -ea -cp "$BUILD_DIR" fruly.game.PlayerNameTest
 java -ea -cp "$BUILD_DIR" fruly.game.MatchaProductTest
+java -ea -cp "$BUILD_DIR" fruly.game.LaboratoryStateTest

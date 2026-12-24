@@ -29,6 +29,7 @@
     <string name="registration_error">Utilise entre 1 et 20 caractères.</string>
     <string name="shop_title">BOUTIQUE</string>
     <string name="laboratory_title">LABORATOIRE</string>
+    <string name="laboratory_hint">Touche une case pour afficher les actions de l’objet.</string>
     <string name="matcha_name">Gobelet de Matcha</string>
     <string name="matcha_description">Donne la force de surmonter les épreuves</string>
     <string name="matcha_buy">Acheter</string>
