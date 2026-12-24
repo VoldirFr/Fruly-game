@@ -6,6 +6,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 
 - Au premier lancement, ou si aucun pseudo n’est enregistré, l’application demande un **pseudo de 1 à 20 caractères** avant d’afficher l’accueil.
 - Le menu d’accueil propose **Jouer**, **Boutique**, **Laboratoire** et **Tutoriel**, ainsi qu’un **engrenage de paramètres**. Le bouton Tutoriel ouvre les contrôles dans un écran dédié.
+- La fraise et le verre plein sont visibles dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
 - Les paramètres permettent de modifier le pseudo et de couper ou réactiver le son.
 - La boutique et le laboratoire ont leurs propres écrans avec retour. Le laboratoire présente les objets dans une **liste de cases** ; chaque case contient un aperçu **3D en rotation, légèrement incliné**. Toucher une case affiche ou masque la bulle de détail avec **Acheter/Améliorer** et **Retour**.
@@ -44,7 +45,7 @@ La table, les veines du bois, la fraise, ses graines, ses feuilles et les pièce
 - Une **grande cuisine fixe, immobile et colorée** sert de fond : sol bleu, murs jaunes, placards turquoise et terracotta, plans dorés, carrelage corail, bocaux colorés, fenêtre, réfrigérateur, cuisinière, foyers et hotte. Elle n’est plus régénérée avec la distance et utilise son propre repère caméra ; seule la table et les éléments du jeu défilent.
 - Le **plan de travail forme un anneau continu** sur les côtés et au fond. Des placards bas avec portes et poignées soutiennent les plans, et des placards hauts continus sont installés au-dessus. Les murs, le plafond et les poteaux des quatre coins se rejoignent sans modules isolés.
 - Le brouillard utilise maintenant la **distance monde** et reste léger uniquement au loin. Le fond bleu-vert et le plafond évitent l’ancien rendu blanc et pâle qui touchait toute la scène.
-- Au toucher initial, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
+- Dès le clic sur **Jouer**, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
 - Un verre placé derrière la fraise bascule sans traverser la table. Un filet d’eau apparaît, puis une nappe transparente avec vagues et écume avance sur le bois.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
 - Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** du menu principal.
@@ -80,13 +81,14 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v14 | 14 | [Fraise-Runner-v14-debug.apk](apk/runner/Fraise-Runner-v14-debug.apk) |
 | v15 | 15 | [Fraise-Runner-v15-debug.apk](apk/runner/Fraise-Runner-v15-debug.apk) |
 | v16 | 16 | [Fraise-Runner-v16-debug.apk](apk/runner/Fraise-Runner-v16-debug.apk) |
-| **v17 — version courante** | **17** | **[Fraise-Runner-v17-debug.apk](apk/runner/Fraise-Runner-v17-debug.apk)** |
+| v17 | 17 | [Fraise-Runner-v17-debug.apk](apk/runner/Fraise-Runner-v17-debug.apk) |
+| **v18 — version courante** | **18** | **[Fraise-Runner-v18-debug.apk](apk/runner/Fraise-Runner-v18-debug.apk)** |
 
-> **Installation propre obligatoire pour la v17 :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 utilise un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord la v16, puis installe l’APK v17 avec le lien direct ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement. Les versions suivantes à partir de la v17 utiliseront le nouveau signataire.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v18 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement. **La v18 conserve le même signataire que la v17 : la mise à jour v17 → v18 peut utiliser le testeur intégré.**
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. Les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle de la v16 vers la v17 est documentée ci-dessus ; les builds suivants compareront leur signature à celle de la v17. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. La continuité **v17 → v18** a été vérifiée. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -102,7 +104,7 @@ La version courante est enregistrée dans `version.properties`. Les versions du 
 
 Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
 
-`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v17**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes.
+`./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v18**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes, sous réserve de la transition de signature documentée ci-dessus.
 
 ## Signature release et sécurité du téléchargement
 
@@ -122,7 +124,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v17`, elle produit `v18` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v18`, elle produit `v19` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -130,7 +132,7 @@ Pour compiler sans incrémenter la version courante :
 ./gradlew exportDebugApk
 ```
 
-Une version précise peut toujours être reproduite avec `-PfrulyVersion=v17`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
+Une version précise peut toujours être reproduite avec `-PfrulyVersion=v18`, par exemple. Pour un build debug manuel depuis une branche autre que `main`, ajoute aussi `-PfrulyUpdateBranch=<branche>` à la commande Gradle.
 
 ## Vérifications
 
@@ -144,7 +146,9 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v17`, p
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
 
-Les shaders OpenGL ES 100 sont également validés avec `glslangValidator`. La validation visuelle sur émulateur reste limitée par les blocages QEMU de l’environnement de build ; une capture sur appareil n’est pas revendiquée.
+Pour la **v18**, les quatre suites totalisent **393 contrôles automatisés**. Les builds debug/release et `lintDebug` réussissent, avec `No issues found.` L’APK exporté porte `versionCode='18' versionName='v18'`, sa signature est valide et son signataire est identique à celui de la v17 ; les empreintes des 20 APK précédents sont inchangées.
+
+Les shaders OpenGL ES 100 sont également validés avec `glslangValidator`. Aucune capture sur appareil n’est revendiquée pour l’aperçu d’accueil de la v18 : sa validation visuelle reste à effectuer sur un appareil Android.
 
 ## Références visuelles
 

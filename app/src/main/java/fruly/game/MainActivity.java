@@ -20,6 +20,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -78,12 +79,12 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (gameView != null) {
-            showHome();
-            return;
-        }
         if (homeView != null || !playerProfile.isRegistered()) {
             finish();
+            return;
+        }
+        if (gameView != null) {
+            showHome();
             return;
         }
         showHome();
@@ -118,6 +119,8 @@ public class MainActivity extends Activity {
     private void showHome() {
         releaseLaboratory();
         releaseGame();
+        gameView = new GameView(this, playerProfile, this::showHome);
+        gameView.setMenuPreview(true);
         homeView = new HomeView(this, playerProfile, new HomeView.Listener() {
             @Override
             public void onPlay() {
@@ -144,16 +147,27 @@ public class MainActivity extends Activity {
                 showSettings();
             }
         });
-        setContentView(homeView);
+        gameView.addView(homeView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        setContentView(gameView);
+        gameView.onHostResume();
         hideSystemUi();
     }
 
     private void showGame() {
-        releaseGame();
-        homeView = null;
-        gameView = new GameView(this, playerProfile, this::showHome);
-        setContentView(gameView);
+        releaseLaboratory();
+        if (gameView == null) {
+            gameView = new GameView(this, playerProfile, this::showHome);
+            setContentView(gameView);
+        }
+        if (homeView != null) {
+            gameView.removeView(homeView);
+            homeView = null;
+        }
         gameView.onHostResume();
+        gameView.startIntro();
         hideSystemUi();
     }
 
@@ -268,6 +282,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout createScreenLayout() {
+        releaseGame();
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         GradientDrawable background = new GradientDrawable(

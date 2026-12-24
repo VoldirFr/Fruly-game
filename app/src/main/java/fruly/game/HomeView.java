@@ -40,7 +40,7 @@ final class HomeView extends ScrollView {
         setFillViewport(true);
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFFFFF7E8, 0xFFF1D5AE}
+                new int[]{0xD9FFF7E8, 0xA8F1D5AE}
         );
         setBackground(background);
 

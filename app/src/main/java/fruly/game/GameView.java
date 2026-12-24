@@ -133,14 +133,26 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         overlay.post(overlay::invalidate);
     }
 
+    void setMenuPreview(boolean menuPreview) {
+        overlay.setVisibility(menuPreview ? View.GONE : View.VISIBLE);
+        overlay.setEnabled(!menuPreview);
+        glView.setEnabled(!menuPreview);
+    }
+
+    void startIntro() {
+        setMenuPreview(false);
+        roundStartBestSteps = bestSteps;
+        glView.queueEvent(game::startIntro);
+        if (sound != null) {
+            sound.playFlap();
+        }
+        overlay.invalidate();
+    }
+
     private void startOrJump() {
         RunnerGame.State state = game.getState();
         if (state == RunnerGame.State.READY || state == RunnerGame.State.GAME_OVER) {
-            roundStartBestSteps = bestSteps;
-            glView.queueEvent(game::startIntro);
-            if (sound != null) {
-                sound.playFlap();
-            }
+            startIntro();
         } else if (state == RunnerGame.State.RUNNING) {
             glView.queueEvent(game::jump);
             if (sound != null) {

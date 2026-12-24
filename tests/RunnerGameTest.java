@@ -586,6 +586,10 @@ public final class RunnerGameTest {
 
     private static void testIntroSequence() {
         RunnerGame game = new RunnerGame(new Random(9));
+        check(game.getState() == RunnerGame.State.READY, "menu preview starts ready");
+        game.updateIdle(0.05f);
+        check(game.getState() == RunnerGame.State.READY, "menu idle does not launch the game");
+        check(game.getGlassAngle() == 0f, "menu glass waits upright");
         game.startIntro();
         check(game.getState() == RunnerGame.State.INTRO, "intro state starts");
         check(game.getGlassAngle() == 0f, "glass starts upright");
