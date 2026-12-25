@@ -98,9 +98,9 @@ final class FruitRenderer {
                 joint = Mesh.sphere(12, 8, 0xA8C66C);
                 break;
             case PASSION_FRUIT:
-                primary = Mesh.roundedBox(32, 20, 0.55f, 0xF2C14E);
+                primary = Mesh.passionFruitChunk();
                 secondary = Mesh.roundedBox(20, 14, 0.48f, 0xD99A17);
-                detail = Mesh.capsuleY(14, 12, 0x6A3D90);
+                detail = Mesh.capsuleY(14, 12, 0x9A571C);
                 seed = Mesh.sphere(12, 8, 0x32252A);
                 limb = Mesh.capsuleY(16, 12, 0xC98518);
                 limbAccent = Mesh.capsuleY(16, 12, 0xF2C14E);
@@ -253,22 +253,34 @@ final class FruitRenderer {
 
     private void drawPassionFruit() {
         drawLocalMesh(primary, 0f, 0.80f, 0f, 1.04f, 0.98f, 0.84f, 0f);
-        drawLocalMesh(secondary, 0f, 0.34f, 0f, 0.92f, 0.10f, 0.76f, 0f);
-        drawLocalMesh(detail, 0f, 1.32f, 0f, 0.18f, 0.12f, 0.18f,
-                CharacterAnimation.idleSway(phase) * 6f);
-        for (float[] seedPosition : PASSION_SEEDS) {
-            drawLocalMesh(seed, seedPosition[0], 0.80f + seedPosition[1], 0.445f,
-                    0.065f, 0.09f, 0.035f, seedPosition[0] * 35f);
-            drawLocalMesh(seed, seedPosition[0], 0.80f + seedPosition[1], -0.445f,
-                    0.065f, 0.09f, 0.035f, seedPosition[0] * 35f);
+        // Seeds sit against the flesh on all four vertical faces.
+        for (int face = 0; face < 4; face++) {
+            float angle = face * 90f;
+            float a = (float) Math.toRadians(angle);
+            for (int i = 0; i < PASSION_SEEDS.length; i++) {
+                float u = PASSION_SEEDS[i][0] + (face % 2 == 0 ? 0f : 0.025f);
+                float y = PASSION_SEEDS[i][1];
+                // Keep the front expression readable.
+                if (face == 0 && y > -0.15f) continue;
+                float normal = (float)(0.49 / Math.pow(1
+                        + Math.pow(Math.abs(u / 0.5f),5)
+                        + Math.pow(Math.abs(y / 0.49f),5),0.2));
+                float x = (u * (float)Math.cos(a) + normal * (float)Math.sin(a)) * 1.04f;
+                float z = (-u * (float)Math.sin(a) + normal * (float)Math.cos(a)) * 0.84f;
+                drawLocalMeshRotated(seed, x, 0.80f + y, z,
+                        0.052f + (i % 3)*0.008f, 0.075f, 0.032f,
+                        0f, angle, (i % 3 - 1)*24f);
+            }
         }
-        for (float[] patchPosition : PASSION_PATCHES) {
-            drawLocalMesh(patch, patchPosition[0], 0.80f + patchPosition[1], 0.428f,
-                    0.14f, 0.08f, 0.025f, patchPosition[0] * 25f);
-            drawLocalMesh(patch, patchPosition[0], 0.80f + patchPosition[1], -0.428f,
-                    0.14f, 0.08f, 0.025f, patchPosition[0] * 25f);
+        // Small irregular seed inclusions on the exposed upper surface.
+        for (int i = 0; i < 5; i++) {
+            float x = PASSION_SEEDS[i][0];
+            float z = PASSION_SEEDS[i][1] * 0.8f;
+            float y = 0.80f + (float)(0.48 / Math.pow(1
+                    + Math.pow(Math.abs(x / 0.52f),5)
+                    + Math.pow(Math.abs(z / 0.42f),5),0.2));
+            drawLocalMeshRotated(seed,x,y,z,0.055f,0.07f,0.025f,90f,0f,i*29f);
         }
-        drawLocalMesh(pore, -0.48f, 0.72f, 0.10f, 0.035f, 0.18f, 0.20f, 0f);
         drawFace(0.91f, 0.44f, 0.18f);
         drawLimbs(0.60f, 0.22f, 0.80f);
     }
