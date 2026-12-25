@@ -40,9 +40,12 @@ public final class RunnerGameTest {
         testMatchaUnlockAndCollection();
         testMatchaDestroysFixedObstacle();
         testMatchaRedirectsWaveAndDropsGreenCoins();
+        testWaveLifetime();
         testGreenCoinValue();
         testFastFallAndRoll();
         testForkObstacles();
+        testMatchaForks();
+        testFastCrossing();
         System.out.println("RunnerGameTest: " + checks + " checks passed");
     }
 
@@ -730,6 +733,7 @@ public final class RunnerGameTest {
         check(game.getState() == RunnerGame.State.RUNNING, "matcha prevents fixed obstacle death");
         check(game.getObstacles().isEmpty(), "matcha destroys the next fixed obstacle");
         check(game.getMatchaEffectTime() == 0f, "fixed obstacle consumes matcha effect");
+        check(smokeCount(game)>0, "fixed obstacle smoke");
     }
 
     private static void testMatchaRedirectsWaveAndDropsGreenCoins() {
@@ -746,7 +750,7 @@ public final class RunnerGameTest {
         game.update(0.01f);
         check(game.getState() == RunnerGame.State.RUNNING, "matcha prevents wave death");
         check(wave.matchaRedirectTime > 2.9f, "wave redirects for three seconds");
-        check(game.getMatchaEffectTime() > 0f, "wave redirect keeps matcha effect");
+        check(game.getMatchaEffectTime() == 0f, "wave redirect consumes matcha immediately");
         float before = wave.z;
         game.update(0.05f);
         check(wave.z < before, "redirected wave moves in the opposite direction");
@@ -757,6 +761,13 @@ public final class RunnerGameTest {
                 wave.x, wave.z, 0.58f, 0.92f, 0.58f, RunnerGame.Obstacle.Kind.SALT));
         game.update(0.01f);
         check(game.getObstacles().isEmpty(), "redirected wave destroys obstacles");
+        check(smokeCount(game)>0, "redirected obstacle smoke");
+        int previousSmoke=smokeCount(game);
+        game.getMatchaItems().add(new RunnerGame.MatchaPickup(wave.x,.85f,wave.z,0));
+        game.getCoinItems().add(new RunnerGame.Coin(wave.x,.75f,wave.z,0));
+        game.update(.01f);
+        check(game.getMatchaItems().isEmpty(), "redirect clears pickups");
+        check(smokeCount(game)==previousSmoke+14, "smoke on both pickup and coin conversion");
         boolean greenDrop = false;
         for (RunnerGame.Coin coin : game.getCoinItems()) {
             if (coin.green && coin.value == RunnerGame.GREEN_COIN_VALUE) {
@@ -766,11 +777,25 @@ public final class RunnerGameTest {
         check(greenDrop, "destroyed obstacle leaves a green coin");
         RunnerGame.Wave otherWave = new RunnerGame.Wave(
                 0, 3, wave.z, 0f, RunnerGame.MotionSpeed.NORMAL);
+        previousSmoke=smokeCount(game);
         game.getWaveItems().add(otherWave);
         game.update(0.01f);
         check(!game.getWaveItems().contains(otherWave),
                 "redirected wave destroys other waves");
+        check(smokeCount(game)>previousSmoke, "destroyed wave creates smoke");
         wave.z = -20f;
+        game.getObstacles().add(new RunnerGame.Obstacle(0,-.1f,.58f,.92f,.58f));
+        game.update(.01f);
+        check(game.getState()==RunnerGame.State.GAME_OVER,"no second protection after wave");
+    }
+
+    private static void testWaveLifetime() {
+        RunnerGame game=new RunnerGame(new Random(33));
+        game.start();
+        clearCourse(game);
+        RunnerGame.Wave wave=new RunnerGame.Wave(0,RunnerGame.LANE_COUNT,-20f,0f);
+        wave.matchaRedirectTime=RunnerGame.MATCHA_WAVE_DURATION;
+        game.getWaveItems().add(wave);
         for (int index = 0; index < 61; index++) {
             game.getObstacles().clear();
             game.getCoinItems().clear();
@@ -818,6 +843,49 @@ public final class RunnerGameTest {
             game.update(0.05f);
         }
         check(!game.isRolling(), "roll ends automatically");
+    }
+
+    private static int smokeCount(RunnerGame game) {
+        int count = 0;
+        for (RunnerGame.Particle particle : game.getParticles()) {
+            if (particle.color == RunnerGame.MATCHA_SMOKE) count++;
+        }
+        return count;
+    }
+
+    private static void testMatchaForks() {
+        for (boolean roll : new boolean[]{true,false}) {
+            RunnerGame game = new RunnerGame(new Random(94));
+            game.setMatchaUnlocked(true);
+            game.start();
+            clearCourse(game);
+            game.getMatchaItems().add(new RunnerGame.MatchaPickup(0,.85f,-.1f,0));
+            game.update(.01f);
+            if (roll) game.slideDown();
+            game.getObstacles().add(new RunnerGame.Obstacle(0,-1f,3*RunnerGame.LANE_WIDTH,
+                    2.5f,.9f,RunnerGame.Obstacle.Kind.FORKS));
+            for (int i=0;i<20;i++) game.update(.01f);
+            check(game.getState()==RunnerGame.State.RUNNING,"pass with shield");
+            check((game.getMatchaEffectTime()>0)==roll,"only a safe roll keeps shield");
+            check((smokeCount(game)>0)==!roll,"only destruction creates smoke");
+            check(game.getObstacles().isEmpty()!=roll,"safe roll preserves forks");
+            for (int i=0;i<10;i++) game.update(.05f);
+            check(smokeCount(game)==0,"smoke dissipates");
+        }
+    }
+
+    private static void testFastCrossing() {
+        RunnerGame game = new RunnerGame(new Random(95));
+        game.start();
+        while (game.getSpeed()<140f && game.getState()==RunnerGame.State.RUNNING) {
+            clearCourse(game);
+            game.update(.05f);
+        }
+        clearCourse(game);
+        game.getObstacles().add(new RunnerGame.Obstacle(0,-.7f,3*RunnerGame.LANE_WIDTH,
+                2.5f,.9f,RunnerGame.Obstacle.Kind.FORKS));
+        game.update(.01f);
+        check(game.getState()==RunnerGame.State.GAME_OVER,"fork cannot skip player in one tick");
     }
 
     private static void testForkObstacles() {

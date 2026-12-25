@@ -49,6 +49,8 @@ final class RunnerGame {
     static final float MATCHA_WAVE_DURATION = 3f;
     static final float MATCHA_WAVE_SPEED_MULTIPLIER = 1.2f;
     static final int GREEN_COIN_VALUE = 3;
+    static final int MATCHA_SMOKE = 0xA7D66B;
+    static final float FORK_PASS_HALF_WIDTH = LANE_WIDTH * .45f;
     static final int MATCHA_GREEN = 0x63D68B;
     static final float NEGATIVE_DESPAWN_Z = -90f;
     static final float PLAYER_HITBOX_CENTER_Y = 0.60f;
@@ -133,6 +135,7 @@ final class RunnerGame {
         final float height;
         final float depth;
         final Kind kind;
+        boolean rolledUnder;
         float z;
 
         Obstacle(float x, float z, float width, float height, float depth) {
@@ -160,6 +163,7 @@ final class RunnerGame {
         final float phase;
         final MotionSpeed motionSpeed;
         float z;
+        float previousZ;
         float matchaRedirectTime;
 
         Wave(int firstLane, int laneCount, float z, float phase) {
@@ -177,6 +181,7 @@ final class RunnerGame {
             this.laneCount = laneCount;
             this.z = z;
             this.phase = phase;
+            previousZ = z;
             this.motionSpeed = motionSpeed;
             x = (firstLane + (laneCount - 1) * 0.5f - 2f) * LANE_WIDTH;
             width = laneCount * LANE_WIDTH;
@@ -479,6 +484,7 @@ final class RunnerGame {
             obstacle.z += traveled;
         }
         for (Wave wave : waves) {
+            wave.previousZ = wave.z;
             if (wave.matchaRedirectTime > 0f) {
                 float redirectedDelta = Math.min(delta, wave.matchaRedirectTime);
                 wave.z -= speed * MATCHA_WAVE_SPEED_MULTIPLIER * redirectedDelta;
@@ -524,13 +530,13 @@ final class RunnerGame {
             }
         }
         updateWaveWarning();
-        recycleObjects();
         collectCoins();
-        collectMatcha();
-        checkObstacleCollisions();
+        collectMatcha(traveled);
+        checkObstacleCollisions(traveled);
         if (state == State.RUNNING) {
             checkWaveCollisions();
         }
+        recycleObjects();
     }
 
     private void updateMatchaEffect(float delta) {
@@ -575,6 +581,23 @@ final class RunnerGame {
         }
     }
 
+    private void consumeMatcha() {
+        matchaEffectTime = 0f;
+        matchaBubbleTimer = 0f;
+    }
+
+    // Small expanding puffs. Cosmetic effects must not alter course generation.
+    private void smoke(float x, float y, float z) {
+        for (int i=0; i<7; i++) {
+            double angle = i * (2*Math.PI/7);
+            float dx = (float)Math.cos(angle);
+            float dz = (float)Math.sin(angle);
+            particles.add(new Particle(x + dx*.08f, y, z + dz*.08f,
+                    dx*.85f, .52f + (i%3)*.44f, dz*.85f,
+                    .32f + (i%4)*.045f, MATCHA_SMOKE));
+        }
+    }
+
     private void addGreenCoin(float x, float z) {
         coinItems.add(new Coin(
                 x,
@@ -595,7 +618,7 @@ final class RunnerGame {
                         && wave.overlapsX(obstacle.x, obstacle.width)) {
                     if (redirected) {
                         addGreenCoin(obstacle.x, obstacle.z);
-                        spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 6);
+                        smoke(obstacle.x, .68f, obstacle.z);
                     }
                     iterator.remove();
                     break;
@@ -617,6 +640,7 @@ final class RunnerGame {
                         && Math.abs(coin.z - wave.z) < 2.5f
                         && wave.coversX(coin.x)) {
                     iterator.remove();
+                    smoke(coin.x, coin.y, coin.z);
                     greenDrops.add(new Coin(
                             coin.x,
                             coin.y,
@@ -634,7 +658,7 @@ final class RunnerGame {
     private void clearRedirectedWaveObjects() {
         List<Wave> destroyedWaves = new ArrayList<>();
         for (Wave source : waves) {
-            if (source.matchaRedirectTime <= 0f) {
+            if (source.matchaRedirectTime <= 0f || destroyedWaves.contains(source)) {
                 continue;
             }
             for (Wave target : waves) {
@@ -645,6 +669,7 @@ final class RunnerGame {
                         < (source.width + target.width) * 0.5f;
                 if (overlapsX && Math.abs(source.z - target.z) < 2.5f) {
                     destroyedWaves.add(target);
+                    smoke(target.x, target.height*.5f, target.z);
                     for (int lane = target.firstLane;
                             lane < target.firstLane + target.laneCount;
                             lane++) {
@@ -663,6 +688,7 @@ final class RunnerGame {
                 if (wave.matchaRedirectTime > 0f
                         && Math.abs(matcha.z - wave.z) < 2.5f
                         && wave.coversX(matcha.x)) {
+                    smoke(matcha.x, matcha.y, matcha.z);
                     iterator.remove();
                     break;
                 }
@@ -682,7 +708,7 @@ final class RunnerGame {
             particle.x += particle.velocityX * delta;
             particle.y += particle.velocityY * delta;
             particle.z += particle.velocityZ * delta;
-            if (particle.color != MATCHA_GREEN) {
+            if (particle.color != MATCHA_GREEN && particle.color != MATCHA_SMOKE) {
                 particle.velocityY -= 9f * delta;
             }
         }
@@ -786,11 +812,17 @@ final class RunnerGame {
         }
     }
 
-    private void collectMatcha() {
+    // Also catch a complete crossing between two fixed simulation steps.
+    private static boolean reachesPlayer(float before, float after, float halfDepth) {
+        return Math.abs(after - PLAYER_Z) < halfDepth
+                || (before <= PLAYER_Z - halfDepth && after >= PLAYER_Z + halfDepth);
+    }
+
+    private void collectMatcha(float traveled) {
         Iterator<MatchaPickup> iterator = matchaItems.iterator();
         while (iterator.hasNext()) {
             MatchaPickup matcha = iterator.next();
-            boolean horizontalHit = Math.abs(matcha.z - PLAYER_Z) < 0.65f
+            boolean horizontalHit = reachesPlayer(matcha.z-traveled, matcha.z, .65f)
                     && Math.abs(matcha.x - playerX) < 0.62f;
             boolean verticalHit = Math.abs(playerY + 0.8f - matcha.y) < 0.95f;
             if (horizontalHit && verticalHit) {
@@ -802,47 +834,36 @@ final class RunnerGame {
         }
     }
 
-    private void checkObstacleCollisions() {
+    private void checkObstacleCollisions(float traveled) {
         Iterator<Obstacle> iterator = obstacles.iterator();
         while (iterator.hasNext()) {
             Obstacle obstacle = iterator.next();
-            boolean horizontalHit = Math.abs(obstacle.z - PLAYER_Z) < 0.55f
-                    && Math.abs(obstacle.x - playerX) < obstacle.width * 0.5f + 0.28f;
-            if (!horizontalHit) {
-                continue;
-            }
+            float offset = Math.abs(obstacle.x - playerX);
+            if (!reachesPlayer(obstacle.z-traveled, obstacle.z, .55f)
+                    || offset >= obstacle.width*.5f + .28f) continue;
+
+            // Resolve evasions before spending the single-use shield.
             if (obstacle.kind == Obstacle.Kind.FORKS) {
-                if (matchaEffectTime > 0f) {
-                    iterator.remove();
-                    matchaEffectTime = 0f;
-                    matchaBubbleTimer = 0f;
-                    spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 14);
-                    return;
+                if (isRolling() && offset < FORK_PASS_HALF_WIDTH && playerY <= .05f) {
+                    obstacle.rolledUnder = true;
+                    continue;
                 }
-                boolean middleLane = Math.abs(playerX - obstacle.x) < LANE_WIDTH * 0.45f;
-                if (!isRolling() || !middleLane || playerY > 0.05f) {
-                    gameOver();
-                    return;
-                }
+            } else if (playerY >= obstacle.height - .15f) {
                 continue;
             }
-            if (playerY < obstacle.height - 0.15f) {
-                if (matchaEffectTime > 0f) {
-                    iterator.remove();
-                    matchaEffectTime = 0f;
-                    matchaBubbleTimer = 0f;
-                    spawnMatchaBurst(obstacle.x, 0.8f, obstacle.z, 14);
-                    return;
-                }
+            if (matchaEffectTime <= 0f) {
                 gameOver();
                 return;
             }
+            iterator.remove();
+            consumeMatcha();
+            smoke(obstacle.x, .68f, obstacle.z);
         }
     }
 
     private void checkWaveCollisions() {
         for (Wave wave : waves) {
-            boolean horizontalHit = Math.abs(wave.z - PLAYER_Z) < (wave.depth + 0.5f) * 0.5f
+            boolean horizontalHit = reachesPlayer(wave.previousZ, wave.z, (wave.depth + .5f) * .5f)
                     && wave.coversX(playerX);
             if (horizontalHit && (!wave.jumpable || playerY < wave.height - 0.12f)) {
                 if (wave.matchaRedirectTime > 0f) {
@@ -850,7 +871,8 @@ final class RunnerGame {
                 }
                 if (matchaEffectTime > 0f) {
                     wave.matchaRedirectTime = MATCHA_WAVE_DURATION;
-                    wave.z -= 0.65f;
+                    wave.z = Math.min(wave.z, PLAYER_Z) - .65f;
+                    consumeMatcha();
                     spawnMatchaBurst(wave.x, wave.height * 0.6f, wave.z, 24);
                     continue;
                 }

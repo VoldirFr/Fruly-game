@@ -46,8 +46,14 @@ final class CharacterAnimation {
         return smoothStep((chargeFraction - .22f) / .58f);
     }
 
+    // Keep a compact pose across the opening without changing the roll timer.
+    static float forkRoll(float progress, float clearance) {
+        float compact = Math.max(.12f, Math.min(.88f, progress));
+        return progress + clearance*(compact-progress);
+    }
+
     static float tuck(float progress) {
-        return smoothStep(Math.min(progress, 1f-progress) / .18f);
+        return smoothStep(Math.min(progress, 1f-progress) / .12f);
     }
 
     static float rollDegrees(float progress) {

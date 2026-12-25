@@ -78,8 +78,8 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 - Après l’achat, l’objet est sauvegardé dans le profil, la fiche indique **Possédé**, et le gobelet peut parfois apparaître dans une voie libre.
 - Le ramassage est modélisé comme un **gobelet à emporter** blanc avec couvercle et un **rond vert uni** à la place du logo.
 - Le ramassage active une jauge de **10 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
-- Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Sans Matcha, les collisions conservent leur comportement normal.
-- Au contact d’une **vague**, celle-ci devient verte et repart dans la direction opposée pendant **3 secondes**, à **1,2× la vitesse actuelle du joueur**. Elle détruit les obstacles, les autres vagues et les ramassages sur sa trajectoire, et laisse des **pièces vertes** à la place des obstacles détruits. La jauge Matcha n’est pas consommée par ce renvoi.
+- Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Une roulade réussie au centre des fourchettes préserve le bouclier. Une petite bouffée de fumée verte accompagne chaque destruction ou conversion par le Matcha.
+- Au contact d’une **vague**, celle-ci devient verte et repart dans la direction opposée pendant **3 secondes**, à **1,2× la vitesse actuelle du joueur**. Elle détruit les obstacles, les autres vagues et les ramassages sur sa trajectoire, et laisse des **pièces vertes** à la place des obstacles détruits. La jauge se vide au moment du renvoi. La vague poursuit son trajet indépendamment du bouclier.
 
 ## APK du runner
 

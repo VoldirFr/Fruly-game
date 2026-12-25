@@ -6,6 +6,12 @@ public final class CharacterAnimationTest {
     public static void main(String[] args) {
         testEasingAndBounds();
         testRunCycle();
+        for (int tick=0;tick<=65;tick++) {
+            float t=tick/65f;
+            float under=CharacterAnimation.forkRoll(t,1f);
+            check(CharacterAnimation.tuck(under)>.999f, "compact under fork throughout roll");
+            check(CharacterAnimation.forkRoll(t,0f)==t, "no adjustment away from forks");
+        }
         check(CharacterAnimation.jumpPose(0)==0, "neutral at landing");
         check(CharacterAnimation.jumpPose(1)==1, "full pose in flight");
         check(CharacterAnimation.highPose(.15f)==0, "short input keeps normal jump");

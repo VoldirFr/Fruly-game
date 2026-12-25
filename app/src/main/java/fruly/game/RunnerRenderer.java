@@ -115,6 +115,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh matchaLid;
     private Mesh matchaLogo;
     private Mesh matchaBubble;
+    private Mesh matchaSmoke;
     private Mesh particleGold;
     private Mesh particleRed;
     private Mesh particlePink;
@@ -184,6 +185,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         matchaCup = Mesh.takeawayCup();
         matchaLid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
         matchaLogo = Mesh.matchaLabel();
+        matchaSmoke = Mesh.sphere(10, 7, RunnerGame.MATCHA_SMOKE);
         matchaBubble = Mesh.sphere(16, 12, RunnerGame.MATCHA_GREEN);
         particleGold = Mesh.sphere(12, 8, 0xFFD95A);
         particleRed = Mesh.sphere(12, 8, 0xE85A68);
@@ -659,18 +661,35 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         boolean running = game.getState() == RunnerGame.State.RUNNING
                 || game.getState() == RunnerGame.State.PAUSED;
         float roll = game.isRolling() ? 1f - game.getRollTime() / RunnerGame.ROLL_DURATION : 0f;
+        float drawX = game.getPlayerX();
+        float clearance = 0f;
+        for (RunnerGame.Obstacle fork : game.getObstacles()) {
+            if (fork.kind != RunnerGame.Obstacle.Kind.FORKS) continue;
+            float dz = fork.z - RunnerGame.PLAYER_Z;
+            float dx = game.getPlayerX() - fork.x;
+            boolean exiting = fork.rolledUnder && dz >= .55f && game.getPlayerY() == 0f;
+            if ((!game.isRolling() && !exiting) || Math.abs(dz) >= 1.65f) continue;
+            float blend = CharacterAnimation.smoothStep((1.65f-Math.abs(dz))/1.1f)
+                    * CharacterAnimation.smoothStep((RunnerGame.FORK_PASS_HALF_WIDTH+.3f-Math.abs(dx))/.3f);
+            if (blend <= clearance) continue;
+            clearance = blend;
+            drawX = game.getPlayerX() - .86f*dx*blend;
+            if (!game.isRolling()) roll = 1f;
+        }
+        roll = CharacterAnimation.forkRoll(roll, clearance);
         float shadowScale = Math.max(0.48f, 1f - game.getPlayerY() * 0.16f);
         GLES20.glDepthMask(false);
         Matrix.setIdentityM(model, 0);
-        Matrix.translateM(model, 0, game.getPlayerX(), 0.035f, RunnerGame.PLAYER_Z);
+        Matrix.translateM(model, 0, drawX, 0.035f, RunnerGame.PLAYER_Z);
         Matrix.scaleM(model, 0, 0.88f * shadowScale, 0.035f, 0.52f * shadowScale);
         drawMesh(playerShadow, model, 0.24f);
         GLES20.glDepthMask(true);
 
         Matrix.setIdentityM(playerRoot, 0);
-        Matrix.translateM(playerRoot, 0, game.getPlayerX(), game.getPlayerY(), RunnerGame.PLAYER_Z);
+        Matrix.translateM(playerRoot, 0, drawX, game.getPlayerY(), RunnerGame.PLAYER_Z);
+        Matrix.scaleM(playerRoot, 0, 1f-.10f*clearance, 1f, 1f);
         Matrix.rotateM(playerRoot, 0,
-                (game.getTargetX() - game.getPlayerX()) * -10f, 0f, 0f, 1f);
+                (game.getTargetX() - game.getPlayerX()) * -10f * (1f-clearance), 0f, 0f, 1f);
         float lean = running
                 ? -4f - Math.min(10f, game.getSpeed() * 0.25f) + game.getPlayerVelocityY() * 0.18f
                 : -2f;
@@ -822,6 +841,14 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(false);
         for (RunnerGame.Particle particleItem : game.getParticles()) {
             float lifeRatio = particleItem.life / particleItem.maxLife;
+            if (particleItem.color == RunnerGame.MATCHA_SMOKE) {
+                float size = .16f + .49f*(1f-lifeRatio*lifeRatio);
+                Matrix.setIdentityM(model, 0);
+                Matrix.translateM(model, 0, particleItem.x, particleItem.y, particleItem.z);
+                Matrix.scaleM(model, 0, size, size*.86f, size);
+                drawMesh(matchaSmoke, model, .57f*lifeRatio*lifeRatio);
+                continue;
+            }
             if (particleItem.color == RunnerGame.MATCHA_GREEN) {
                 float scale = 0.22f * (0.35f + lifeRatio * 0.65f);
                 Matrix.setIdentityM(model, 0);
