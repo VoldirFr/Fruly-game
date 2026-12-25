@@ -51,8 +51,8 @@ public final class RunnerGameTest {
 
     private static void testLanes() {
         RunnerGame game = new RunnerGame(new Random(1));
-        check(RunnerGame.LANE_COUNT == 5, "five lanes");
-        check(game.getTargetLane() == 2, "central starting lane");
+        check(RunnerGame.LANE_COUNT == 3, "three lanes");
+        check(game.getTargetLane() == 1, "central starting lane");
         game.start();
         for (int index = 0; index < 10; index++) {
             game.changeLane(-1);
@@ -61,9 +61,9 @@ public final class RunnerGameTest {
         for (int index = 0; index < 10; index++) {
             game.changeLane(1);
         }
-        check(game.getTargetLane() == 4, "right boundary");
-        check(RunnerGame.laneX(0) == -2.7f, "outer left lane position");
-        check(RunnerGame.laneX(4) == 2.7f, "outer right lane position");
+        check(game.getTargetLane() == 2, "right boundary");
+        check(RunnerGame.laneX(0) == -1.35f, "outer left lane position");
+        check(RunnerGame.laneX(2) == 1.35f, "outer right lane position");
     }
 
     private static void testCameraPlacement() {
@@ -103,7 +103,7 @@ public final class RunnerGameTest {
             check(game.getStepCount() == 5, "step count at " + fps);
             game.start();
             clearCourse(game);
-            game.spawnCoinArc(2, -4f);
+            game.spawnCoinArc(1, -4f);
             game.startJumpCharge();
             for (int i = 0; i < fps * 2; i++) game.update(1f / fps);
             check(game.getCoinCount() == RunnerGame.ARC_COIN_COUNT, "charged arc at " + fps);
@@ -260,7 +260,7 @@ public final class RunnerGameTest {
         RunnerGame game = new RunnerGame(new Random(41));
         game.start();
         clearCourse(game);
-        game.spawnCoinArc(2, -20f);
+        game.spawnCoinArc(1, -20f);
         check(game.getCoinItems().size() == RunnerGame.ARC_COIN_COUNT,
                 "arc contains seven coins");
         for (int index = 0; index < RunnerGame.ARC_COIN_COUNT; index++) {
@@ -269,7 +269,7 @@ public final class RunnerGameTest {
             float expectedY = RunnerGame.ARC_COIN_MIN_Y
                     + (RunnerGame.ARC_COIN_PEAK_Y - RunnerGame.ARC_COIN_MIN_Y)
                     * (float) Math.sin(progress * Math.PI);
-            check(coin.x == RunnerGame.laneX(2), "arc stays on its lane");
+            check(coin.x == RunnerGame.laneX(1), "arc stays on its lane");
             check(Math.abs(coin.z - (-20f - index * RunnerGame.ARC_COIN_SPACING)) < 0.0001f,
                     "arc spaces coins along the vector path");
             check(Math.abs(coin.y - expectedY) < 0.0001f, "arc follows its height curve");
@@ -284,7 +284,7 @@ public final class RunnerGameTest {
         RunnerGame simple = new RunnerGame(new Random(42));
         simple.start();
         clearCourse(simple);
-        simple.spawnCoinArc(2, -4f);
+        simple.spawnCoinArc(1, -4f);
         simple.jump();
         for (int index = 0; index < 24; index++) {
             simple.update(0.05f);
@@ -294,7 +294,7 @@ public final class RunnerGameTest {
         RunnerGame shortCharge = new RunnerGame(new Random(43));
         shortCharge.start();
         clearCourse(shortCharge);
-        shortCharge.spawnCoinArc(2, -4f);
+        shortCharge.spawnCoinArc(1, -4f);
         shortCharge.startJumpCharge();
         for (int index = 0; index < 2; index++) {
             shortCharge.update(0.05f);
@@ -308,7 +308,7 @@ public final class RunnerGameTest {
         RunnerGame charged = new RunnerGame(new Random(44));
         charged.start();
         clearCourse(charged);
-        charged.spawnCoinArc(2, -4f);
+        charged.spawnCoinArc(1, -4f);
         charged.startJumpCharge();
         for (int index = 0; index < 24; index++) {
             charged.update(0.05f);
@@ -359,7 +359,7 @@ public final class RunnerGameTest {
             int before = game.getObstacles().size();
             game.spawnRow(-50f - index * 8f);
             int added = game.getObstacles().size() - before;
-            check(added >= 1 && added <= 2, "spawn keeps at least three free lanes");
+            check(added >= 1 && added <= 2, "spawn keeps at least one free lane");
         }
     }
 
@@ -404,16 +404,16 @@ public final class RunnerGameTest {
         for (RunnerGame.Wave wave : game.getWaveItems()) {
             if (wave.laneCount == RunnerGame.LANE_COUNT && full == null) {
                 full = wave;
-            } else if (wave.laneCount == 3 && giant == null) {
+            } else if (wave.laneCount == 2 && giant == null) {
                 giant = wave;
             }
         }
         check(full != null, "full-width waves spawn");
-        check(giant != null, "three-lane giant waves spawn");
+        check(giant != null, "two-lane giant waves spawn");
         check(full != null && full.jumpable, "full wave can be jumped");
-        check(giant != null && !giant.jumpable && giant.height > 2f, "giant wave cannot be jumped");
-        check(giant != null && giant.firstLane >= 0 && giant.firstLane + 3 <= RunnerGame.LANE_COUNT,
-                "giant wave leaves two safe lanes");
+        check(giant != null && !giant.jumpable && giant.height > 5f, "giant wave cannot be jumped");
+        check(giant != null && giant.firstLane >= 0 && giant.firstLane + 2 <= RunnerGame.LANE_COUNT,
+                "giant wave leaves one safe lane");
     }
 
     private static void testWaveSpeeds() {
@@ -490,12 +490,12 @@ public final class RunnerGameTest {
                     RunnerGame.Obstacle.Kind.SALT));
         }
         game.getWaveItems().add(new RunnerGame.Wave(
-                0, 3, -20f, 0f, RunnerGame.MotionSpeed.FAST));
+                0, 2, -20f, 0f, RunnerGame.MotionSpeed.FAST));
         game.update(0.05f);
-        check(game.getObstacles().size() == 2,
-                "partial tsunami preserves both unimpacted lanes");
+        check(game.getObstacles().size() == 1,
+                "partial tsunami preserves one unimpacted lane");
         for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
-            check(obstacle.x == RunnerGame.laneX(3) || obstacle.x == RunnerGame.laneX(4),
+            check(obstacle.x == RunnerGame.laneX(2),
                     "only obstacles outside the wave remain");
         }
     }
@@ -514,13 +514,13 @@ public final class RunnerGameTest {
         }
         game.spawnWave(-60f);
         RunnerGame.Wave wave = game.getWaveItems().get(0);
-        check(wave.firstLane == 0 && wave.laneCount == 3,
-                "deterministic partial wave covers three left lanes");
-        check(game.getObstacles().size() == 2,
+        check(wave.firstLane == 0 && wave.laneCount == 2,
+                "deterministic partial wave covers two left lanes");
+        check(game.getObstacles().size() == 1,
                 "wave spawn preserves obstacles outside its lanes");
-        check(game.getCoinItems().size() == 2,
+        check(game.getCoinItems().size() == 1,
                 "wave spawn preserves coins outside its lanes");
-        check(game.getMatchaItems().size() == 2,
+        check(game.getMatchaItems().size() == 1,
                 "wave spawn preserves matcha outside its lanes");
         for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
             check(!wave.overlapsX(obstacle.x, obstacle.width),
@@ -562,12 +562,12 @@ public final class RunnerGameTest {
         for (int index = 0; index < 5; index++) {
             airborne.update(0.05f);
         }
-        RunnerGame.Wave giant = new RunnerGame.Wave(0, 3, 0f, 0f);
+        RunnerGame.Wave giant = new RunnerGame.Wave(0, 2, 0f, 0f);
         airborne.getWaveItems().add(giant);
         airborne.update(0.01f);
         check(airborne.getState() == RunnerGame.State.GAME_OVER, "giant wave hits even when airborne");
-        check(giant.coversX(RunnerGame.laneX(2)), "giant wave covers blocked lane");
-        check(!giant.coversX(RunnerGame.laneX(3)), "giant wave leaves adjacent safe lane");
+        check(giant.coversX(RunnerGame.laneX(1)), "giant wave covers blocked lane");
+        check(!giant.coversX(RunnerGame.laneX(2)), "giant wave leaves adjacent safe lane");
 
         RunnerGame safe = new RunnerGame(new Random(21));
         safe.start();
@@ -576,7 +576,7 @@ public final class RunnerGameTest {
         for (int index = 0; index < 20; index++) {
             safe.update(0.05f);
         }
-        safe.getWaveItems().add(new RunnerGame.Wave(0, 3, 0f, 0f));
+        safe.getWaveItems().add(new RunnerGame.Wave(0, 2, 0f, 0f));
         safe.update(0.01f);
         check(safe.getState() == RunnerGame.State.RUNNING, "lane change avoids giant wave");
     }
@@ -592,7 +592,7 @@ public final class RunnerGameTest {
         RunnerGame giant = new RunnerGame(new Random(23));
         giant.start();
         clearCourse(giant);
-        giant.getWaveItems().add(new RunnerGame.Wave(0, 3, -20f, 0f));
+        giant.getWaveItems().add(new RunnerGame.Wave(0, 2, -20f, 0f));
         giant.update(0.01f);
         check(giant.getWaveWarning() == 2, "giant wave asks for a lane change");
 
@@ -776,7 +776,7 @@ public final class RunnerGameTest {
         }
         check(greenDrop, "destroyed obstacle leaves a green coin");
         RunnerGame.Wave otherWave = new RunnerGame.Wave(
-                0, 3, wave.z, 0f, RunnerGame.MotionSpeed.NORMAL);
+                0, 2, wave.z, 0f, RunnerGame.MotionSpeed.NORMAL);
         previousSmoke=smokeCount(game);
         game.getWaveItems().add(otherWave);
         game.update(0.01f);
@@ -930,7 +930,7 @@ public final class RunnerGameTest {
             side.update(0.05f);
         }
         side.getObstacles().add(new RunnerGame.Obstacle(
-                RunnerGame.laneX(2), 0f, RunnerGame.LANE_WIDTH * 3f, 2.5f, 0.9f,
+                RunnerGame.laneX(1), 0f, RunnerGame.LANE_WIDTH * 3f, 2.5f, 0.9f,
                 RunnerGame.Obstacle.Kind.FORKS));
         side.slideDown();
         side.update(0.01f);

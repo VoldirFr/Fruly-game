@@ -43,7 +43,7 @@ final class HomeView extends ScrollView {
         setFillViewport(true);
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xfffff7e8, 0xeffff7e8, 0x55fff7e8, 0x00fff7e8, 0xeef1d5ae}
+                new int[]{OrchardStyle.CREAM, 0xeffff7e8, 0x55fff7e8, 0x00fff7e8, 0xeedbeedc}
         );
         setBackground(background);
 
@@ -60,7 +60,7 @@ final class HomeView extends ScrollView {
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         pseudoView = new TextView(context);
-        pseudoView.setTextColor(Color.rgb(120, 78, 48));
+        pseudoView.setTextColor(OrchardStyle.INK);
         pseudoView.setTextSize(16f);
         pseudoView.setTypeface(Typeface.DEFAULT_BOLD);
         pseudoView.setMaxLines(1);
@@ -72,7 +72,7 @@ final class HomeView extends ScrollView {
         ));
 
         coinsView = new TextView(context);
-        coinsView.setTextColor(Color.rgb(154, 106, 18));
+        coinsView.setTextColor(OrchardStyle.HONEY);
         coinsView.setTextSize(16f);
         coinsView.setTypeface(Typeface.DEFAULT_BOLD);
         coinsView.setMaxLines(1);
@@ -103,7 +103,7 @@ final class HomeView extends ScrollView {
 
         TextView logoView = new TextView(context);
         logoView.setText(R.string.menu_logo);
-        logoView.setTextColor(Color.rgb(201, 45, 73));
+        logoView.setTextColor(OrchardStyle.BERRY);
         logoView.setTextSize(30f);
         logoView.setTypeface(Typeface.DEFAULT_BOLD);
         logoView.setGravity(Gravity.CENTER);
@@ -114,7 +114,7 @@ final class HomeView extends ScrollView {
 
         TextView subtitleView = new TextView(context);
         subtitleView.setText(R.string.menu_subtitle);
-        subtitleView.setTextColor(Color.rgb(120, 78, 48));
+        subtitleView.setTextColor(OrchardStyle.INK);
         subtitleView.setTextSize(16f);
         subtitleView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
@@ -125,7 +125,7 @@ final class HomeView extends ScrollView {
         content.addView(subtitleView, subtitleParams);
 
         skinView = new TextView(context);
-        skinView.setTextColor(Color.rgb(105, 90, 160));
+        skinView.setTextColor(OrchardStyle.LEAF);
         skinView.setTextSize(16f);
         skinView.setTypeface(Typeface.DEFAULT_BOLD);
         skinView.setGravity(Gravity.CENTER);
@@ -136,7 +136,7 @@ final class HomeView extends ScrollView {
         skinViewParams.setMargins(0, 0, 0, dp(12));
         content.addView(skinView, skinViewParams);
 
-        addButton(content, R.string.menu_tutorial, 0xff695aa0, v -> listener.onTutorial());
+        addButton(content, R.string.menu_tutorial, OrchardStyle.PINE, v -> listener.onTutorial());
         // The player stands at about 60% of the viewport. Keep this strip free.
         content.addView(new Space(context), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(115), 1f));
@@ -145,7 +145,7 @@ final class HomeView extends ScrollView {
         playRow.setOrientation(LinearLayout.HORIZONTAL);
         playRow.setGravity(Gravity.CENTER_VERTICAL);
         Button playButton = addButton(playRow, R.string.menu_play,
-                Color.rgb(201, 45, 73), view -> listener.onPlay());
+                OrchardStyle.BERRY, view -> listener.onPlay());
         LinearLayout.LayoutParams playParams =
                 (LinearLayout.LayoutParams) playButton.getLayoutParams();
         playParams.width = 0;
@@ -156,10 +156,7 @@ final class HomeView extends ScrollView {
         skinsButton.setImageResource(R.drawable.ic_skins);
         skinsButton.setContentDescription(getContext().getText(R.string.menu_skins));
         skinsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
-        GradientDrawable skinsBackground = new GradientDrawable();
-        skinsBackground.setColor(Color.rgb(105, 90, 160));
-        skinsBackground.setCornerRadius(dp(14));
-        skinsButton.setBackground(skinsBackground);
+        skinsButton.setBackground(OrchardStyle.button(OrchardStyle.LEAF, dp(22)));
         skinsButton.setOnClickListener(view -> listener.onSkins());
         LinearLayout.LayoutParams skinsParams = new LinearLayout.LayoutParams(dp(56), dp(56));
         skinsParams.setMargins(dp(4), dp(8), dp(12), dp(8));
@@ -172,8 +169,8 @@ final class HomeView extends ScrollView {
         LinearLayout stores = new LinearLayout(context);
         stores.setBaselineAligned(false);
         content.addView(stores, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        Button shop = addButton(stores, R.string.menu_shop, 0xff98560a, v -> listener.onShop());
-        Button lab = addButton(stores, R.string.menu_laboratory, 0xff16747c, v -> listener.onLaboratory());
+        Button shop = addButton(stores, R.string.menu_shop, OrchardStyle.HONEY, v -> listener.onShop());
+        Button lab = addButton(stores, R.string.menu_laboratory, OrchardStyle.LEAF, v -> listener.onLaboratory());
         for (Button store : new Button[]{shop, lab}) {
             store.setTextSize(16f);
             store.setMinHeight(dp(52));
@@ -184,8 +181,12 @@ final class HomeView extends ScrollView {
             store.setLayoutParams(lp);
         }
         recordView = new TextView(context);
-        recordView.setTextColor(0xff59331b);
-        recordView.setBackgroundColor(0xfff8e5c7);
+        recordView.setTextColor(OrchardStyle.PINE);
+        GradientDrawable recordChip = new GradientDrawable();
+        recordChip.setColor(OrchardStyle.MINT);
+        recordChip.setCornerRadius(dp(18));
+        recordView.setBackground(recordChip);
+        recordView.setPadding(dp(6),dp(5),dp(6),dp(5));
         recordView.setTextSize(14f);
         recordView.setGravity(Gravity.CENTER);
         content.addView(recordView, new LinearLayout.LayoutParams(
@@ -226,10 +227,8 @@ final class HomeView extends ScrollView {
         button.setTextSize(18f);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setAllCaps(false);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(color);
-        background.setCornerRadius(dp(14));
-        button.setBackground(background);
+        button.setBackground(OrchardStyle.button(color, dp(22)));
+        button.setElevation(dp(3));
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

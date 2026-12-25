@@ -26,9 +26,11 @@ final class RunnerGame {
         }
     }
 
-    static final int LANE_COUNT = 5;
+    static final int LANE_COUNT = 3;
+    static final int CENTER_LANE = LANE_COUNT / 2;
     static final int COIN_DENSITY_DIVISOR = 3;
     static final float LANE_WIDTH = 1.35f;
+    static final float TRACK_WIDTH = LANE_COUNT * LANE_WIDTH;
     static final float PLAYER_Z = 0f;
     static final float PLANK_LENGTH = 4f;
     static final float SPAWN_Z = -68f;
@@ -183,10 +185,10 @@ final class RunnerGame {
             this.phase = phase;
             previousZ = z;
             this.motionSpeed = motionSpeed;
-            x = (firstLane + (laneCount - 1) * 0.5f - 2f) * LANE_WIDTH;
+            x = (firstLane + (laneCount - 1) * 0.5f - CENTER_LANE) * LANE_WIDTH;
             width = laneCount * LANE_WIDTH;
             jumpable = laneCount == LANE_COUNT;
-            height = jumpable ? 0.85f : 2.35f;
+            height = jumpable ? 0.85f : 5.2f;
             depth = jumpable ? 0.85f : 1.15f;
         }
 
@@ -251,11 +253,12 @@ final class RunnerGame {
     private volatile int coinCount;
     private volatile int stepCount;
     private volatile int waveWarning;
+    private volatile int safeLane = -1;
     private volatile float matchaEffectTime;
     private volatile boolean matchaUnlocked;
     private float matchaSpawnTimer;
     private float matchaBubbleTimer;
-    private int targetLane = 2;
+    private int targetLane = CENTER_LANE;
     private float playerX;
     private float targetX;
     private float playerY;
@@ -311,10 +314,11 @@ final class RunnerGame {
         coinCount = 0;
         stepCount = 0;
         waveWarning = 0;
+        safeLane = -1;
         matchaEffectTime = 0f;
         matchaSpawnTimer = 8f;
         matchaBubbleTimer = 0f;
-        targetLane = 2;
+        targetLane = CENTER_LANE;
         playerX = laneX(targetLane);
         targetX = playerX;
         playerY = 0f;
@@ -387,7 +391,8 @@ final class RunnerGame {
         introTime += delta;
         elapsed += delta;
         runPhase += delta * 5f;
-        glassAngle = Math.min(105f, Math.max(0f, (introTime - 0.7f) * 75f));
+        float tip = clamp((introTime-.55f)/1.95f,0f,1f);
+        glassAngle = 105f*tip*tip*(3f-2f*tip);
         if (introTime > 1.4f) {
             waterZ = Math.max(2.2f, 3.4f - (introTime - 1.4f) * 0.8f);
         }
@@ -614,8 +619,11 @@ final class RunnerGame {
             Obstacle obstacle = iterator.next();
             for (Wave wave : waves) {
                 boolean redirected = wave.matchaRedirectTime > 0f;
-                if (Math.abs(obstacle.z - wave.z) < 2.5f
-                        && wave.overlapsX(obstacle.x, obstacle.width)) {
+                // Do not trap a runner in the only escape lane as a fast wall catches a row.
+                boolean escape = !redirected && !wave.jumpable && wave.z > -15f
+                        && wave.z < 1f && Math.abs(obstacle.z-wave.z)<Math.max(3f,speed*.32f);
+                if (escape || (Math.abs(obstacle.z - wave.z) < 2.5f
+                        && wave.overlapsX(obstacle.x, obstacle.width))) {
                     if (redirected) {
                         addGreenCoin(obstacle.x, obstacle.z);
                         smoke(obstacle.x, .68f, obstacle.z);
@@ -715,18 +723,21 @@ final class RunnerGame {
     }
 
     private void updateWaveWarning() {
-        int warning = 0;
+        waveWarning = 0;
+        safeLane = -1;
+        float nearest = Float.POSITIVE_INFINITY;
         for (Wave wave : waves) {
-            float warningDistance = 35f * wave.motionSpeed.multiplier;
-            if (wave.z > -warningDistance && wave.z < -5f) {
-                if (!wave.jumpable) {
-                    warning = 2;
-                    break;
-                }
-                warning = 1;
-            }
+            if (wave.matchaRedirectTime > 0f || wave.z >= -.25f) continue;
+            float distance = -wave.z / wave.motionSpeed.multiplier;
+            if (distance >= Math.max(35f, speed*1.35f) || distance >= nearest) continue;
+            nearest = distance;
+            waveWarning = wave.jumpable ? 1 : 2;
+            safeLane = wave.jumpable ? -1 : wave.firstLane == 0 ? LANE_COUNT-1 : 0;
         }
-        waveWarning = warning;
+    }
+
+    int getSafeLane() {
+        return safeLane;
     }
 
     private void recycleObjects() {
@@ -889,6 +900,7 @@ final class RunnerGame {
         rollTime = 0f;
         fastFalling = false;
         waveWarning = 0;
+        safeLane = -1;
         matchaEffectTime = 0f;
         matchaBubbleTimer = 0f;
     }
@@ -954,9 +966,9 @@ final class RunnerGame {
                     depth = 0.62f;
                     break;
                 case GLASS:
-                    width = 0.72f;
-                    height = 0.88f;
-                    depth = 0.72f;
+                    width = 1.02f;
+                    height = 1.36f;
+                    depth = 1.02f;
                     break;
                 case SALT:
                 default:
@@ -969,7 +981,7 @@ final class RunnerGame {
         }
 
         int freeLaneCount = 0;
-        int lastFreeLane = 2;
+        int lastFreeLane = CENTER_LANE;
         boolean[] coinPlaced = new boolean[LANE_COUNT];
         for (int lane = 0; lane < LANE_COUNT; lane++) {
             if (!blocked[lane]) {
@@ -1003,8 +1015,7 @@ final class RunnerGame {
                 return;
             }
         }
-        int firstLane = random.nextInt(LANE_COUNT - 2);
-        int middleLane = firstLane + 1;
+        int middleLane = CENTER_LANE;
         obstacles.add(new Obstacle(
                 laneX(middleLane),
                 z,
@@ -1046,8 +1057,8 @@ final class RunnerGame {
 
     void spawnWave(float z) {
         boolean fullWidth = random.nextBoolean();
-        int firstLane = fullWidth ? 0 : random.nextInt(LANE_COUNT - 2);
-        int laneCount = fullWidth ? LANE_COUNT : 3;
+        int laneCount = fullWidth ? LANE_COUNT : LANE_COUNT - 1;
+        int firstLane = fullWidth ? 0 : random.nextInt(LANE_COUNT - laneCount + 1);
         MotionSpeed[] speeds = MotionSpeed.values();
         MotionSpeed motionSpeed = speeds[random.nextInt(speeds.length)];
         float phase = random.nextFloat() * 6.2831855f;
@@ -1213,7 +1224,7 @@ final class RunnerGame {
     }
 
     static float laneX(int lane) {
-        return (lane - 2) * LANE_WIDTH;
+        return (lane - CENTER_LANE) * LANE_WIDTH;
     }
 
     State getState() {

@@ -27,8 +27,8 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 @SuppressLint("ViewConstructor")
 abstract class CatalogView extends LinearLayout {
     static final int COLUMNS = 4;
-    private static final int INK = 0xff523526;
-    private static final int GOLD = 0xff855009;
+    private static final int INK = OrchardStyle.INK;
+    private static final int GOLD = OrchardStyle.HONEY;
     private final TextView balance;
     private final LinearLayout rows;
     private final List<Product> products = new ArrayList<>();
@@ -66,7 +66,7 @@ abstract class CatalogView extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(dp(12), dp(12), dp(12), 0);
         setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xfffff8ea, 0xfff6dfc0}));
+                new int[]{OrchardStyle.CREAM, OrchardStyle.MINT}));
 
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -205,7 +205,7 @@ abstract class CatalogView extends LinearLayout {
             }
         });
         panel.addView(buy);
-        Button cancel = button(getContext().getString(R.string.back), 0xfff5e9d8, INK);
+        Button cancel = button(getContext().getString(R.string.back), OrchardStyle.MINT, INK);
         cancel.setOnClickListener(v -> dialog.dismiss());
         panel.addView(cancel);
         dialog.setContentView(scroll);
@@ -262,7 +262,7 @@ abstract class CatalogView extends LinearLayout {
         b.setTextColor(foreground);
         b.setTextSize(16);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setBackground(box(background, 14));
+        b.setBackground(foreground == Color.WHITE ? OrchardStyle.button(background,dp(20)) : box(background,20));
         b.setMinHeight(dp(50));
         b.setPadding(dp(4),dp(8),dp(4),dp(8));
         LayoutParams lp = new LayoutParams(MATCH_PARENT, WRAP_CONTENT);
@@ -274,6 +274,7 @@ abstract class CatalogView extends LinearLayout {
     private GradientDrawable box(int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
+        if(color==Color.WHITE) shape.setStroke(dp(1),0xffD3E5D4);
         shape.setCornerRadius(dp(radius));
         return shape;
     }

@@ -40,6 +40,9 @@ public final class MeshTest {
             validateMesh(names[index], meshes[index]);
         }
         testCupPrint();
+        testPour();
+        validateMesh("salt",Mesh.shaker(false));
+        validateMesh("pepper",Mesh.shaker(true));
         testArmContinuity();
         testOutwardNormals();
         testCoinShape();
@@ -69,6 +72,32 @@ public final class MeshTest {
         }
         check(finite, name + " has only finite vertex values");
         check(unitNormals, name + " has unit normals");
+    }
+
+    private static void testPour() throws Exception {
+        GlassPour pour = new GlassPour();
+        for(int angle=0;angle<=105;angle++) {
+            pour.pose(angle);
+            check(pour.lipY>0, "rim stays above table");
+            Mesh liquid=pour.liquid();
+            if(angle>=85) {
+                check(liquid==null,"tumbler drains");
+                continue;
+            }
+            validateMesh("liquid",liquid);
+            FloatBuffer v=buffer(liquid);
+            boolean level=true;
+            for(int i=0;i<count(liquid);i++) {
+                float h=pour.sin*v.get(i*10)+pour.cos*v.get(i*10+1);
+                level &= h<=pour.level+.0001f;
+                if(i%12>=6 && i%12<9) level &= Math.abs(h-pour.level)<.0001f;
+            }
+            check(level,"horizontal free surface");
+            if(angle>=33) {
+                check(Math.abs(pour.y+GlassPour.SCALE*pour.level-pour.lipY)<.001f,"water touches lip");
+                check(Math.abs(pour.lipX-pour.drift())<2.1f,"jet hits table");
+            }
+        }
     }
 
     private static void testCupPrint() throws Exception {

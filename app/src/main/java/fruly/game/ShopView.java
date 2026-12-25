@@ -13,7 +13,7 @@ final class ShopView extends CatalogView {
 
     ShopView(Context context, PlayerProfile profile, Listener listener) {
         super(context, profile, R.string.menu_shop, R.string.shop_skins_hint,
-                0xff935210, listener::onBackRequested);
+                OrchardStyle.PINE, listener::onBackRequested);
         addSkin(SkinCatalog.Id.MANGO, R.string.mango_short, R.string.skin_mango_description,
                 0xffb04b04, listener);
         addSkin(SkinCatalog.Id.PASSION_FRUIT, R.string.passion_short, R.string.skin_passion_description,
@@ -23,7 +23,7 @@ final class ShopView extends CatalogView {
         addSkin(SkinCatalog.Id.PINEAPPLE, R.string.pineapple_short, R.string.skin_pineapple_description,
                 0xff956107, listener);
         addSkin(SkinCatalog.Id.FIG, R.string.fig_short, R.string.skin_fig_description,
-                0xff74377b, listener);
+                0xff22583d, listener);
         addSkin(SkinCatalog.Id.PEACH, R.string.peach_short, R.string.skin_peach_description,
                 0xffbf4174, listener);
         addSkin(SkinCatalog.Id.DRAGON_FRUIT, R.string.dragon_short, R.string.skin_dragon_description,

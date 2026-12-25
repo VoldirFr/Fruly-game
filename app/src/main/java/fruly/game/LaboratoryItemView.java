@@ -37,6 +37,7 @@ final class LaboratoryItemView extends GLSurfaceView {
         private static final String VERTEX_SHADER =
                 "uniform mat4 uModel;\n" +
                 "uniform mat4 uViewProjection;\n" +
+                "varying vec3 vLocal;\n" +
                 "attribute vec4 aPosition;\n" +
                 "attribute vec3 aNormal;\n" +
                 "attribute vec4 aColor;\n" +
@@ -55,17 +56,19 @@ final class LaboratoryItemView extends GLSurfaceView {
                 "  vSpecular = pow(max(dot(reflected, viewDirection), 0.0), 24.0);\n" +
                 "  vRim = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.0);\n" +
                 "  vLight = 0.62 + 0.38 * diffuse;\n" +
+                "  vLocal=aPosition.xyz;\n" +
                 "  vColor = aColor;\n" +
                 "}\n";
 
         private static final String FRAGMENT_SHADER =
-                "precision mediump float;\n" +
+                "precision mediump float;\n" + CupPrint.GLSL +
+                "varying vec3 vLocal;\n" +
                 "varying vec4 vColor;\n" +
                 "varying float vLight;\n" +
                 "varying float vSpecular;\n" +
                 "varying float vRim;\n" +
                 "void main() {\n" +
-                "  vec3 lit = vColor.rgb * (vLight + vSpecular * 0.14);\n" +
+                "  vec3 lit = cupInk(vColor.rgb,vLocal) * (vLight + vSpecular * 0.14);\n" +
                 "  lit += vec3(vSpecular * 0.03 + vRim * 0.025);\n" +
                 "  gl_FragColor = vec4(lit, vColor.a);\n" +
                 "}\n";
@@ -74,8 +77,6 @@ final class LaboratoryItemView extends GLSurfaceView {
         private final float[] view = new float[16];
         private final float[] viewProjection = new float[16];
         private final float[] model = new float[16];
-        private final float[] local = new float[16];
-        private final float[] partModel = new float[16];
 
         private volatile boolean hostPaused;
         private long lastFrameNanos;
@@ -87,7 +88,6 @@ final class LaboratoryItemView extends GLSurfaceView {
         private int modelHandle;
         private int viewProjectionHandle;
         private Mesh cup;
-        private Mesh lid;
 
         void setHostPaused(boolean hostPaused) {
             this.hostPaused = hostPaused;
@@ -106,7 +106,6 @@ final class LaboratoryItemView extends GLSurfaceView {
             modelHandle = GLES20.glGetUniformLocation(program, "uModel");
             viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
             cup = Mesh.takeawayCup();
-            lid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
             lastFrameNanos = 0L;
         }
 
@@ -154,12 +153,6 @@ final class LaboratoryItemView extends GLSurfaceView {
             Matrix.scaleM(model, 0, 1.15f, 1.15f, 1.15f);
             Matrix.translateM(model, 0, 0f, -0.46f, 0f);
             drawMesh(cup, model);
-
-            Matrix.setIdentityM(local, 0);
-            Matrix.translateM(local, 0, 0f, 0.80f, 0f);
-            Matrix.scaleM(local, 0, 0.74f, 0.12f, 0.74f);
-            Matrix.multiplyMM(partModel, 0, model, 0, local, 0);
-            drawMesh(lid, partModel);
 
         }
 

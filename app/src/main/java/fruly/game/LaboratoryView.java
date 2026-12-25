@@ -13,7 +13,7 @@ final class LaboratoryView extends CatalogView {
 
     LaboratoryView(Context context, PlayerProfile profile, Listener listener) {
         super(context, profile, R.string.menu_laboratory, R.string.laboratory_hint,
-                0xff12646b, listener::onBackRequested);
+                OrchardStyle.PINE, listener::onBackRequested);
         addProduct(new Product(context.getString(R.string.matcha_name), R.string.matcha_short,
                 R.string.matcha_description, MatchaProduct.COST, 0xff22704c) {
             @Override GLSurfaceView preview(Context ctx) { return new LaboratoryItemView(ctx); }

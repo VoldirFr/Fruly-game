@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
     private void reveal() {
         ViewGroup root = findViewById(android.R.id.content);
         View veil = new View(this);
-        veil.setBackgroundColor(0xfffff7e8);
+        veil.setBackgroundColor(OrchardStyle.CREAM);
         veil.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root.addView(veil, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -125,11 +125,11 @@ public class MainActivity extends Activity {
         homeView = null;
         LinearLayout layout = createScreenLayout();
         addText(layout, getString(R.string.registration_title), 32f,
-                Color.rgb(201, 45, 73), true);
+                OrchardStyle.BERRY, true);
         addText(layout, getString(R.string.registration_message), 17f,
-                Color.rgb(120, 78, 48), false);
+                OrchardStyle.INK, false);
         EditText pseudoInput = addPseudoInput(layout, "");
-        addButton(layout, R.string.registration_button, Color.rgb(201, 45, 73), view -> {
+        addButton(layout, R.string.registration_button, OrchardStyle.BERRY, view -> {
             if (playerProfile.setPseudo(pseudoInput.getText().toString())) {
                 showHome();
             } else {
@@ -303,24 +303,24 @@ public class MainActivity extends Activity {
         homeView = null;
         LinearLayout layout = createScreenLayout();
         addText(layout, getString(R.string.tutorial_title), 32f,
-                Color.rgb(105, 90, 160), true);
+                OrchardStyle.LEAF, true);
         addText(layout, getString(R.string.tutorial_controls), 18f,
-                Color.rgb(120, 78, 48), false);
-        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+                OrchardStyle.INK, false);
+        addButton(layout, R.string.back, OrchardStyle.INK, view -> showHome());
     }
 
     private void showSettings() {
         homeView = null;
         LinearLayout layout = createScreenLayout();
         addText(layout, getString(R.string.settings_title), 32f,
-                Color.rgb(120, 78, 48), true);
+                OrchardStyle.INK, true);
         addText(layout, getString(R.string.settings_pseudo), 17f,
-                Color.rgb(120, 78, 48), true);
+                OrchardStyle.INK, true);
         EditText pseudoInput = addPseudoInput(layout, playerProfile.getPseudo());
 
         Switch soundSwitch = new Switch(this);
         soundSwitch.setText(R.string.settings_sound);
-        soundSwitch.setTextColor(Color.rgb(120, 78, 48));
+        soundSwitch.setTextColor(OrchardStyle.INK);
         soundSwitch.setTextSize(18f);
         soundSwitch.setChecked(playerProfile.isSoundEnabled());
         soundSwitch.setPadding(0, dp(12), 0, dp(12));
@@ -331,9 +331,9 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        addButton(layout, R.string.settings_enter_code, Color.rgb(105, 90, 160),
+        addButton(layout, R.string.settings_enter_code, OrchardStyle.LEAF,
                 view -> showPromoCodeDialog());
-        addButton(layout, R.string.settings_save, Color.rgb(201, 45, 73), view -> {
+        addButton(layout, R.string.settings_save, OrchardStyle.BERRY, view -> {
             if (playerProfile.setPseudo(pseudoInput.getText().toString())) {
                 Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show();
                 showHome();
@@ -341,7 +341,7 @@ public class MainActivity extends Activity {
                 pseudoInput.setError(getString(R.string.registration_error));
             }
         });
-        addButton(layout, R.string.back, Color.rgb(120, 78, 48), view -> showHome());
+        addButton(layout, R.string.back, OrchardStyle.INK, view -> showHome());
     }
 
     private void showPromoCodeDialog() {
@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
         scrollView.setFillViewport(true);
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFFFFF7E8, 0xFFF1D5AE}
+                new int[]{OrchardStyle.CREAM, OrchardStyle.MINT}
         );
         scrollView.setBackground(background);
         LinearLayout layout = new LinearLayout(this);
@@ -482,10 +482,8 @@ public class MainActivity extends Activity {
         button.setTextSize(18f);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setAllCaps(false);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(color);
-        background.setCornerRadius(dp(14));
-        button.setBackground(background);
+        button.setBackground(OrchardStyle.button(color, dp(22)));
+        button.setElevation(dp(3));
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

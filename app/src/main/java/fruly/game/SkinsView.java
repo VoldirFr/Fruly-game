@@ -37,7 +37,7 @@ final class SkinsView extends FrameLayout {
         scrollView.setFillViewport(true);
         scrollView.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFFFFF7E8, 0xFFF1D5AE}
+                new int[]{OrchardStyle.CREAM, OrchardStyle.MINT}
         ));
         addView(scrollView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -53,19 +53,19 @@ final class SkinsView extends FrameLayout {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
         addText(content, getContext().getString(R.string.skins_title),
-                32f, Color.rgb(105, 90, 160), true);
+                32f, OrchardStyle.LEAF, true);
         addText(content, getContext().getString(R.string.skins_hint),
-                16f, Color.rgb(120, 78, 48), false);
+                16f, OrchardStyle.INK, false);
         previewView = new SkinPreviewView(context, playerProfile.getSelectedSkin());
         content.addView(previewView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(220)
         ));
-        selectedView = addText(content, "", 20f, Color.rgb(105, 90, 160), true);
+        selectedView = addText(content, "", 20f, OrchardStyle.LEAF, true);
         for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
             addSkinCard(content, skin);
         }
-        addButton(content, R.string.back, Color.rgb(120, 78, 48),
+        addButton(content, R.string.back, OrchardStyle.INK,
                 view -> listener.onBackRequested());
         refresh();
     }
@@ -93,7 +93,7 @@ final class SkinsView extends FrameLayout {
             boolean isSelected = selected == skin;
             card.setBackground(roundRect(
                     Color.WHITE,
-                    isSelected ? colorFor(skin) : Color.rgb(218, 190, 155),
+                    isSelected ? colorFor(skin) : 0xffC7DDC7,
                     isSelected ? 3 : 1
             ));
             card.setElevation(dp(isSelected ? 5 : 2));
@@ -127,7 +127,7 @@ final class SkinsView extends FrameLayout {
         cardParams.setMargins(0, dp(8), 0, dp(10));
         content.addView(card, cardParams);
         addText(card, skin.displayName, 20f, colorFor(skin), true);
-        TextView statusView = addText(card, "", 15f, Color.rgb(120, 78, 48), false);
+        TextView statusView = addText(card, "", 15f, OrchardStyle.INK, false);
         Button actionButton = addButton(card, R.string.skin_select, colorFor(skin), view -> {
             if (playerProfile.selectSkin(skin)) {
                 previewView.setSkin(skin);
@@ -154,19 +154,19 @@ final class SkinsView extends FrameLayout {
     private int colorFor(SkinCatalog.Id skin) {
         switch (skin) {
             case PEACH: return 0xffbf4174;
-            case FIG: return 0xff74377b;
+            case FIG: return 0xff22583d;
             case PINEAPPLE: return 0xff956107;
             case MANGO: return Color.rgb(176, 75, 4);
             case BANANA: return Color.rgb(146, 97, 27);
             case KIWI:
                 return Color.rgb(105, 145, 55);
             case PASSION_FRUIT:
-                return Color.rgb(184, 126, 20);
+                return OrchardStyle.HONEY;
             case DRAGON_FRUIT:
                 return Color.rgb(190, 35, 125);
             case STRAWBERRY:
             default:
-                return Color.rgb(201, 45, 73);
+                return OrchardStyle.BERRY;
         }
     }
 

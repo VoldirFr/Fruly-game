@@ -244,7 +244,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             super(context);
             setWillNotDraw(false);
             setBackgroundColor(Color.TRANSPARENT);
-            setContentDescription("Fraise Runner 3D. Cinq voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. Glisse vers le bas pour descendre vite ou faire une roulade. À la fin, choisis Rejouer ou Menu principal.");
+            setContentDescription("Fraise Runner 3D. Trois voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. Glisse vers le bas pour descendre vite ou faire une roulade. À la fin, choisis Rejouer ou Menu principal.");
         }
 
         @Override
@@ -289,11 +289,15 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         }
 
         private void drawHud(Canvas canvas) {
+            buttonPaint.setStyle(Paint.Style.FILL);
+            buttonPaint.setColor(0xe3134939);
+            canvas.drawRoundRect(width*.20f,height*.022f,width*.80f,
+                    height*(game.getMatchaEffectTime()>0f?.24f:.205f),width*.064f,width*.064f,buttonPaint);
             drawPauseButton(canvas);
             drawFitText(canvas, game.getStepCount() + " PAS", width * 0.5f, height * 0.11f,
                     sp(46), width * 0.50f, Color.WHITE, Paint.Align.CENTER, true, true);
             drawFitText(canvas, "RECORD  " + bestSteps + " PAS", width * 0.5f, height * 0.155f,
-                    sp(15), width * 0.46f, 0xfffef3df, Paint.Align.CENTER, true, true);
+                    sp(15), width * 0.46f, OrchardStyle.CREAM, Paint.Align.CENTER, true, true);
             drawFitText(canvas, "COMPTE  " + coinLabel(playerCoins).toUpperCase(java.util.Locale.FRENCH), width * 0.5f, height * 0.19f,
                     sp(16), width * 0.52f, 0xffffdb79, Paint.Align.CENTER, true, true);
             float matchaTime = game.getMatchaEffectTime();
@@ -304,11 +308,16 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             int waveWarning = game.getWaveWarning();
             if (waveWarning != 0) {
-                String message = waveWarning == 2 ? "CHANGE DE VOIE !" : "SAUTE !";
-                int color = waveWarning == 2 ? Color.rgb(255, 224, 224) : Color.rgb(231, 247, 255);
-                float warningY = matchaTime > 0f ? height * 0.29f : height * 0.25f;
-                drawFitText(canvas, message, width * 0.5f, warningY,
-                        sp(25), width * 0.82f, color, Paint.Align.CENTER, true, true);
+                boolean wall = waveWarning == 2;
+                int safe = game.getSafeLane();
+                String message = !wall ? "SAUTE !" : safe == 0 ? "← VOIE GAUCHE" : "VOIE DROITE →";
+                float warningY = matchaTime > 0f ? height*.297f : height*.262f;
+                buttonPaint.setStyle(Paint.Style.FILL);
+                buttonPaint.setColor(wall ? OrchardStyle.BERRY : OrchardStyle.PINE);
+                canvas.drawRoundRect(width*.115f,warningY-height*.042f,width*.885f,
+                        warningY+height*.018f,height*.03f,height*.03f,buttonPaint);
+                drawFitText(canvas,message,width*.5f,warningY,Math.min(sp(22),height*.038f),
+                        width*.70f,OrchardStyle.CREAM,Paint.Align.CENTER,true,false);
             }
         }
 
@@ -317,13 +326,13 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             panel.set(width * 0.10f, height * 0.35f, width * 0.90f, height * 0.68f);
             drawPanel(canvas, panel);
             drawFitText(canvas, "PAUSE", width * 0.5f, height * 0.44f,
-                    sp(40), width * 0.70f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+                    sp(40), width * 0.70f, OrchardStyle.INK, Paint.Align.CENTER, true, false);
             drawFitText(canvas, game.getStepCount() + " pas", width * 0.5f, height * 0.52f,
-                    sp(24), width * 0.70f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+                    sp(24), width * 0.70f, OrchardStyle.INK, Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Compte : " + coinLabel(playerCoins), width * 0.5f, height * 0.58f,
-                    sp(18), width * 0.70f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
+                    sp(18), width * 0.70f, OrchardStyle.HONEY, Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Touche pour reprendre", width * 0.5f, height * 0.64f,
-                    sp(17), width * 0.72f, Color.rgb(78, 45, 24), Paint.Align.CENTER, false, false);
+                    sp(17), width * 0.72f, OrchardStyle.INK, Paint.Align.CENTER, false, false);
         }
 
         private void drawGameOver(Canvas canvas) {
@@ -331,34 +340,34 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             panel.set(width * 0.08f, height * 0.25f, width * 0.92f, height * 0.79f);
             drawPanel(canvas, panel);
             drawFitText(canvas, "TERMINÉ", width * 0.5f, height * 0.34f,
-                    sp(42), width * 0.74f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+                    sp(42), width * 0.74f, OrchardStyle.INK, Paint.Align.CENTER, true, false);
             if (game.getStepCount() > roundStartBestSteps && game.getStepCount() > 0) {
                 drawFitText(canvas, "NOUVEAU RECORD !", width * 0.5f, height * 0.40f,
-                        sp(17), width * 0.74f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
+                        sp(17), width * 0.74f, OrchardStyle.HONEY, Paint.Align.CENTER, true, false);
             }
             drawFitText(canvas, game.getStepCount() + " pas", width * 0.5f, height * 0.47f,
-                    sp(30), width * 0.74f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
+                    sp(30), width * 0.74f, OrchardStyle.INK, Paint.Align.CENTER, true, false);
             drawFitText(canvas, "+" + coinLabel(game.getCoinCount()), width * 0.5f, height * 0.535f,
-                    sp(22), width * 0.74f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
+                    sp(22), width * 0.74f, OrchardStyle.HONEY, Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Compte : " + playerCoins + "  •  Record : " + bestSteps + " pas",
                     width * 0.5f, height * 0.585f, sp(16), width * 0.76f,
-                    Color.rgb(78, 45, 24), Paint.Align.CENTER, false, false);
+                    OrchardStyle.INK, Paint.Align.CENTER, false, false);
             buttonPaint.setStyle(Paint.Style.FILL);
-            buttonPaint.setColor(Color.rgb(211, 74, 75));
+            buttonPaint.setColor(OrchardStyle.BERRY);
             canvas.drawRoundRect(restartButton, height * 0.025f, height * 0.025f, buttonPaint);
             drawFitText(canvas, "REJOUER", restartButton.centerX(), restartButton.centerY() + sp(7f),
                     sp(20), restartButton.width() * 0.88f, Color.WHITE, Paint.Align.CENTER, true, false);
-            buttonPaint.setColor(Color.rgb(45, 139, 150));
+            buttonPaint.setColor(OrchardStyle.LEAF);
             canvas.drawRoundRect(menuButton, height * 0.025f, height * 0.025f, buttonPaint);
             drawFitText(canvas, "MENU PRINCIPAL", menuButton.centerX(), menuButton.centerY() + sp(7f),
                     sp(18), menuButton.width() * 0.90f, Color.WHITE, Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Choisis une action", width * 0.5f, height * 0.76f,
-                    sp(15), width * 0.74f, Color.rgb(105, 75, 50), Paint.Align.CENTER, false, false);
+                    sp(15), width * 0.74f, OrchardStyle.PINE, Paint.Align.CENTER, false, false);
         }
 
         private void drawDarkOverlay(Canvas canvas) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.argb(115, 48, 25, 12));
+            paint.setColor(Color.argb(115, 13, 52, 40));
             canvas.drawRect(0f, 0f, width, height, paint);
         }
 
@@ -373,7 +382,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             float centerX = pauseButton.centerX();
             float centerY = pauseButton.centerY();
             float size = pauseButton.width();
-            buttonPaint.setColor(Color.rgb(78, 45, 24));
+            buttonPaint.setColor(OrchardStyle.INK);
             buttonPaint.setStyle(Paint.Style.FILL);
             if (game.getState() == RunnerGame.State.PAUSED) {
                 path.reset();
@@ -398,7 +407,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             float centerY = soundButton.centerY();
             float size = soundButton.width();
             buttonPaint.setStyle(Paint.Style.FILL);
-            buttonPaint.setColor(Color.rgb(78, 45, 24));
+            buttonPaint.setColor(OrchardStyle.INK);
             temporaryLeft.set(centerX - size * 0.22f, centerY - size * 0.09f,
                     centerX - size * 0.08f, centerY + size * 0.09f);
             canvas.drawRect(temporaryLeft, buttonPaint);
@@ -417,7 +426,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                         centerX + size * 0.30f, centerY + size * 0.20f);
                 canvas.drawArc(temporaryRight, -55f, 110f, false, buttonPaint);
             } else {
-                buttonPaint.setColor(Color.rgb(211, 74, 75));
+                buttonPaint.setColor(OrchardStyle.BERRY);
                 canvas.drawLine(centerX + size * 0.15f, centerY - size * 0.18f,
                         centerX + size * 0.34f, centerY + size * 0.18f, buttonPaint);
                 canvas.drawLine(centerX + size * 0.34f, centerY - size * 0.18f,
@@ -454,7 +463,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     : preferredSize;
             paint.setTextSize(size);
             if (shadow) {
-                paint.setColor(Color.argb(120, 48, 25, 12));
+                paint.setColor(Color.argb(120, 13, 52, 40));
                 canvas.drawText(text, x, y + size * 0.055f, paint);
             }
             paint.setColor(color);

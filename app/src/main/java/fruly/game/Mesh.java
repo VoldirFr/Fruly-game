@@ -307,7 +307,7 @@ final class Mesh {
         List<Float> values = new ArrayList<>();
         final int xSegments = 36;
         final int zSegments = 24;
-        int[] colors = {0x3A9FD5, 0x55B6E3, 0x2F8FC8, 0x72C7EC};
+        int[] colors = {0x18AABA, 0x4FD6D8, 0x1B9DC8, 0x87F2E0};
         addSmoothGrid(values, xSegments, zSegments, new GridPoint() {
             @Override
             public float[] get(int x, int y) {
@@ -335,13 +335,13 @@ final class Mesh {
         final int ySegments = 28;
         int[] colors = green
                 ? new int[]{0x1D6B45, 0x2E9B62, 0x63D68B, 0x9BE7B1}
-                : new int[]{0x176B9B, 0x218FC4, 0x2AA7D8, 0x65C6E8};
+                : new int[]{0x064273, 0x0878A9, 0x13B2C4, 0x55E0D5};
         addSmoothGrid(values, xSegments, ySegments, new GridPoint() {
             @Override
             public float[] get(int x, int y) {
                 return tsunamiPoint(x, y, xSegments, ySegments);
             }
-        }, colors, green ? 0xC9F7D4 : 0xBFEFFF, 3, false);
+        }, colors, green ? 0xC9F7D4 : 0xEBFFFD, 3, false);
         return new Mesh(values);
     }
 
@@ -489,6 +489,16 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh shaker(boolean pepper) {
+        List<Float> values=new ArrayList<>();
+        int ceramic=pepper ? 0x6C4234 : 0xFFF4D9;
+        cupBand(values,ceramic,0,.39f, .04f,.47f, .16f,.50f, .50f,.46f,
+                .77f,pepper?.32f:.43f, .94f,.38f, 1f,.42f);
+        cupBand(values,pepper?0xF5C265:0x398763,.13f,.50f,.17f,.504f,.20f,.5f);
+        cupBand(values,0xF3CC81,.95f,.399f,.99f,.426f);
+        return new Mesh(values);
+    }
+
     static Mesh takeawayCup() {
         List<Float> values = new ArrayList<>();
         List<float[]> profile = new ArrayList<>();
@@ -517,7 +527,21 @@ final class Mesh {
                     addSmoothTriangle(values,left[band],right[band+1],right[band],na,nb,nb,color);
             }
         }
+        // A single model for the track and laboratory. Heights and radii share
+        // the same local coordinates as the tapered paper cup.
+        cupBand(values,0x195942, .012f,.261f, .021f,.267f, .043f,.273f);
+        cupBand(values,0xBBE36A, .695f,.339f, .706f,.347f, .748f,.352f);
+        cupBand(values,0x154F40, .737f,.350f, .754f,.376f, .793f,.376f, .808f,.354f);
+        cupBand(values,0x248562, .802f,.350f, .853f,.332f, .872f,.314f, .877f,.295f);
+        cupBand(values,0x164F38, .877f,.254f, .884f,.238f);
+        cupBand(values,0xC4E78B, .884f,.225f, .887f,.214f);
         return new Mesh(values);
+    }
+
+    private static void cupBand(List<Float> values, int color, float... pairs) {
+        List<float[]> profile = new ArrayList<>();
+        for(int i=0;i<pairs.length;i+=2) profile.add(new float[]{pairs[i],pairs[i+1]});
+        addLatheY(values,48,profile,color,true,true);
     }
 
     private static float[][] cupStripe(int segment, float angle) {
