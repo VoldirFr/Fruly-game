@@ -88,7 +88,6 @@ final class LaboratoryItemView extends GLSurfaceView {
         private int viewProjectionHandle;
         private Mesh cup;
         private Mesh lid;
-        private Mesh logo;
 
         void setHostPaused(boolean hostPaused) {
             this.hostPaused = hostPaused;
@@ -108,7 +107,6 @@ final class LaboratoryItemView extends GLSurfaceView {
             viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
             cup = Mesh.takeawayCup();
             lid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
-            logo = Mesh.matchaLabel();
             lastFrameNanos = 0L;
         }
 
@@ -163,7 +161,6 @@ final class LaboratoryItemView extends GLSurfaceView {
             Matrix.multiplyMM(partModel, 0, model, 0, local, 0);
             drawMesh(lid, partModel);
 
-            drawMesh(logo, model);
         }
 
         private float frameDelta() {

@@ -113,7 +113,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh greenCoin;
     private Mesh matchaCup;
     private Mesh matchaLid;
-    private Mesh matchaLogo;
     private Mesh matchaBubble;
     private Mesh matchaSmoke;
     private Mesh particleGold;
@@ -184,7 +183,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         greenCoin = Mesh.coin(48, true);
         matchaCup = Mesh.takeawayCup();
         matchaLid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
-        matchaLogo = Mesh.matchaLabel();
         matchaSmoke = Mesh.sphere(10, 7, RunnerGame.MATCHA_SMOKE);
         matchaBubble = Mesh.sphere(16, 12, RunnerGame.MATCHA_GREEN);
         particleGold = Mesh.sphere(12, 8, 0xFFD95A);
@@ -626,18 +624,27 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             if (matcha.z < -80f || matcha.z > 9f) {
                 continue;
             }
-            float bob = (float) Math.sin(elapsed * 3f + matcha.phase) * 0.08f;
+            float wave = (float)Math.sin(elapsed * 2.65f + matcha.phase);
+            float lift = .23f + .065f * wave;
+            float shade = .61f - .055f * wave;
+            GLES20.glDepthMask(false);
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, matcha.x, .024f, matcha.z);
+            Matrix.scaleM(model, 0, shade, .022f, shade);
+            drawMesh(playerShadow, model, .20f - .045f * wave);
+            GLES20.glDepthMask(true);
+
+            // Pivot about the centre, keeping the print facing the approaching player.
             Matrix.setIdentityM(playerRoot, 0);
-            Matrix.translateM(playerRoot, 0, matcha.x, 0.04f + bob, matcha.z);
+            Matrix.translateM(playerRoot, 0, matcha.x, lift + .44f, matcha.z);
             Matrix.rotateM(playerRoot, 0,
-                    (float) Math.sin(elapsed * 1.8f + matcha.phase) * 12f, 0f, 1f, 0f);
+                    (float)Math.sin(elapsed * 1.65f + matcha.phase) * 28f, 0f, 1f, 0f);
             Matrix.rotateM(playerRoot, 0,
-                    (float) Math.sin(elapsed * 2.2f + matcha.phase) * 5f, 1f, 0f, 0f);
+                    (float)Math.sin(elapsed * 2.2f + matcha.phase) * 4f, 0f, 0f, 1f);
+            Matrix.translateM(playerRoot, 0, 0f, -.44f, 0f);
             drawLocalMeshAlpha(matchaCup, 0f, 0f, 0f, 1f, 1f, 1f, 0f, 1f);
             drawLocalMeshAlpha(matchaLid, 0f, 0.76f, 0f,
                     0.78f, 0.12f, 0.78f, 0f, 1f);
-            drawLocalMeshAlpha(matchaLogo, 0f, 0f, 0f,
-                    1f, 1f, 1f, 0f, 1f);
         }
     }
 

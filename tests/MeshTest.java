@@ -25,7 +25,7 @@ public final class MeshTest {
         String[] names = {
                 "cube", "rounded box", "capsule", "fork", "coin", "strawberry",
                 "leaves", "kiwi", "dragon fruit", "water", "tsunami", "sphere",
-                "glass", "cylinder", "takeaway cup", "disc", "matcha label"
+                "glass", "cylinder", "takeaway cup", "disc"
         };
         Mesh[] meshes = {
                 Mesh.cube(0xFFFFFF), Mesh.roundedBox(0xFFFFFF),
@@ -34,11 +34,12 @@ public final class MeshTest {
                 Mesh.kiwiSlice(), Mesh.dragonFruitChunk(), Mesh.water(), Mesh.tsunami(),
                 Mesh.sphere(24, 16, 0xFFFFFF), Mesh.glass(),
                 Mesh.cylinderY(40, 0.5f, 1f, 0xFFFFFF), Mesh.takeawayCup(),
-                Mesh.disc(48, 0xFFFFFF), Mesh.matchaLabel()
+                Mesh.disc(48, 0xFFFFFF)
         };
         for (int index = 0; index < meshes.length; index++) {
             validateMesh(names[index], meshes[index]);
         }
+        testCupPrint();
         testArmContinuity();
         testOutwardNormals();
         testCoinShape();
@@ -68,6 +69,20 @@ public final class MeshTest {
         }
         check(finite, name + " has only finite vertex values");
         check(unitNormals, name + " has unit normals");
+    }
+
+    private static void testCupPrint() throws Exception {
+        Mesh cup = Mesh.takeawayCup();
+        FloatBuffer data = buffer(cup);
+        int green = 0;
+        for (int i=0;i<count(cup)*10;i+=10) {
+            if (Math.round(255*data.get(i+6)) != 0x2E) continue;
+            float x=data.get(i), y=data.get(i+1), z=data.get(i+2);
+            float radius=.27f+(y-.035f)*.07f/.685f;
+            check(z>0 && Math.abs(Math.hypot(x,z)-radius)<.00001, "green ink on front wall");
+            green++;
+        }
+        check(green>0, "cup has a printed circle");
     }
 
     private static void testArmContinuity() throws Exception {
