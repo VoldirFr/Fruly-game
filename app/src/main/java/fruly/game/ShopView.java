@@ -16,8 +16,20 @@ final class ShopView extends CatalogView {
                 0xff935210, listener::onBackRequested);
         addSkin(SkinCatalog.Id.KIWI, R.string.kiwi_short, R.string.skin_kiwi_description,
                 0xff416e21, listener);
+        addSkin(SkinCatalog.Id.PASSION_FRUIT, R.string.passion_short, R.string.skin_passion_description,
+                0xffa26309, listener);
         addSkin(SkinCatalog.Id.DRAGON_FRUIT, R.string.dragon_short, R.string.skin_dragon_description,
                 0xffac2161, listener);
+        addSkin(SkinCatalog.Id.BANANA, R.string.banana_short, R.string.skin_banana_description,
+                0xff92611b, listener);
+        addSkin(SkinCatalog.Id.MANGO, R.string.mango_short, R.string.skin_mango_description,
+                0xffb04b04, listener);
+        addSkin(SkinCatalog.Id.PEACH, R.string.peach_short, R.string.skin_peach_description,
+                0xffbf4174, listener);
+        addSkin(SkinCatalog.Id.FIG, R.string.fig_short, R.string.skin_fig_description,
+                0xff74377b, listener);
+        addSkin(SkinCatalog.Id.PINEAPPLE, R.string.pineapple_short, R.string.skin_pineapple_description,
+                0xff956107, listener);
     }
 
     private void addSkin(SkinCatalog.Id skin, int label, int description, int color, Listener listener) {
@@ -25,11 +37,6 @@ final class ShopView extends CatalogView {
             @Override GLSurfaceView preview(Context context) { return new SkinPreviewView(context, skin); }
             @Override boolean owned() { return profile.isSkinOwned(skin); }
             @Override boolean purchase() { return listener.onPurchaseRequested(skin); }
-            @Override String requirement() {
-                int best = profile.getBestSteps();
-                return best >= skin.requiredSteps ? null : getResources().getQuantityString(
-                        R.plurals.skin_dragon_progress_plural, best, best, skin.requiredSteps);
-            }
         });
     }
 }

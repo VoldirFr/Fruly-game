@@ -98,7 +98,7 @@ final class SkinsView extends FrameLayout {
             ));
             card.setElevation(dp(isSelected ? 5 : 2));
             if (!owned) {
-                statusView.setText(unlockHint(skin));
+                statusView.setText(getContext().getString(R.string.skin_shop_hint, skin.cost));
                 actionButton.setText(R.string.skin_not_owned);
                 setActionEnabled(actionButton, false, skin);
             } else if (isSelected) {
@@ -143,20 +143,6 @@ final class SkinsView extends FrameLayout {
         actionButtons.put(skin, actionButton);
     }
 
-    private int unlockHint(SkinCatalog.Id skin) {
-        switch (skin) {
-            case KIWI:
-                return R.string.skin_kiwi_unlock_hint;
-            case PASSION_FRUIT:
-                return R.string.skin_passion_unlock_hint;
-            case DRAGON_FRUIT:
-                return R.string.skin_dragon_unlock_hint;
-            case STRAWBERRY:
-            default:
-                return R.string.skin_owned_status;
-        }
-    }
-
     private void setActionEnabled(Button button, boolean enabled, SkinCatalog.Id skin) {
         button.setEnabled(enabled);
         button.setAlpha(enabled ? 1f : 0.45f);
@@ -166,6 +152,9 @@ final class SkinsView extends FrameLayout {
 
     private int colorFor(SkinCatalog.Id skin) {
         switch (skin) {
+            case PEACH: return 0xffbf4174;
+            case FIG: return 0xff74377b;
+            case PINEAPPLE: return 0xff956107;
             case MANGO: return Color.rgb(176, 75, 4);
             case BANANA: return Color.rgb(146, 97, 27);
             case KIWI:

@@ -18,16 +18,15 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Boutique et skins
 
 - La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
-- Le **Kiwi lyophilisé** s’achète dans la Boutique pour **100 pièces**. Son modèle est une rondelle vert pâle avec bord brun, cœur crème et graines sombres en couronne sur les deux faces.
-- Le **Fruit de la passion lyophilisé** se débloque avec le code **`thankyou`** dans **Paramètres → Entrer un code**. Il prend la forme d’un **cube jaune aux arrondis doux**, à graines sombres, inspiré des dés de fruit de la passion lyophilisé. Le code est insensible à la casse et le déblocage est persistant.
-- Le **Fruit du dragon rouge lyophilisé** peut être acheté après une partie d’**au moins 1000 pas**, enregistrée dans le record du joueur. Il coûte ensuite **5000 pièces**. Son modèle est un fruit magenta arrondi, mat et poreux, avec des écailles souples et des graines noires.
+- En développement après la v25, huit skins sont proposés à **1 000 pièces par fruit** sans condition de record. La boutique présente le kiwi, les trois cubes de passion, le pitaya, la banane, la mangue, la pêche rose, la figue et l’ananas.
+- Le code **`thankyou`** permet toujours de débloquer le trio de passion.
 - **Mes skins** présente un aperçu **3D en rotation et légèrement incliné**. Seuls les personnages possédés peuvent être sélectionnés ; les autres affichent leur condition de déblocage. Le choix est sauvegardé et utilisé dans le menu comme pendant la course, sans modifier la hitbox ni les mécaniques.
-- Les achats déduisent le prix du solde persistant et empêchent tout double achat. Le fruit du dragon reste verrouillé même avec 5000 pièces tant que le record est inférieur à 1000 pas.
+- Les achats déduisent le prix du solde persistant et empêchent tout double achat.
 
 ## Rendu 3D et animation
 
-- Les six fruits ont des volumes sculptés, des pores mats et un éclairage cartoon. Ils courent sans accessoires. La rondelle de banane et le quartier de mangue sont accessibles dès la première partie et sur les profils existants.
-- Les six personnages ont des **yeux avec clignement**, un regard qui suit les changements de voie, des sourcils et des joues. Les trois cubes de passion ont chacun leur visage et rebondissent en cascade à chaque appui.
+- Les neuf fruits ont des volumes sculptés, des pores mats et un éclairage cartoon. Ils courent sans accessoires.
+- Les neuf personnages ont des **yeux avec clignement**, un regard qui suit les changements de voie, des sourcils et des joues. Les trois cubes de passion ont chacun leur visage et rebondissent en cascade à chaque appui.
 - La course anime des **bras courbes et des jambes à deux segments**, avec genoux, coudes, mains et pieds articulés. Les balanciers sont opposés, les appuis se succèdent et le corps rebondit avec une légère compression et un étirement.
 - Les sauts étirent le personnage selon sa vitesse verticale et replient ses membres. Les changements de voie inclinent le corps, tandis qu’une **ombre portée douce** reste au sol et s’atténue avec la hauteur.
 - Les pièces sont biseautées et animées en rotation avec une inclinaison variable. Le gobelet de Matcha flotte et pivote doucement, les mousses sont arrondies et les couleurs de l’eau et des tsunamis sont interpolées par sommet.
@@ -183,7 +182,7 @@ SHA-256 de l’APK `6309250f05503b5cba94f58fac9fe578de9600fe8d34d881cbf5b914eb34
 
 ### v24
 
-La demi-fraise sans feuilles porte son visage sur la coupe et ses graines sur le dos bombé. Les six fruits alternent les appuis, ouvrent les bras au saut simple et les lèvent au saut maintenu. La roulade se fait autour du torse, membres repliés. Les commandes et les collisions restent inchangées.
+La demi-fraise sans feuilles porte son visage sur la coupe et ses graines sur le dos bombé. Les neuf fruits alternent les appuis, ouvrent les bras au saut simple et les lèvent au saut maintenu. La roulade se fait autour du torse, membres repliés. Les commandes et les collisions restent inchangées.
 
 Les 989 contrôles passent. Rendu des quatre mouvements vérifié hors écran et signature debug identique à la v23.
 

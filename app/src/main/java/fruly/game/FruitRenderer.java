@@ -28,14 +28,28 @@ final class FruitRenderer {
         body = new FruitBody(skin);
         flesh = body.build();
         accent=ball(body.dark);
-        int pipColor=skin==SkinCatalog.Id.STRAWBERRY ? 0xffde81
+        int pipColor=skin==SkinCatalog.Id.FIG ? 0xffdb94 : skin==SkinCatalog.Id.STRAWBERRY ? 0xffde81
                 : skin==SkinCatalog.Id.BANANA ? 0x955129 : 0x321727;
         seed=Mesh.sphere(10,6,pipColor);
         scatter();
     }
 
     private void scatter() {
-        if (skin == SkinCatalog.Id.MANGO) return;
+        if (skin == SkinCatalog.Id.MANGO || skin == SkinCatalog.Id.PEACH
+                || skin == SkinCatalog.Id.PINEAPPLE) return;
+        if (skin == SkinCatalog.Id.FIG) {
+            for(int i=0;i<96;i++) {
+                double angle=i*2.399963;
+                float r=.77f*(float)Math.sqrt((i+.5f)/96);
+                float x=r*(float)Math.cos(angle), y=r*(float)Math.sin(angle);
+                for(int side=-1;side<=1;side+=2) {
+                    if(side>0 && Math.abs(x)<.57f && y>-.52f && y<.61f) continue;
+                    float[] point=body.surface(x,y,side);
+                    pips.add(new float[]{point[0],point[1],point[2],(float)Math.toDegrees(angle)-90});
+                }
+            }
+            return;
+        }
         if (skin == SkinCatalog.Id.BANANA) {
             for(int i=0;i<3;i++) for(int j=-1;j<=1;j++) {
                 double t=i*2*Math.PI/3+j*.26;
@@ -165,37 +179,94 @@ final class FruitRenderer {
         GLES20.glUniform1f(material, 2f);
         float s=skin==SkinCatalog.Id.STRAWBERRY?.068f:
                 skin==SkinCatalog.Id.PASSION_FRUIT?.083f:
-                skin==SkinCatalog.Id.BANANA?.031f:.043f;
+                skin==SkinCatalog.Id.FIG?.021f:skin==SkinCatalog.Id.BANANA?.031f:.043f;
         for(float[] p:pips) drawLocalMesh(seed,p[0],p[1],p[2],s,s*1.52f,s,p[3]);
         face(level);
     }
 
+    private enum Mood {
+        BRAVE, SHY, DELIGHTED, FOCUSED, SURPRISED, FIERCE, GENTLE, DREAMY, CURIOUS, MISCHIEVOUS
+    }
+
+    private Mood mood(int level) {
+        switch(skin) {
+            case STRAWBERRY: return Mood.BRAVE;
+            case KIWI: return Mood.SHY;
+            case MANGO: return Mood.DELIGHTED;
+            case PASSION_FRUIT: return level==0 ? Mood.DELIGHTED : level==1 ? Mood.FOCUSED : Mood.SURPRISED;
+            case DRAGON_FRUIT: return Mood.FIERCE;
+            case BANANA: return Mood.GENTLE;
+            case PEACH: return Mood.DREAMY;
+            case FIG: return Mood.CURIOUS;
+            default: return Mood.MISCHIEVOUS;
+        }
+    }
+
     private void face(int level) {
+        Mood mood=mood(level);
         float z=body.depth, blink=CharacterAnimation.blink(phase+.85f*level);
         float y=body.center+(skin==SkinCatalog.Id.MANGO?.095f:.074f);
         float look=.032f*lookX+(running?0:CharacterAnimation.idleSway(phase)*.012f);
-        boolean fierce=skin==SkinCatalog.Id.DRAGON_FRUIT || level==1;
+        boolean fierce=mood==Mood.FIERCE;
+        boolean shy=mood==Mood.SHY;
+        boolean happy=mood==Mood.DELIGHTED;
+        boolean dreamy=mood==Mood.DREAMY;
+        boolean gentle=mood==Mood.GENTLE;
+        boolean curious=mood==Mood.CURIOUS;
+        boolean cheeky=mood==Mood.MISCHIEVOUS;
+        float gazeY=shy?-.037f:dreamy?.033f:happy?.018f:0;
+        if(curious || cheeky) look+=.022f;
+        if(dreamy) blink*=.83f;
         for(int side=-1;side<=1;side+=2) {
             float x=.166f*side;
-            float tilt=side*(fierce?22:skin==SkinCatalog.Id.KIWI || level==2 || skin==SkinCatalog.Id.BANANA?-12:11);
-            float lift=side==1 && skin==SkinCatalog.Id.STRAWBERRY?.055f:0;
-            drawLocalMesh(ink,x,y,z-.016f,.326f,.388f*blink,.185f,tilt*.3f);
-            drawLocalMesh(white,x,y-.006f,z+.003f,.295f,.344f*blink,.18f,tilt*.3f);
+            float tilt=side*(fierce?32:mood==Mood.FOCUSED?18:shy?-22:gentle||dreamy?-8:
+                    happy||curious||mood==Mood.SURPRISED?-4:14);
+            float lift=curious && side==1?.094f:cheeky && side<0?.065f:
+                    happy||mood==Mood.SURPRISED?.061f:fierce?-.042f:0;
+            float openness=blink*(fierce?.82f:curious && side<0?.78f:1f);
+            if(cheeky && side==1) openness*=.19f+.81f*CharacterAnimation.smoothStep(
+                    Math.abs(CharacterAnimation.idleSway(phase))/.28f);
+            drawLocalMesh(ink,x,y,z-.016f,.326f,.388f*openness,.185f,tilt*.3f);
+            drawLocalMesh(white,x,y-.006f,z+.003f,.295f,.344f*openness,.18f,tilt*.3f);
             float px=x-.021f*side+look;
-            drawLocalMesh(ink,px,y,z+.077f,.171f,.233f*blink,.112f,0);
-            if(blink>.5f) {
-                drawLocalMesh(light,px-.029f,y+.053f*blink,z+.126f,.066f,.068f,.026f,0);
-                drawLocalMesh(light,px+.038f,y-.037f,z+.128f,.029f,.029f,.014f,0);
+            drawLocalMesh(ink,px,y+gazeY*openness,z+.077f,shy?.19f:.171f,.233f*openness,.112f,0);
+            if(openness>.5f) {
+                drawLocalMesh(light,px-.029f,y+(.053f+gazeY)*openness,z+.126f,.066f,.068f,.026f,0);
+                drawLocalMesh(light,px+.038f,y+gazeY-.037f,z+.128f,.029f,.029f,.014f,0);
             }
             float by=y+.208f+lift;
             drawSegment(brow,x-.123f,by-tilt*.0019f,z+.008f,
-                    x+.123f,by+tilt*.0019f,z+.008f,.041f);
+                    x+.123f,by+tilt*.0019f,z+.008f,fierce?.052f:gentle||dreamy?.026f:.041f);
             float cheekZ=z-.01f;
-            drawLocalMesh(blush,side*.327f,y-.155f,cheekZ,.153f,.078f,.09f,side*10);
+            if(!fierce) drawLocalMesh(blush,side*.311f,y-.155f,cheekZ,
+                    shy?.216f:.145f,shy?.114f:.073f,.09f,side*10);
         }
         float my=y-.242f;
         float mz=z-.012f;
-        if(level==2) {
+        if(happy) {
+            drawLocalMesh(smile,0,my-.029f,mz,.408f,.25f,.131f,0);
+            drawLocalMesh(white,0,my+.034f,mz+.05f,.344f,.085f,.057f,0);
+            drawLocalMesh(blush,0,my-.094f,mz+.046f,.224f,.093f,.055f,0);
+            return;
+        }
+        if(shy || gentle || dreamy || cheeky) {
+            float w=shy?.065f:cheeky?.155f:.116f;
+            for(int i=-4;i<=4;i++) {
+                float t=.25f*i;
+                drawLocalMesh(smile,w*t,my+.045f*t*t+(cheeky?.043f*t:0),mz+.022f,
+                        .054f,.037f,.043f,0);
+            }
+            return;
+        }
+        if(fierce || mood==Mood.FOCUSED) {
+            drawLocalMesh(smile,0,my,mz,.324f,fierce?.154f:.064f,.112f,0);
+            if(fierce) {
+                drawLocalMesh(white,0,my,mz+.041f,.274f,.106f,.064f,0);
+                drawLocalMesh(smile,0,my,mz+.073f,.242f,.015f,.012f,0);
+            }
+            return;
+        }
+        if(mood==Mood.SURPRISED || curious) {
             drawLocalMesh(smile,0,my,mz,.145f,.19f,.095f,0);
             return;
         }
@@ -211,7 +282,8 @@ final class FruitRenderer {
 
     private void limbs() {
         boolean stack=skin==SkinCatalog.Id.PASSION_FRUIT;
-        float x=stack?.269f:skin==SkinCatalog.Id.MANGO?.65f:body.width;
+        float x=stack?.269f:skin==SkinCatalog.Id.MANGO?.65f:
+                skin==SkinCatalog.Id.PINEAPPLE?.455f:body.width;
         float shoulder=stack ? .956f+gap(1) : .828f;
         for(int side=-1;side<=1;side+=2) {
             // Opposite arm and leg swing. The planted foot stays low on the return stroke.

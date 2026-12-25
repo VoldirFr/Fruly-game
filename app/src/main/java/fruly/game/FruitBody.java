@@ -12,7 +12,7 @@ final class FruitBody {
 
     FruitBody(SkinCatalog.Id id) {
         type = id;
-        center = id == SkinCatalog.Id.MANGO ? .79f : .91f;
+        center = id == SkinCatalog.Id.MANGO ? .79f : id == SkinCatalog.Id.PEACH ? .82f : .91f;
         switch (id) {
             case STRAWBERRY:
                 width=.59f; height=.63f; depth=.145f; power=2.25f;
@@ -29,6 +29,15 @@ final class FruitBody {
             case MANGO:
                 width=.79f; height=.445f; depth=.24f; power=2f;
                 light=0xffda41; dark=0xf18400; break;
+            case PEACH:
+                width=.685f; height=.49f; depth=.218f; power=2.3f;
+                light=0xffbed1; dark=0xce3975; break;
+            case FIG:
+                width=.608f; height=.592f; depth=.17f; power=2f;
+                light=0xff9585; dark=0x672753; break;
+            case PINEAPPLE:
+                width=.68f; height=.602f; depth=.214f; power=7f;
+                light=0xffed84; dark=0xda830b; break;
             default:
                 width=.59f; height=.56f; depth=.265f; power=3.55f;
                 light=0xfa3680; dark=0x980037;
@@ -36,7 +45,7 @@ final class FruitBody {
     }
 
     private float radius(float x,float y,float z) {
-        if((type==SkinCatalog.Id.STRAWBERRY && z>=0) || type==SkinCatalog.Id.KIWI || type==SkinCatalog.Id.BANANA || type==SkinCatalog.Id.MANGO)
+        if(type==SkinCatalog.Id.FIG || type==SkinCatalog.Id.PEACH || (type==SkinCatalog.Id.STRAWBERRY && z>=0) || type==SkinCatalog.Id.KIWI || type==SkinCatalog.Id.BANANA || type==SkinCatalog.Id.MANGO)
             return (float)pow(pow(x*x+y*y,3)+pow(z,6),-1./6);
         return (float)pow(pow(abs(x),power)+pow(abs(y),power)+pow(abs(z),power),-1./power);
     }
@@ -68,6 +77,29 @@ final class FruitBody {
         }
         float k=.56f+.31f*y+.27f*g;
         int color=blend(dark,light,k);
+        if(type==SkinCatalog.Id.PEACH) {
+            // Round blush wedge with a shallow hollow on its cut edge.
+            p[1]=p[1]*(1-.27f*x*x)+.205f*x*x+.105f*x-.09f*max(0,y)*(float)exp(-9*x*x);
+            p[2]*=1-.28f*x*x;
+            color=blend(color,0xffcfda,.27f+.21f*y);
+            color=blend(color,0xd53572,(-y-.51f)*1.6f);
+        } else if(type==SkinCatalog.Id.FIG) {
+            float dist=(float)sqrt(x*x+y*y);
+            float ray=(float)sin(29*atan2(y,x)+5*dist+g);
+            color=blend(0xab1746,0xff9a80,.29f+.3f*ray+.24f*g+.27f*dist);
+            color=blend(color,0xffddaa,(dist-.71f+.04f*ray)*8);
+            color=blend(color,0x55214f,(dist-.87f)*12);
+        } else if(type==SkinCatalog.Id.PINEAPPLE) {
+            // One eighth of an annulus, with a circular inner and outer cut.
+            double angle=x*PI/8;
+            float radius=1.16f+y*height;
+            p[0]=radius*(float)sin(angle)*dry;
+            p[1]=radius*(float)cos(angle)-1.16f+.01f*g;
+            float fibre=(float)cos(53*angle+g+.7f*y);
+            color=blend(color,0xffed8a,.39f+.19f*fibre);
+            color=blend(color,0xe99411,(y-.74f)*3);
+            color=blend(color,0xfff2ae,(-y-.60f)*2);
+        }
         if(type==SkinCatalog.Id.STRAWBERRY) {
             // The cut is almost flat at +Z. The back keeps the tapered dome.
             if(z<0) {

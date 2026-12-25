@@ -49,11 +49,23 @@
     <string name="shop_skins_hint">Touche un fruit pour voir sa fiche. Retrouve tes achats dans Mes skins.</string>
     <string name="skins_title">MES SKINS</string>
     <string name="skins_hint">Seuls les personnages possédés peuvent être sélectionnés.</string>
-    <string name="skin_kiwi_description">Une rondelle vert pâle avec un cœur clair et une couronne de graines sombres.</string>
-    <string name="skin_dragon_description">Un éclat magenta sec et poreux, parsemé de petites graines noires.</string>
-    <string name="skin_kiwi_unlock_hint">Achète ce skin dans la Boutique pour 100 pièces.</string>
-    <string name="skin_passion_unlock_hint">Utilise un code dans les Paramètres pour le débloquer.</string>
-    <string name="skin_dragon_unlock_hint">Réalise 1000 pas, puis achète-le dans la Boutique pour 5000 pièces.</string>
+    <string name="skin_shop_hint">Disponible en boutique pour %1$d pièces.</string>
+    <string name="kiwi_short">Kiwi</string>
+    <string name="skin_kiwi_description">Timide, il baisse les yeux et rougit quand on le regarde.</string>
+    <string name="passion_short">Passion</string>
+    <string name="skin_passion_description">Trois cubes, trois humeurs. Le premier rit, le deuxième se concentre et le dernier s’étonne.</string>
+    <string name="dragon_short">Pitaya</string>
+    <string name="skin_dragon_description">Sourcils froncés et dents serrées, le pitaya est prêt à se battre.</string>
+    <string name="banana_short">Banane</string>
+    <string name="skin_banana_description">Une rondelle au sourire doux et au regard apaisant.</string>
+    <string name="mango_short">Mangue</string>
+    <string name="skin_mango_description">La mangue éclate de rire à chaque foulée.</string>
+    <string name="peach_short">Pêche</string>
+    <string name="skin_peach_description">Une pêche rose rêveuse, le regard tourné vers les nuages.</string>
+    <string name="fig_short">Figue</string>
+    <string name="skin_fig_description">La figue observe la piste avec curiosité, un sourcil levé.</string>
+    <string name="pineapple_short">Ananas</string>
+    <string name="skin_pineapple_description">Un huitième de rondelle dorée au sourire malicieux.</string>
     <string name="skin_buy">Acheter</string>
     <string name="skin_owned">Possédé</string>
     <string name="skin_owned_status">Possédé</string>
@@ -75,14 +87,6 @@
     <plurals name="skin_price_plural">
         <item quantity="one">Prix : %1$d pièce</item>
         <item quantity="other">Prix : %1$d pièces</item>
-    </plurals>
-    <plurals name="skin_dragon_progress_plural">
-        <item quantity="one">Record : %1$d / %2$d pas\nTermine ce défi pour pouvoir l’acheter.</item>
-        <item quantity="other">Record : %1$d / %2$d pas\nTermine ce défi pour pouvoir l’acheter.</item>
-    </plurals>
-    <plurals name="skin_dragon_ready_plural">
-        <item quantity="one">Défi réussi ! Prix : %1$d pièce.</item>
-        <item quantity="other">Défi réussi ! Prix : %1$d pièces.</item>
     </plurals>
     <plurals name="skin_buy_price_plural">
         <item quantity="one">Acheter — %1$d pièce</item>
@@ -110,8 +114,6 @@
     </plurals>
     <string name="back_home">Retour au menu principal</string>
     <string name="skin_in_wardrobe">Sélectionne ce personnage dans Mes skins.</string>
-    <string name="kiwi_short">Kiwi</string>
-    <string name="dragon_short">Pitaya</string>
     <string name="matcha_short">Matcha</string>
     <plurals name="coins_missing">
         <item quantity="one">Il manque %1$d pièce.</item>

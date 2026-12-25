@@ -115,12 +115,13 @@ final class PlayerProfile {
         }
         preferences.edit()
                 .putString(SELECTED_SKIN_KEY, skinInventory.getSelectedStorageId())
+                .putStringSet(OWNED_SKINS_KEY, skinInventory.getOwnedStorageIds())
                 .apply();
         return true;
     }
 
     synchronized boolean purchaseSkin(SkinCatalog.Id skin) {
-        if (!SkinCatalog.canPurchase(skin, coins, bestSteps, skinInventory.isOwned(skin))) {
+        if (!SkinCatalog.canPurchase(skin, coins, skinInventory.isOwned(skin))) {
             return false;
         }
         coins -= skin.cost;

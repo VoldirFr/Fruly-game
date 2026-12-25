@@ -14,31 +14,15 @@ public final class SkinCatalogTest {
     }
 
     private static void testPricesAndPurchaseRules() {
-        check(SkinCatalog.Id.KIWI.cost == 100, "kiwi costs 100 coins");
-        check(SkinCatalog.Id.DRAGON_FRUIT.cost == 5000, "dragon fruit costs 5000 coins");
-        check(SkinCatalog.DRAGON_FRUIT_REQUIRED_STEPS == 1000,
-                "dragon fruit challenge is 1000 steps");
-        check(SkinCatalog.canPurchase(SkinCatalog.Id.KIWI, 100, 0, false),
-                "kiwi can be bought with the exact price");
-        check(!SkinCatalog.canPurchase(SkinCatalog.Id.KIWI, 99, 0, false),
-                "kiwi rejects an insufficient balance");
-        check(!SkinCatalog.canPurchase(SkinCatalog.Id.KIWI, 100, 0, true),
-                "owned kiwi cannot be bought again");
-        check(!SkinCatalog.canPurchase(SkinCatalog.Id.DRAGON_FRUIT, 5000, 999, false),
-                "dragon fruit stays locked below 1000 steps");
-        check(SkinCatalog.canPurchase(SkinCatalog.Id.DRAGON_FRUIT, 5000, 1000, false),
-                "dragon fruit unlocks its purchase at exactly 1000 steps");
-        check(SkinCatalog.canPurchase(SkinCatalog.Id.DRAGON_FRUIT, 5001, 1200, false),
-                "dragon fruit remains purchasable above the challenge");
-        check(!SkinCatalog.canPurchase(SkinCatalog.Id.DRAGON_FRUIT, 4999, 1000, false),
-                "dragon fruit still requires its full price");
-        check(!SkinCatalog.isDragonChallengeMet(999), "999 steps do not meet the challenge");
-        check(SkinCatalog.isDragonChallengeMet(1000), "1000 steps meet the challenge");
-        check(!SkinCatalog.canPurchase(SkinCatalog.Id.PASSION_FRUIT,
-                        Integer.MAX_VALUE, Integer.MAX_VALUE, false),
-                "passion fruit is not sold for coins");
-        check(!SkinCatalog.canPurchase(SkinCatalog.Id.STRAWBERRY, 0, 0, false),
-                "default strawberry is not a shop product");
+        check(SkinCatalog.Id.values().length == 9, "nine fruits");
+        for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
+            boolean starter = skin == SkinCatalog.Id.STRAWBERRY;
+            check(skin.cost == (starter ? 0 : 1000), "price " + skin);
+            check(SkinCatalog.canPurchase(skin,1000,false) == !starter, "offer " + skin);
+            check(!SkinCatalog.canPurchase(skin,999,false), "insufficient coins");
+            check(!SkinCatalog.canPurchase(skin,1000,true), "no duplicates");
+            check(SkinCatalog.fromStorage(skin.storageId) == skin, "save ID");
+        }
     }
 
     private static void testPromoCodes() {
@@ -73,17 +57,20 @@ public final class SkinCatalogTest {
                 "strawberry is owned by default");
         check(inventory.getSelectedSkin() == SkinCatalog.Id.STRAWBERRY,
                 "strawberry is selected by default");
-        check(inventory.getOwnedSkins().size() == 3,
-                "new profile owns three skins");
+        check(inventory.getOwnedSkins().size() == 1,
+                "new profile owns only strawberry");
         check(!inventory.select(SkinCatalog.Id.KIWI),
                 "unowned kiwi cannot be selected");
         inventory.unlock(SkinCatalog.Id.KIWI);
         check(inventory.select(SkinCatalog.Id.KIWI), "owned kiwi can be selected");
         check(inventory.getSelectedSkin() == SkinCatalog.Id.KIWI,
                 "kiwi becomes the selected skin");
-        check(inventory.isOwned(SkinCatalog.Id.BANANA) && inventory.isOwned(SkinCatalog.Id.MANGO), "new slices available");
+        check(new SkinInventory(null, "banana").getSelectedSkin() == SkinCatalog.Id.BANANA, "legacy selection");
+        SkinInventory legacy = new SkinInventory(Arrays.asList("banana","mango"),"mango");
+        check(legacy.isOwned(SkinCatalog.Id.BANANA) && legacy.getSelectedSkin()==SkinCatalog.Id.MANGO,
+                "saved slices remain available");
         Set<String> saved = inventory.getOwnedStorageIds();
-        check(saved.contains("strawberry") && saved.contains("kiwi") && saved.size() == 4,
+        check(saved.contains("strawberry") && saved.contains("kiwi") && saved.size() == 2,
                 "owned skins serialize with stable identifiers");
         SkinInventory restored = new SkinInventory(saved, inventory.getSelectedStorageId());
         check(restored.isOwned(SkinCatalog.Id.KIWI), "purchase survives restoration");
@@ -94,7 +81,7 @@ public final class SkinCatalogTest {
                 "dragon_fruit");
         check(malformed.isOwned(SkinCatalog.Id.PASSION_FRUIT),
                 "valid owned identifiers survive malformed input");
-        check(malformed.getOwnedSkins().size() == 4,
+        check(malformed.getOwnedSkins().size() == 2,
                 "unknown and duplicate identifiers are ignored");
         check(malformed.getSelectedSkin() == SkinCatalog.Id.STRAWBERRY,
                 "unowned saved selection falls back to strawberry");

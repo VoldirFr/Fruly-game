@@ -7,7 +7,7 @@ import java.util.Set;
 
 final class SkinInventory {
     private final EnumSet<SkinCatalog.Id> ownedSkins =
-            EnumSet.of(SkinCatalog.Id.STRAWBERRY, SkinCatalog.Id.BANANA, SkinCatalog.Id.MANGO);
+            EnumSet.of(SkinCatalog.Id.STRAWBERRY);
     private SkinCatalog.Id selectedSkin = SkinCatalog.Id.STRAWBERRY;
 
     SkinInventory() {
@@ -24,6 +24,10 @@ final class SkinInventory {
             }
         }
         SkinCatalog.Id savedSelection = SkinCatalog.fromStorage(selectedId);
+        // Older profiles could select the free slices without writing an inventory.
+        if (savedSelection == SkinCatalog.Id.BANANA || savedSelection == SkinCatalog.Id.MANGO) {
+            ownedSkins.add(savedSelection);
+        }
         if (savedSelection != null && ownedSkins.contains(savedSelection)) {
             selectedSkin = savedSelection;
         }
