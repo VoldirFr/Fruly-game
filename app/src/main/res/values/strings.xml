@@ -48,7 +48,11 @@
     <string name="menu_selected_skin">Skin : %1$s</string>
     <string name="shop_skins_hint">Bats ton record pour débloquer les achats. Touche un fruit pour voir ton objectif.</string>
     <string name="skins_title">MES SKINS</string>
-    <string name="skins_hint">Seuls les personnages possédés peuvent être sélectionnés.</string>
+    <string name="skins_hint">Ferme avec × pour choisir ce personnage.</string>
+    <string name="skin_close">Choisir ce personnage et fermer</string>
+    <string name="skin_previous">Personnage précédent</string>
+    <string name="skin_next">Personnage suivant</string>
+    <string name="skin_position">%1$d / %2$d</string>
     <string name="skin_shop_hint">%1$d pièces en boutique · Record requis de %2$d pas.</string>
     <string name="skin_step_progress">Record de %1$d pas sur %2$d requis en une partie.</string>
     <string name="kiwi_short">Kiwi</string>

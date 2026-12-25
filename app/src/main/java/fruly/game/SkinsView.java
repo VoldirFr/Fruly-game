@@ -4,18 +4,12 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.ViewGroup;
+import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
-
-import java.util.EnumMap;
-import java.util.Map;
 
 @SuppressLint("ViewConstructor")
 final class SkinsView extends FrameLayout {
@@ -23,209 +17,100 @@ final class SkinsView extends FrameLayout {
         void onBackRequested();
     }
 
-    private final PlayerProfile playerProfile;
-    private final SkinPreviewView previewView;
-    private final TextView selectedView;
-    private final Map<SkinCatalog.Id, LinearLayout> cards = new EnumMap<>(SkinCatalog.Id.class);
-    private final Map<SkinCatalog.Id, TextView> statusViews = new EnumMap<>(SkinCatalog.Id.class);
-    private final Map<SkinCatalog.Id, Button> actionButtons = new EnumMap<>(SkinCatalog.Id.class);
+    private final SkinInventory.Carousel carousel;
+    private final SkinPreviewView preview;
+    private final TextView name;
+    private final TextView position;
 
-    SkinsView(Context context, PlayerProfile playerProfile, Listener listener) {
+    SkinsView(Context context, PlayerProfile profile, Listener listener) {
         super(context);
-        this.playerProfile = playerProfile;
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.setFillViewport(true);
-        scrollView.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{OrchardStyle.CREAM, OrchardStyle.MINT}
-        ));
-        addView(scrollView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER_HORIZONTAL);
-        int padding = dp(24);
-        content.setPadding(padding, padding, padding, padding);
-        scrollView.addView(content, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        addText(content, getContext().getString(R.string.skins_title),
-                32f, OrchardStyle.LEAF, true);
-        addText(content, getContext().getString(R.string.skins_hint),
-                16f, OrchardStyle.INK, false);
-        previewView = new SkinPreviewView(context, playerProfile.getSelectedSkin());
-        content.addView(previewView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(220)
-        ));
-        selectedView = addText(content, "", 20f, OrchardStyle.LEAF, true);
-        for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
-            addSkinCard(content, skin);
-        }
-        addButton(content, R.string.back, OrchardStyle.INK,
-                view -> listener.onBackRequested());
-        refresh();
-    }
+        setBackgroundColor(OrchardStyle.CREAM);
+        carousel = new SkinInventory.Carousel(profile.getOwnedSkins(), profile.getSelectedSkin());
+        LinearLayout page = new LinearLayout(context);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(12), 0, dp(20));
+        addView(page, new LayoutParams(-1, -1));
 
-    void onHostPause() {
-        previewView.onHostPause();
-    }
-
-    void onHostResume() {
-        refresh();
-        previewView.onHostResume();
-    }
-
-    void refresh() {
-        SkinCatalog.Id selected = playerProfile.getSelectedSkin();
-        selectedView.setText(getContext().getString(R.string.menu_selected_skin,
-                selected.displayName));
-        previewView.setSkin(selected);
-        previewView.setContentDescription(selected.displayName);
-        for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
-            LinearLayout card = cards.get(skin);
-            TextView statusView = statusViews.get(skin);
-            Button actionButton = actionButtons.get(skin);
-            boolean owned = playerProfile.isSkinOwned(skin);
-            boolean isSelected = selected == skin;
-            card.setBackground(roundRect(
-                    Color.WHITE,
-                    isSelected ? colorFor(skin) : 0xffC7DDC7,
-                    isSelected ? 3 : 1
-            ));
-            card.setElevation(dp(isSelected ? 5 : 2));
-            if (!owned) {
-                statusView.setText(getContext().getString(R.string.skin_shop_hint,
-                        skin.cost, skin.requiredSteps));
-                actionButton.setText(R.string.skin_not_owned);
-                setActionEnabled(actionButton, false, skin);
-            } else if (isSelected) {
-                statusView.setText(R.string.skin_current);
-                actionButton.setText(R.string.skin_selected);
-                setActionEnabled(actionButton, false, skin);
-            } else {
-                statusView.setText(R.string.skin_owned_status);
-                actionButton.setText(R.string.skin_select);
-                setActionEnabled(actionButton, true, skin);
-            }
-        }
-    }
-
-    private void addSkinCard(LinearLayout content, SkinCatalog.Id skin) {
-        LinearLayout card = new LinearLayout(getContext());
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(12));
-        card.setContentDescription(skin.displayName);
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        cardParams.setMargins(0, dp(8), 0, dp(10));
-        content.addView(card, cardParams);
-        addText(card, skin.displayName, 20f, colorFor(skin), true);
-        TextView statusView = addText(card, "", 15f, OrchardStyle.INK, false);
-        Button actionButton = addButton(card, R.string.skin_select, colorFor(skin), view -> {
-            if (playerProfile.selectSkin(skin)) {
-                previewView.setSkin(skin);
-                refresh();
-                Toast.makeText(
-                        getContext(),
-                        getContext().getString(R.string.skin_selected_toast, skin.displayName),
-                        Toast.LENGTH_SHORT
-                ).show();
-            }
+        FrameLayout header = new FrameLayout(context);
+        TextView title = label(20);
+        title.setText(R.string.skins_title);
+        title.setPadding(dp(64), 0, dp(64), 0);
+        header.addView(title, new LayoutParams(-1, -1));
+        Button close = control("×", R.string.skin_close, OrchardStyle.PINE);
+        close.setOnClickListener(v -> {
+            if (profile.selectSkin(carousel.current())) listener.onBackRequested();
         });
-        cards.put(skin, card);
-        statusViews.put(skin, statusView);
-        actionButtons.put(skin, actionButton);
+        LayoutParams corner = new LayoutParams(dp(48), dp(48), Gravity.CENTER_VERTICAL | Gravity.END);
+        corner.setMarginEnd(dp(12));
+        header.addView(close, corner);
+        page.addView(header, new LinearLayout.LayoutParams(-1, dp(60)));
+
+        preview = new SkinPreviewView(context, carousel.current(), true);
+        page.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout row = new LinearLayout(context);
+        row.setPadding(dp(12), 0, dp(12), 0);
+        row.setGravity(Gravity.CENTER);
+        page.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        arrow(row, -1, "‹", R.string.skin_previous);
+        name = label(22);
+        name.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        name.setPadding(dp(6), 0, dp(6), 0);
+        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        arrow(row, 1, "›", R.string.skin_next);
+        position = label(15);
+        position.setTextColor(OrchardStyle.LEAF);
+        position.setPadding(0, dp(6), 0, dp(10));
+        page.addView(position);
+        TextView hint = label(14);
+        hint.setTypeface(Typeface.DEFAULT);
+        hint.setText(R.string.skins_hint);
+        page.addView(hint);
+        showCurrent();
     }
 
-    private void setActionEnabled(Button button, boolean enabled, SkinCatalog.Id skin) {
-        button.setEnabled(enabled);
-        button.setAlpha(enabled ? 1f : 0.45f);
-        int color = enabled ? colorFor(skin) : Color.rgb(145, 145, 145);
-        button.setBackground(roundRect(color, color, 0));
+    private void arrow(LinearLayout row, int direction, String glyph, int description) {
+        if (carousel.size() == 1) return;
+        Button button = control(glyph, description, OrchardStyle.LEAF);
+        button.setOnClickListener(v -> {
+            carousel.move(direction);
+            showCurrent();
+        });
+        row.addView(button, new LinearLayout.LayoutParams(dp(54), dp(54)));
     }
 
-    private int colorFor(SkinCatalog.Id skin) {
-        switch (skin) {
-            case PEACH: return 0xffbf4174;
-            case FIG: return 0xff22583d;
-            case PINEAPPLE: return 0xff956107;
-            case MANGO: return Color.rgb(176, 75, 4);
-            case BANANA: return Color.rgb(146, 97, 27);
-            case KIWI:
-                return Color.rgb(105, 145, 55);
-            case PASSION_FRUIT:
-                return OrchardStyle.HONEY;
-            case DRAGON_FRUIT:
-                return Color.rgb(190, 35, 125);
-            case STRAWBERRY:
-            default:
-                return OrchardStyle.BERRY;
-        }
+    private void showCurrent() {
+        SkinCatalog.Id skin = carousel.current();
+        preview.setSkin(skin);
+        name.setText(skin.displayName);
+        position.setText(getResources().getString(R.string.skin_position,
+                carousel.position(), carousel.size()));
     }
 
-    private TextView addText(
-            LinearLayout layout,
-            CharSequence text,
-            float size,
-            int color,
-            boolean bold
-    ) {
-        TextView textView = new TextView(getContext());
-        textView.setText(text);
-        textView.setTextColor(color);
-        textView.setTextSize(size);
-        textView.setGravity(Gravity.CENTER);
-        if (bold) {
-            textView.setTypeface(Typeface.DEFAULT_BOLD);
-        }
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        params.setMargins(0, dp(5), 0, dp(5));
-        layout.addView(textView, params);
-        return textView;
-    }
-
-    private Button addButton(
-            LinearLayout layout,
-            int textResource,
-            int color,
-            OnClickListener listener
-    ) {
+    private Button control(String glyph, int description, int color) {
         Button button = new Button(getContext());
-        button.setText(textResource);
+        button.setContentDescription(getResources().getString(description));
+        button.setText(glyph);
+        button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 34);
         button.setTextColor(Color.WHITE);
-        button.setTextSize(18f);
-        button.setTypeface(Typeface.DEFAULT_BOLD);
-        button.setAllCaps(false);
-        button.setBackground(roundRect(color, color, 0));
-        button.setOnClickListener(listener);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(52)
-        );
-        params.setMargins(dp(8), dp(7), dp(8), dp(7));
-        layout.addView(button, params);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setPadding(0, 0, 0, 0);
+        button.setBackground(OrchardStyle.button(color, dp(28)));
         return button;
     }
 
-    private GradientDrawable roundRect(int fillColor, int strokeColor, int strokeWidth) {
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(fillColor);
-        background.setCornerRadius(dp(16));
-        if (strokeWidth > 0) {
-            background.setStroke(dp(strokeWidth), strokeColor);
-        }
-        return background;
+    private TextView label(int size) {
+        TextView text = new TextView(getContext());
+        text.setGravity(Gravity.CENTER);
+        text.setTextColor(OrchardStyle.PINE);
+        text.setTextSize(size);
+        text.setTypeface(Typeface.DEFAULT_BOLD);
+        return text;
     }
+
+    void onHostPause() { preview.onHostPause(); }
+    void onHostResume() { preview.onHostResume(); }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);

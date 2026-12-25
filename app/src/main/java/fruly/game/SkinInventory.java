@@ -72,4 +72,22 @@ final class SkinInventory {
     synchronized String getSelectedStorageId() {
         return selectedSkin.storageId;
     }
+
+    // A snapshot keeps browsing separate from the equipped skin until confirmation.
+    static final class Carousel {
+        private final SkinCatalog.Id[] items;
+        private int index;
+
+        Carousel(Set<SkinCatalog.Id> owned, SkinCatalog.Id selected) {
+            items = EnumSet.copyOf(owned).toArray(new SkinCatalog.Id[0]);
+            for (int i = 0; i < items.length; i++) {
+                if (items[i] == selected) index = i;
+            }
+        }
+
+        void move(int direction) { index = (index + direction + items.length) % items.length; }
+        SkinCatalog.Id current() { return items[index]; }
+        int position() { return index + 1; }
+        int size() { return items.length; }
+    }
 }

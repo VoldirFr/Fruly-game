@@ -10,7 +10,33 @@ public final class SkinCatalogTest {
         testPricesAndPurchaseRules();
         testPromoCodes();
         testInventoryPersistence();
+        testCarousel();
         System.out.println("SkinCatalogTest: " + checks + " checks passed");
+    }
+
+    private static void testCarousel() {
+        SkinInventory inventory = new SkinInventory();
+        SkinInventory.Carousel single = new SkinInventory.Carousel(
+                inventory.getOwnedSkins(), inventory.getSelectedSkin());
+        single.move(-1);
+        check(single.size() == 1 && single.current() == SkinCatalog.Id.STRAWBERRY, "starter alone");
+        inventory.unlock(SkinCatalog.Id.FIG);
+        inventory.unlock(SkinCatalog.Id.KIWI);
+        inventory.select(SkinCatalog.Id.KIWI);
+        SkinInventory.Carousel carousel = new SkinInventory.Carousel(
+                inventory.getOwnedSkins(), inventory.getSelectedSkin());
+        check(carousel.size() == 3 && carousel.position() == 2, "opens at equipped fruit");
+        carousel.move(1);
+        check(carousel.current() == SkinCatalog.Id.FIG, "skip all locked fruits");
+        carousel.move(1);
+        check(carousel.current() == SkinCatalog.Id.STRAWBERRY, "wrap forward");
+        carousel.move(-1);
+        check(carousel.current() == SkinCatalog.Id.FIG, "wrap backward");
+        check(inventory.getSelectedSkin() == SkinCatalog.Id.KIWI, "browsing does not equip");
+        check(inventory.select(carousel.current()), "equip visible fruit on confirmation");
+        SkinInventory restored = new SkinInventory(inventory.getOwnedStorageIds(),
+                inventory.getSelectedStorageId());
+        check(restored.getSelectedSkin() == SkinCatalog.Id.FIG, "choice survives restart");
     }
 
     private static void testPricesAndPurchaseRules() {

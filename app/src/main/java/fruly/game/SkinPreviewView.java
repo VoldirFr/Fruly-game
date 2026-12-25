@@ -14,8 +14,12 @@ final class SkinPreviewView extends GLSurfaceView {
     private final PreviewRenderer renderer;
 
     SkinPreviewView(Context context, SkinCatalog.Id skin) {
+        this(context, skin, false);
+    }
+
+    SkinPreviewView(Context context, SkinCatalog.Id skin, boolean wardrobe) {
         super(context);
-        renderer = new PreviewRenderer(skin);
+        renderer = new PreviewRenderer(skin, wardrobe);
         setEGLContextClientVersion(2);
         setPreserveEGLContextOnPause(true);
         setRenderer(renderer);
@@ -95,7 +99,10 @@ final class SkinPreviewView extends GLSurfaceView {
         private int modelHandle;
         private int viewProjectionHandle;
 
-        PreviewRenderer(SkinCatalog.Id skin) {
+        private final boolean wardrobe;
+
+        PreviewRenderer(SkinCatalog.Id skin, boolean wardrobe) {
+            this.wardrobe = wardrobe;
             requestedSkin = normalize(skin);
         }
 
@@ -110,7 +117,8 @@ final class SkinPreviewView extends GLSurfaceView {
 
         @Override
         public void onSurfaceCreated(GL10 unused, EGLConfig config) {
-            GLES20.glClearColor(1f, 1f, 1f, 1f);
+            if (wardrobe) GLES20.glClearColor(1f, 250f/255f, 237f/255f, 1f);
+            else GLES20.glClearColor(1f, 1f, 1f, 1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
             program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
@@ -127,8 +135,12 @@ final class SkinPreviewView extends GLSurfaceView {
         @Override
         public void onSurfaceChanged(GL10 unused, int width, int height) {
             GLES20.glViewport(0, 0, width, height);
-            float aspect = height == 0 ? 1f : width / (float) height;
-            Matrix.perspectiveM(projection, 0, 42f, aspect, 0.1f, 20f);
+            float aspect = Math.max(1, width) / (float) Math.max(1, height);
+            if (wardrobe) {
+                float halfHeight = Math.max(1.05f, 1.03f / aspect);
+                float halfWidth = halfHeight * aspect;
+                Matrix.orthoM(projection, 0, -halfWidth, halfWidth, -halfHeight, halfHeight, .1f, 20f);
+            } else Matrix.perspectiveM(projection, 0, 42f, aspect, 0.1f, 20f);
             Matrix.setLookAtM(
                     view,
                     0,
@@ -159,13 +171,16 @@ final class SkinPreviewView extends GLSurfaceView {
             if (fruitRenderer == null || renderedSkin != requested) {
                 fruitRenderer = new FruitRenderer(requested, GLES20.glGetUniformLocation(program, "uFruit"));
                 renderedSkin = requested;
+                if (wardrobe) elapsed = 0f;
             }
             GLES20.glUseProgram(program);
             GLES20.glUniformMatrix4fv(viewProjectionHandle, 1, false, viewProjection, 0);
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, 0f,
                     0.00f + (float) Math.sin(elapsed * 2.1f) * 0.035f, 0f);
-            Matrix.rotateM(model, 0, LaboratoryState.spinDegrees(elapsed), 0f, 1f, 0f);
+            float yaw = wardrobe ? 24f * (float) Math.sin(elapsed * 1.25f)
+                    : LaboratoryState.spinDegrees(elapsed);
+            Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.TILT_X_DEGREES
                     + (float) Math.sin(elapsed * 1.7f) * 2f, 1f, 0f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES
