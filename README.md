@@ -18,7 +18,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Boutique et skins
 
 - La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
-- En développement après la v25, huit skins sont proposés à **1 000 pièces par fruit** selon le record de pas en une partie. Les seuils sont fixes pour chaque fruit, de 250 pas pour la mangue à 5 500 pas pour la banane, par paliers de 750.
+- Depuis la v26, huit skins sont proposés à **1 000 pièces par fruit** selon le record de pas en une partie. Les seuils sont fixes pour chaque fruit, de 250 pas pour la mangue à 5 500 pas pour la banane, par paliers de 750.
 - Le code **`thankyou`** permet toujours de débloquer le trio de passion.
 - **Mes skins** affiche en grand le fruit équipé. Les flèches parcourent uniquement les personnages possédés. La croix équipe le fruit affiché et enregistre le choix pour les prochaines courses. Le retour Android permet de quitter sans le modifier.
 - Les achats déduisent le prix du solde persistant et empêchent tout double achat.
@@ -109,13 +109,14 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 | v22 | 22 | [Fraise-Runner-v22-debug.apk](apk/runner/Fraise-Runner-v22-debug.apk) |
 | v23 | 23 | [Fraise-Runner-v23-debug.apk](apk/runner/Fraise-Runner-v23-debug.apk) |
 | v24 | 24 | [Fraise-Runner-v24-debug.apk](apk/runner/Fraise-Runner-v24-debug.apk) |
-| **v25 — version courante** | **25** | **[Fraise-Runner-v25-debug.apk](apk/runner/Fraise-Runner-v25-debug.apk)** |
+| v25 | 25 | [Fraise-Runner-v25-debug.apk](apk/runner/Fraise-Runner-v25-debug.apk) |
+| **v26 — version courante** | **26** | **[Fraise-Runner-v26-debug.apk](apk/runner/Fraise-Runner-v26-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v25 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v26 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24** et **v24 → v25** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25** et **v25 → v26** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -151,7 +152,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v25`, elle produit `v26` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v26`, elle produit `v27` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -173,6 +174,12 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v20`, p
 ```
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+
+### v26
+
+La course passe à trois voies. Le tsunami bas se saute et le mur géant laisse une seule voie libre. Cette version introduit le grand verre animé, les nouveaux fruits, le carrousel 3D, les fourchettes croisées et le nouveau Matcha.
+
+SHA-256 de l’APK `04fffb4aa6e9c914e665a788eb47a34b5a549c91315ce08974a3ea313201f043`
 
 ### v25
 
