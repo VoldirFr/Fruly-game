@@ -166,11 +166,6 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onTutorial() {
-                showTutorial();
-            }
-
-            @Override
             public void onSettings() {
                 showSettings();
             }
@@ -300,13 +295,11 @@ public class MainActivity extends Activity {
     }
 
     private void showTutorial() {
-        homeView = null;
-        LinearLayout layout = createScreenLayout();
-        addText(layout, getString(R.string.tutorial_title), 32f,
-                OrchardStyle.LEAF, true);
-        addText(layout, getString(R.string.tutorial_controls), 18f,
-                OrchardStyle.INK, false);
-        addButton(layout, R.string.back, OrchardStyle.INK, view -> showHome());
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.tutorial_title)
+                .setMessage(R.string.tutorial_controls)
+                .setPositiveButton(R.string.back, null)
+                .show();
     }
 
     private void showSettings() {
@@ -331,6 +324,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        addButton(layout, R.string.menu_tutorial, OrchardStyle.PINE, view -> showTutorial());
         addButton(layout, R.string.settings_enter_code, OrchardStyle.LEAF,
                 view -> showPromoCodeDialog());
         addButton(layout, R.string.settings_save, OrchardStyle.BERRY, view -> {

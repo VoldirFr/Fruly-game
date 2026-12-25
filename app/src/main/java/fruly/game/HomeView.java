@@ -26,8 +26,6 @@ final class HomeView extends ScrollView {
 
         void onLaboratory();
 
-        void onTutorial();
-
         void onSettings();
     }
 
@@ -136,7 +134,6 @@ final class HomeView extends ScrollView {
         skinViewParams.setMargins(0, 0, 0, dp(12));
         content.addView(skinView, skinViewParams);
 
-        addButton(content, R.string.menu_tutorial, OrchardStyle.PINE, v -> listener.onTutorial());
         // The player stands at about 60% of the viewport. Keep this strip free.
         content.addView(new Space(context), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(115), 1f));

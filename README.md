@@ -5,7 +5,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Accueil et profil
 
 - Au premier lancement, ou si aucun pseudo n’est enregistré, l’application demande un **pseudo de 1 à 20 caractères** avant d’afficher l’accueil.
-- Le menu d’accueil propose **Jouer**, **Boutique**, **Laboratoire** et **Tutoriel**, ainsi qu’un **engrenage de paramètres**. Le bouton Tutoriel ouvre les contrôles dans un écran dédié.
+- L’accueil donne accès à **Jouer**, **Boutique**, **Laboratoire** et aux paramètres. Le bouton **Tutoriel** des paramètres affiche les commandes dans une fenêtre superposée.
 - Un bouton **cintre** placé à côté de **Jouer** ouvre **Mes skins**. Le nom du personnage sélectionné est affiché sur l’accueil.
 - Le personnage sélectionné est visible dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
@@ -68,7 +68,7 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 - Dès le clic sur **Jouer**, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
 - Le verre de départ mesure environ 2,4 fois la hauteur de la fraise. La surface de l’eau reste horizontale pendant la bascule. L’eau déborde au bord du verre et s’étale sur le bois avec des vagues et de l’écume.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
-- Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** du menu principal.
+- Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** des paramètres.
 
 La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface mate et irrégulière, des pores, des zones pâles, des akènes jaune pâle et des miettes rouges/roses. Cet aspect sec, poreux et friable suit l’apparence réelle des fraises lyophilisées plutôt que l’aspect brillant d’une fraise fraîche.
 
