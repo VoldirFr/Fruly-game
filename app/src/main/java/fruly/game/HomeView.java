@@ -43,15 +43,14 @@ final class HomeView extends ScrollView {
         setFillViewport(true);
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xD9FFF7E8, 0xA8F1D5AE}
+                new int[]{0xfffff7e8, 0xeffff7e8, 0x55fff7e8, 0x00fff7e8, 0xeef1d5ae}
         );
         setBackground(background);
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        int padding = dp(24);
-        content.setPadding(padding, padding, padding, padding);
+        content.setPadding(dp(12), dp(12), dp(12), dp(12));
         addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -99,13 +98,13 @@ final class HomeView extends ScrollView {
         Space topSpace = new Space(context);
         content.addView(topSpace, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(36)
+                dp(8)
         ));
 
         TextView logoView = new TextView(context);
         logoView.setText(R.string.menu_logo);
         logoView.setTextColor(Color.rgb(201, 45, 73));
-        logoView.setTextSize(42f);
+        logoView.setTextSize(30f);
         logoView.setTypeface(Typeface.DEFAULT_BOLD);
         logoView.setGravity(Gravity.CENTER);
         content.addView(logoView, new LinearLayout.LayoutParams(
@@ -137,6 +136,11 @@ final class HomeView extends ScrollView {
         skinViewParams.setMargins(0, 0, 0, dp(12));
         content.addView(skinView, skinViewParams);
 
+        addButton(content, R.string.menu_tutorial, 0xff695aa0, v -> listener.onTutorial());
+        // The player stands at about 60% of the viewport. Keep this strip free.
+        content.addView(new Space(context), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(115), 1f));
+
         LinearLayout playRow = new LinearLayout(context);
         playRow.setOrientation(LinearLayout.HORIZONTAL);
         playRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -165,19 +169,23 @@ final class HomeView extends ScrollView {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        addButton(content, R.string.menu_shop, Color.rgb(184, 126, 20), view -> listener.onShop());
-        addButton(content, R.string.menu_laboratory, Color.rgb(45, 139, 150),
-                view -> listener.onLaboratory());
-        addButton(content, R.string.menu_tutorial, Color.rgb(105, 90, 160),
-                view -> listener.onTutorial());
-
-        Space bottomSpace = new Space(context);
-        content.addView(bottomSpace, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(28)
-        ));
+        LinearLayout stores = new LinearLayout(context);
+        stores.setBaselineAligned(false);
+        content.addView(stores, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        Button shop = addButton(stores, R.string.menu_shop, 0xff98560a, v -> listener.onShop());
+        Button lab = addButton(stores, R.string.menu_laboratory, 0xff16747c, v -> listener.onLaboratory());
+        for (Button store : new Button[]{shop, lab}) {
+            store.setTextSize(16f);
+            store.setMinHeight(dp(52));
+            store.setPadding(dp(2), 0, dp(2), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(store == shop ? 12 : 4), dp(4), dp(store == lab ? 12 : 4), dp(8));
+            store.setLayoutParams(lp);
+        }
         recordView = new TextView(context);
-        recordView.setTextColor(Color.rgb(120, 78, 48));
+        recordView.setTextColor(0xff59331b);
+        recordView.setBackgroundColor(0xfff8e5c7);
         recordView.setTextSize(14f);
         recordView.setGravity(Gravity.CENTER);
         content.addView(recordView, new LinearLayout.LayoutParams(

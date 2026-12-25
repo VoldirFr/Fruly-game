@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private PlayerProfile playerProfile;
     private GameView gameView;
     private HomeView homeView;
-    private LaboratoryView laboratoryView;
+    private CatalogView catalogView;
     private SkinsView skinsView;
 
     @Override
@@ -62,8 +62,8 @@ public class MainActivity extends Activity {
         if (homeView != null) {
             homeView.refresh();
         }
-        if (laboratoryView != null) {
-            laboratoryView.onHostResume();
+        if (catalogView != null) {
+            catalogView.onHostResume();
         }
         if (skinsView != null) {
             skinsView.onHostResume();
@@ -76,8 +76,8 @@ public class MainActivity extends Activity {
         if (gameView != null) {
             gameView.onHostPause();
         }
-        if (laboratoryView != null) {
-            laboratoryView.onHostPause();
+        if (catalogView != null) {
+            catalogView.onHostPause();
         }
         if (skinsView != null) {
             skinsView.onHostPause();
@@ -91,10 +91,6 @@ public class MainActivity extends Activity {
             finish();
             return;
         }
-        if (gameView != null) {
-            showHome();
-            return;
-        }
         showHome();
     }
 
@@ -104,6 +100,24 @@ public class MainActivity extends Activity {
         if (hasFocus) {
             hideSystemUi();
         }
+    }
+
+    private void showScreen(View screen) {
+        setContentView(screen);
+        reveal();
+    }
+
+    // Fade a light veil rather than transforming a SurfaceView (separate GL layer).
+    private void reveal() {
+        ViewGroup root = findViewById(android.R.id.content);
+        View veil = new View(this);
+        veil.setBackgroundColor(0xfffff7e8);
+        veil.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        root.addView(veil, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        veil.animate().alpha(0f).setDuration(210)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> root.removeView(veil)).start();
     }
 
     private void showRegistration() {
@@ -126,7 +140,7 @@ public class MainActivity extends Activity {
 
     private void showHome() {
         releaseSkins();
-        releaseLaboratory();
+        releaseCatalog();
         releaseGame();
         gameView = new GameView(this, playerProfile, this::showHome);
         gameView.setMenuPreview(true);
@@ -165,20 +179,21 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
-        setContentView(gameView);
+        showScreen(gameView);
         gameView.onHostResume();
         hideSystemUi();
     }
 
     private void showGame() {
         releaseSkins();
-        releaseLaboratory();
+        releaseCatalog();
         if (gameView == null) {
             gameView = new GameView(this, playerProfile, this::showHome);
-            setContentView(gameView);
+            showScreen(gameView);
         }
         if (homeView != null) {
             gameView.removeView(homeView);
+            reveal();
             homeView = null;
         }
         gameView.onHostResume();
@@ -188,10 +203,10 @@ public class MainActivity extends Activity {
 
     private void showShop() {
         releaseSkins();
-        releaseLaboratory();
+        releaseCatalog();
         releaseGame();
         homeView = null;
-        ShopView shopView = new ShopView(this, playerProfile, new ShopView.Listener() {
+        catalogView = new ShopView(this, playerProfile, new ShopView.Listener() {
             @Override
             public boolean onPurchaseRequested(SkinCatalog.Id skin) {
                 return handleSkinPurchase(skin);
@@ -202,13 +217,14 @@ public class MainActivity extends Activity {
                 showHome();
             }
         });
-        setContentView(shopView);
+        showScreen(catalogView);
+        catalogView.onHostResume();
         hideSystemUi();
     }
 
     private void showSkins() {
         releaseSkins();
-        releaseLaboratory();
+        releaseCatalog();
         releaseGame();
         homeView = null;
         skinsView = new SkinsView(this, playerProfile, new SkinsView.Listener() {
@@ -217,7 +233,7 @@ public class MainActivity extends Activity {
                 showHome();
             }
         });
-        setContentView(skinsView);
+        showScreen(skinsView);
         skinsView.onHostResume();
         hideSystemUi();
     }
@@ -246,21 +262,19 @@ public class MainActivity extends Activity {
 
     private void showLaboratory() {
         releaseSkins();
-        releaseLaboratory();
+        releaseCatalog();
         releaseGame();
         homeView = null;
-        laboratoryView = new LaboratoryView(this, playerProfile, new LaboratoryView.Listener() {
+        catalogView = new LaboratoryView(this, playerProfile, new LaboratoryView.Listener() {
             @Override
-            public void onPurchaseRequested() {
+            public boolean onPurchaseRequested() {
                 if (playerProfile.purchaseMatcha()) {
                     Toast.makeText(
                             MainActivity.this,
                             R.string.matcha_purchase_success,
                             Toast.LENGTH_SHORT
                     ).show();
-                    if (laboratoryView != null) {
-                        laboratoryView.refresh();
-                    }
+                    return true;
                 } else {
                     Toast.makeText(
                             MainActivity.this,
@@ -271,6 +285,7 @@ public class MainActivity extends Activity {
                             ),
                             Toast.LENGTH_LONG
                     ).show();
+                    return false;
                 }
             }
 
@@ -279,8 +294,8 @@ public class MainActivity extends Activity {
                 showHome();
             }
         });
-        setContentView(laboratoryView);
-        laboratoryView.onHostResume();
+        showScreen(catalogView);
+        catalogView.onHostResume();
         hideSystemUi();
     }
 
@@ -374,10 +389,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void releaseLaboratory() {
-        if (laboratoryView != null) {
-            laboratoryView.onHostPause();
-            laboratoryView = null;
+    private void releaseCatalog() {
+        if (catalogView != null) {
+            catalogView.onHostPause();
+            catalogView = null;
         }
     }
 
@@ -407,7 +422,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
-        setContentView(scrollView);
+        showScreen(scrollView);
         return layout;
     }
 

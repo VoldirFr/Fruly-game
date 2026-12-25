@@ -108,7 +108,7 @@ final class SkinPreviewView extends GLSurfaceView {
 
         @Override
         public void onSurfaceCreated(GL10 unused, EGLConfig config) {
-            GLES20.glClearColor(0.96f, 0.99f, 0.97f, 1f);
+            GLES20.glClearColor(1f, 1f, 1f, 1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
             program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
@@ -162,13 +162,13 @@ final class SkinPreviewView extends GLSurfaceView {
             GLES20.glUniformMatrix4fv(viewProjectionHandle, 1, false, viewProjection, 0);
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, 0f,
-                    0.78f + (float) Math.sin(elapsed * 2.1f) * 0.035f, 0f);
+                    0.10f + (float) Math.sin(elapsed * 2.1f) * 0.035f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.spinDegrees(elapsed), 0f, 1f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.TILT_X_DEGREES
                     + (float) Math.sin(elapsed * 1.7f) * 2f, 1f, 0f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES
                     + (float) Math.sin(elapsed * 1.3f) * 2f, 0f, 0f, 1f);
-            Matrix.scaleM(model, 0, 1.25f, 1.25f, 1.25f);
+            Matrix.scaleM(model, 0, 1.12f, 1.12f, 1.12f);
             Matrix.translateM(model, 0, 0f, -0.78f, 0f);
             fruitRenderer.draw(
                     model,

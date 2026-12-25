@@ -262,6 +262,9 @@ final class RunnerGame {
     private float distance;
     private float stepDistance;
     private float speed = 10f;
+    // Simulate in 10 ms ticks, independent of display refresh rate.
+    private double pendingSeconds;
+    private static final double STEP_SECONDS = 0.01;
     private float speedBonus;
     private float speedIncreaseTimer;
     private float runPhase;
@@ -318,6 +321,7 @@ final class RunnerGame {
         distance = 0f;
         stepDistance = 0f;
         speed = 10f;
+        pendingSeconds = 0;
         speedBonus = 0f;
         speedIncreaseTimer = 0f;
         runPhase = 0f;
@@ -410,7 +414,15 @@ final class RunnerGame {
         if (state != State.RUNNING) {
             return;
         }
-        float delta = Math.min(deltaSeconds, 0.05f);
+        if (!(deltaSeconds > 0f)) return;
+        pendingSeconds += Math.min(deltaSeconds, 0.05f);
+        while (pendingSeconds + 1e-8 >= STEP_SECONDS && state == State.RUNNING) {
+            pendingSeconds = Math.max(0, pendingSeconds - STEP_SECONDS);
+            simulateStep((float) STEP_SECONDS);
+        }
+    }
+
+    private void simulateStep(float delta) {
         elapsed += delta;
         rollTime = Math.max(0f, rollTime - delta);
         speedIncreaseTimer += delta;

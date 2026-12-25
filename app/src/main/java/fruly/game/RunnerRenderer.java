@@ -181,7 +181,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         greenCoin = Mesh.coin(48, true);
         matchaCup = Mesh.takeawayCup();
         matchaLid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
-        matchaLogo = Mesh.disc(48, 0x2E9B62);
+        matchaLogo = Mesh.matchaLabel();
         matchaBubble = Mesh.sphere(16, 12, RunnerGame.MATCHA_GREEN);
         particleGold = Mesh.sphere(12, 8, 0xFFD95A);
         particleRed = Mesh.sphere(12, 8, 0xE85A68);
@@ -221,7 +221,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     @Override
     public void onDrawFrame(GL10 unused) {
         float delta = frameDelta();
-        if (!hostPaused) {
+        if (!hostPaused && game.getState() != RunnerGame.State.PAUSED) {
             elapsed += delta;
             RunnerGame.State previousState = game.getState();
             int previousCoins = game.getCoinCount();
@@ -353,6 +353,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.multiplyMM(kitchenViewProjection, 0, projection, 0, kitchenView, 0);
         setViewUniforms(kitchenView, kitchenViewProjection);
         drawKitchenShell();
+        // Keep the centre clear for the HUD. Side rails recede towards the back wall.
+        for (int side = -1; side <= 1; side += 2) {
+            drawCube(kitchenCabinet, side * 1.45f, 5.38f, KITCHEN_CENTER_Z,
+                    0.08f, 0.08f, KITCHEN_DEPTH, 0f);
+            for (int i = 0; i < 5; i++) {
+                float z = 4.7f - 4.2f * i;
+                drawCube(kitchenCounter, side * 1.45f, 5.29f, z, 0.30f, 0.10f, 1.26f, 0f);
+                drawCube(kitchenMetal, side * 1.45f, 5.22f, z, 0.23f, 0.065f, 1.18f, 0f);
+            }
+        }
         drawKitchenCabinets();
         drawKitchenBackdrop();
         setViewUniforms(view, viewProjection);
@@ -638,8 +648,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             drawLocalMeshAlpha(matchaCup, 0f, 0f, 0f, 1f, 1f, 1f, 0f, 1f);
             drawLocalMeshAlpha(matchaLid, 0f, 0.76f, 0f,
                     0.78f, 0.12f, 0.78f, 0f, 1f);
-            drawLocalMeshAlpha(matchaLogo, 0f, 0.39f, 0.36f,
-                    0.32f, 0.32f, 0.32f, 0f, 1f);
+            drawLocalMeshAlpha(matchaLogo, 0f, 0f, 0f,
+                    1f, 1f, 1f, 0f, 1f);
         }
     }
 
@@ -660,7 +670,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private void drawPlayer() {
         float runPhase = game.getRunPhase();
-        boolean running = game.getState() == RunnerGame.State.RUNNING;
+        boolean running = game.getState() == RunnerGame.State.RUNNING
+                || game.getState() == RunnerGame.State.PAUSED;
         float bob = running
                 ? CharacterAnimation.bounce(runPhase) * 0.065f
                 : (float) Math.sin(elapsed * 2f) * 0.025f;

@@ -97,7 +97,7 @@ final class LaboratoryItemView extends GLSurfaceView {
 
         @Override
         public void onSurfaceCreated(GL10 unused, EGLConfig config) {
-            GLES20.glClearColor(0.96f, 0.99f, 0.97f, 1f);
+            GLES20.glClearColor(1f, 1f, 1f, 1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
             program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
@@ -108,7 +108,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
             cup = Mesh.takeawayCup();
             lid = Mesh.cylinderY(40, 0.5f, 1f, 0xF4F1E8);
-            logo = Mesh.disc(48, 0x2E9B62);
+            logo = Mesh.matchaLabel();
             lastFrameNanos = 0L;
         }
 
@@ -163,11 +163,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             Matrix.multiplyMM(partModel, 0, model, 0, local, 0);
             drawMesh(lid, partModel);
 
-            Matrix.setIdentityM(local, 0);
-            Matrix.translateM(local, 0, 0f, 0.43f, 0.36f);
-            Matrix.scaleM(local, 0, 0.32f, 0.32f, 0.32f);
-            Matrix.multiplyMM(partModel, 0, model, 0, local, 0);
-            drawMesh(logo, partModel);
+            drawMesh(logo, model);
         }
 
         private float frameDelta() {

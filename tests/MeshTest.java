@@ -16,7 +16,7 @@ public final class MeshTest {
         String[] names = {
                 "cube", "rounded box", "capsule", "fork", "coin", "strawberry",
                 "leaves", "kiwi", "dragon fruit", "water", "tsunami", "sphere",
-                "glass", "cylinder", "takeaway cup", "disc"
+                "glass", "cylinder", "takeaway cup", "disc", "matcha label"
         };
         Mesh[] meshes = {
                 Mesh.cube(0xFFFFFF), Mesh.roundedBox(0xFFFFFF),
@@ -25,7 +25,7 @@ public final class MeshTest {
                 Mesh.kiwiSlice(), Mesh.dragonFruitChunk(), Mesh.water(), Mesh.tsunami(),
                 Mesh.sphere(24, 16, 0xFFFFFF), Mesh.glass(),
                 Mesh.cylinderY(40, 0.5f, 1f, 0xFFFFFF), Mesh.takeawayCup(),
-                Mesh.disc(48, 0xFFFFFF)
+                Mesh.disc(48, 0xFFFFFF), Mesh.matchaLabel()
         };
         for (int index = 0; index < meshes.length; index++) {
             validateMesh(names[index], meshes[index]);

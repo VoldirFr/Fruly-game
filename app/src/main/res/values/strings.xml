@@ -14,7 +14,7 @@
     <string name="update_download_debug">Ouvrir l’APK debug</string>
     <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
     <string name="update_unsafe_url">Lien de téléchargement refusé pour des raisons de sécurité.</string>
-    <string name="menu_logo">FRAISE\nRUNNER</string>
+    <string name="menu_logo">FRAISE RUNNER</string>
     <string name="menu_subtitle">Les fruits lyophilisés contre l’eau</string>
     <string name="menu_play">Jouer</string>
     <string name="menu_shop">Boutique</string>
@@ -29,9 +29,9 @@
     <string name="registration_error">Utilise entre 1 et 20 caractères.</string>
     <string name="shop_title">BOUTIQUE</string>
     <string name="laboratory_title">LABORATOIRE</string>
-    <string name="laboratory_hint">Touche une case pour afficher les actions de l’objet.</string>
+    <string name="laboratory_hint">Touche un objet pour découvrir son effet.</string>
     <string name="matcha_name">Gobelet de Matcha</string>
-    <string name="matcha_description">Donne la force de surmonter les épreuves</string>
+    <string name="matcha_description">En course, le Matcha protège des obstacles et repousse les vagues.</string>
     <string name="matcha_buy">Acheter</string>
     <string name="matcha_improve">Améliorer</string>
     <string name="matcha_unlocked">Objet débloqué : il peut parfois apparaître en jeu.</string>
@@ -46,7 +46,7 @@
     <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes pièces hautes demandent un saut. Les arcs de pièces nécessitent de maintenir ↑ longtemps pour les ramasser tous.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.</string>
     <string name="menu_skins">Choisir un skin</string>
     <string name="menu_selected_skin">Skin : %1$s</string>
-    <string name="shop_skins_hint">Achète un personnage, puis sélectionne-le avec le bouton cintre à côté de Jouer.</string>
+    <string name="shop_skins_hint">Touche un fruit pour voir sa fiche. Retrouve tes achats dans Mes skins.</string>
     <string name="skins_title">MES SKINS</string>
     <string name="skins_hint">Seuls les personnages possédés peuvent être sélectionnés.</string>
     <string name="skin_kiwi_description">Une rondelle vert pâle avec un cœur clair et une couronne de graines sombres.</string>
@@ -107,5 +107,14 @@
     <plurals name="matcha_not_enough_plural">
         <item quantity="one">Il te faut %1$d pièce pour acheter cet objet.</item>
         <item quantity="other">Il te faut %1$d pièces pour acheter cet objet.</item>
+    </plurals>
+    <string name="back_home">Retour au menu principal</string>
+    <string name="skin_in_wardrobe">Sélectionne ce personnage dans Mes skins.</string>
+    <string name="kiwi_short">Kiwi</string>
+    <string name="dragon_short">Pitaya</string>
+    <string name="matcha_short">Matcha</string>
+    <plurals name="coins_missing">
+        <item quantity="one">Il manque %1$d pièce.</item>
+        <item quantity="other">Il manque %1$d pièces.</item>
     </plurals>
 </resources>

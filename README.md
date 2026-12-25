@@ -10,8 +10,10 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - Le skin sélectionné et le verre plein sont visibles dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
 - Les paramètres permettent de modifier le pseudo, de couper ou réactiver le son et d’**entrer un code de 8 caractères maximum**.
-- La boutique et le laboratoire ont leurs propres écrans avec retour. Le laboratoire présente les objets dans une **liste de cases** ; chaque case contient un aperçu **3D en rotation, légèrement incliné**. Toucher une case affiche ou masque la bulle de détail avec **Acheter/Améliorer** et **Retour**.
-- Le bouton Retour Android ramène du jeu ou des écrans secondaires vers l’accueil.
+- La **Boutique** et le **Laboratoire** affichent quatre cases par ligne, avec défilement vertical. Le solde et la flèche vers le menu restent visibles. Chaque case affiche un aperçu 3D, un nom court et le prix ou la mention « Possédé ».
+- Toucher une case ouvre sa fiche par-dessus la grille. Le bouton **Retour**, un toucher extérieur ou le retour Android ferment la fiche sans quitter la grille. Un achat réussi met à jour le solde et ferme la fiche. Si le défi est incomplet ou le solde insuffisant, la fiche explique ce qui manque.
+- Les changements de menu utilisent un fondu de 210 ms. L’accueil dégage le centre pour laisser voir le personnage.
+- Le retour Android ramène du jeu ou des écrans secondaires vers l’accueil.
 
 ## Boutique et skins
 
@@ -73,8 +75,8 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 
 ## Gobelet de Matcha
 
-- Dans le **Laboratoire**, le **Gobelet de Matcha** coûte **30 pièces** et porte la description « Donne la force de surmonter les épreuves ».
-- Après l’achat, l’objet est sauvegardé dans le profil, le bouton Acheter est remplacé par un bouton **Améliorer grisé** réservé à de futurs upgrades, et le gobelet peut parfois apparaître dans une voie libre.
+- Dans le **Laboratoire**, le **Gobelet de Matcha** coûte **30 pièces** et protège le joueur en course.
+- Après l’achat, l’objet est sauvegardé dans le profil, la fiche indique **Possédé**, et le gobelet peut parfois apparaître dans une voie libre.
 - Le ramassage est modélisé comme un **gobelet à emporter** blanc avec couvercle et un **rond vert uni** à la place du logo.
 - Le ramassage active une jauge de **10 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Sans Matcha, les collisions conservent leur comportement normal.
@@ -103,13 +105,14 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v17 | 17 | [Fraise-Runner-v17-debug.apk](apk/runner/Fraise-Runner-v17-debug.apk) |
 | v18 | 18 | [Fraise-Runner-v18-debug.apk](apk/runner/Fraise-Runner-v18-debug.apk) |
 | v19 | 19 | [Fraise-Runner-v19-debug.apk](apk/runner/Fraise-Runner-v19-debug.apk) |
-| **v20 — version courante** | **20** | **[Fraise-Runner-v20-debug.apk](apk/runner/Fraise-Runner-v20-debug.apk)** |
+| v20 | 20 | [Fraise-Runner-v20-debug.apk](apk/runner/Fraise-Runner-v20-debug.apk) |
+| **v21 — version courante** | **21** | **[Fraise-Runner-v21-debug.apk](apk/runner/Fraise-Runner-v21-debug.apk)** |
 
 > **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v20 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement. **Les versions v17, v18, v19 et v20 partagent le même signataire : les mises à jour v17 → v18 → v19 → v20 peuvent utiliser le testeur intégré.**
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19** et **v19 → v20** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20** et **v20 → v21** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -145,7 +148,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v20`, elle produit `v21` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v21`, elle produit `v22` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -167,6 +170,14 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v20`, p
 ```
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+
+### v21
+
+La simulation avance par pas fixes de 10 ms pour conserver les mêmes collisions aux différentes fréquences d’affichage. Les cinq suites totalisent **777 contrôles**. Elles couvrent notamment un saut face à une poivrière et une rangée de sept pièces à huit fréquences entre 20 et 144 images/s.
+
+APK debug vérifié sur émulateur Android 9, en 360 × 640 avec rendu logiciel. Compilation directe avec ECJ, AAPT2, D8, zipalign et apksigner du SDK 35. La signature correspond à la v20. La fluidité reste à mesurer sur téléphone. SHA-256 de l’APK : `f3986bfa2632e4b557c77b401c3e8e3fc6ec0d168723b45e00a541426e70f20d`.
+
+### Historique v20
 
 Pour la **v20**, les cinq suites totalisent **742 contrôles automatisés**, dont **313 nouveaux contrôles** du cycle de course, du rebond, de la compression, du clignement, de la continuité des phases et des géométries lissées. Les builds debug/release et `lintDebug` réussissent, avec `No issues found.` L’APK exporté porte `versionCode='20' versionName='v20'`, sa signature est valide et son signataire est identique à celui de la v19 ; les empreintes des **22 APK précédents** sont inchangées et **23 APK** sont conservés au total. APK v20 : **152 559 octets**, SHA-256 `1cb69628259c283130c2cacec7ec4f4088f41768c6c59d2c4d0c51cd3708931b`.
 

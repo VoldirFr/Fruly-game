@@ -284,19 +284,23 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
         }
 
+        private String coinLabel(int amount) {
+            return getResources().getQuantityString(R.plurals.menu_coins_plural, amount, amount);
+        }
+
         private void drawHud(Canvas canvas) {
             drawPauseButton(canvas);
             drawFitText(canvas, game.getStepCount() + " PAS", width * 0.5f, height * 0.11f,
                     sp(46), width * 0.50f, Color.WHITE, Paint.Align.CENTER, true, true);
             drawFitText(canvas, "RECORD  " + bestSteps + " PAS", width * 0.5f, height * 0.155f,
-                    sp(15), width * 0.46f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "COMPTE  " + playerCoins + " PIÈCES", width * 0.5f, height * 0.19f,
-                    sp(16), width * 0.52f, Color.rgb(155, 92, 25), Paint.Align.CENTER, true, false);
+                    sp(15), width * 0.46f, 0xfffef3df, Paint.Align.CENTER, true, true);
+            drawFitText(canvas, "COMPTE  " + coinLabel(playerCoins).toUpperCase(java.util.Locale.FRENCH), width * 0.5f, height * 0.19f,
+                    sp(16), width * 0.52f, 0xffffdb79, Paint.Align.CENTER, true, true);
             float matchaTime = game.getMatchaEffectTime();
             if (matchaTime > 0f) {
                 drawFitText(canvas, "MATCHA  " + (int) Math.ceil(matchaTime) + " s",
                         width * 0.5f, height * 0.225f, sp(18), width * 0.52f,
-                        Color.rgb(32, 145, 78), Paint.Align.CENTER, true, true);
+                        0xff97ffc0, Paint.Align.CENTER, true, true);
             }
             int waveWarning = game.getWaveWarning();
             if (waveWarning != 0) {
@@ -316,7 +320,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     sp(40), width * 0.70f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
             drawFitText(canvas, game.getStepCount() + " pas", width * 0.5f, height * 0.52f,
                     sp(24), width * 0.70f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "Compte : " + playerCoins + " pièces", width * 0.5f, height * 0.58f,
+            drawFitText(canvas, "Compte : " + coinLabel(playerCoins), width * 0.5f, height * 0.58f,
                     sp(18), width * 0.70f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Touche pour reprendre", width * 0.5f, height * 0.64f,
                     sp(17), width * 0.72f, Color.rgb(78, 45, 24), Paint.Align.CENTER, false, false);
@@ -334,7 +338,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             drawFitText(canvas, game.getStepCount() + " pas", width * 0.5f, height * 0.47f,
                     sp(30), width * 0.74f, Color.rgb(78, 45, 24), Paint.Align.CENTER, true, false);
-            drawFitText(canvas, "+" + game.getCoinCount() + " pièces", width * 0.5f, height * 0.535f,
+            drawFitText(canvas, "+" + coinLabel(game.getCoinCount()), width * 0.5f, height * 0.535f,
                     sp(22), width * 0.74f, Color.rgb(184, 126, 20), Paint.Align.CENTER, true, false);
             drawFitText(canvas, "Compte : " + playerCoins + "  •  Record : " + bestSteps + " pas",
                     width * 0.5f, height * 0.585f, sp(16), width * 0.76f,

@@ -9,6 +9,7 @@ public final class RunnerGameTest {
         testLanes();
         testCameraPlacement();
         testJumpAndLanding();
+        testRefreshRates();
         testChargedJumpHigher();
         testStepScore();
         testCoinCollection();
@@ -79,6 +80,31 @@ public final class RunnerGameTest {
         check(currentDistance < previousDistance, "camera look-target distance is shorter");
         check(RunnerGame.CAMERA_LOOK_Z < RunnerGame.PLAYER_Z,
                 "camera still looks down the runnable table");
+    }
+
+    private static void testRefreshRates() {
+        for (int fps : new int[]{20, 24, 30, 45, 60, 90, 120, 144}) {
+            RunnerGame game = new RunnerGame(new Random(5));
+            game.start();
+            clearCourse(game);
+            game.getObstacles().add(new RunnerGame.Obstacle(0f, -5.5f, 0.62f,
+                    1.08f, 0.62f, RunnerGame.Obstacle.Kind.PEPPER));
+            game.jump();
+            float peak = 0f;
+            for (int i = 0; i < fps; i++) {
+                game.update(1f / fps);
+                peak = Math.max(peak, game.getPlayerY());
+            }
+            check(game.getState() == RunnerGame.State.RUNNING, "pepper cleared at " + fps);
+            check(Math.abs(peak - 1.482f) < 0.005f, "jump height at " + fps);
+            check(game.getStepCount() == 5, "step count at " + fps);
+            game.start();
+            clearCourse(game);
+            game.spawnCoinArc(2, -4f);
+            game.startJumpCharge();
+            for (int i = 0; i < fps * 2; i++) game.update(1f / fps);
+            check(game.getCoinCount() == RunnerGame.ARC_COIN_COUNT, "charged arc at " + fps);
+        }
     }
 
     private static void testJumpAndLanding() {

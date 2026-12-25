@@ -470,6 +470,28 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    /** Circular print wrapped to the tapered wall of takeawayCup. */
+    static Mesh matchaLabel() {
+        List<Float> vertices = new ArrayList<>();
+        for (int i = 0; i < 32; i++) {
+            float a = PI * (i / 32f - 0.5f);
+            float b = PI * ((i + 1) / 32f - 0.5f);
+            float middle = 0.5f * (a + b);
+            float theta = 0.52f * (float) Math.sin(middle);
+            addQuad(vertices, labelPoint(a, -1), labelPoint(b, -1),
+                    labelPoint(b, 1), labelPoint(a, 1),
+                    normalize(new float[]{(float) Math.sin(theta), -0.102f,
+                            (float) Math.cos(theta)}), 0x2E9B62);
+        }
+        return new Mesh(vertices);
+    }
+
+    private static float[] labelPoint(float angle, int side) {
+        float y = 0.43f + side * 0.16f * (float) Math.cos(angle);
+        float radius = 0.272f + (y - 0.035f) * (0.34f - 0.27f) / (0.72f - 0.035f);
+        return cupPoint(radius, y, PI * 0.5f - 0.52f * (float) Math.sin(angle));
+    }
+
     static Mesh disc(int segments, int rgb) {
         List<Float> values = new ArrayList<>();
         int safeSegments = Math.max(16, segments);
