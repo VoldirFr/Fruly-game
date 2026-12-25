@@ -52,7 +52,7 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 ## Obstacles et vagues
 
 - Les caisses sont remplacées par des **salières** au corps clair et au capuchon perforé, des **poivrières** sombres et des **verres d’eau transparents**.
-- Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±32°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie.
+- Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±42°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie.
 - Une **vague basse sur les cinq voies** arrive parfois de face : il faut la franchir avec un saut.
 - Une **vague géante sur trois voies consécutives** ne peut pas être sautée, même avec une charge maximale : il faut rejoindre l’une des deux voies libres.
 - Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite. Elles ne détruisent que les objets qui chevauchent **les voies impactées** ; les autres voies sont préservées, y compris lors du spawn.

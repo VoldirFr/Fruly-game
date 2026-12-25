@@ -21,4 +21,4 @@ javac -cp "$ANDROID_JAR" -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/ArmMesh.java" \
     "$ROOT/app/src/main/java/fruly/game/Mesh.java" \
     "$ROOT/tests/MeshTest.java"
-java -ea -cp "$BUILD_DIR:$ANDROID_JAR" fruly.game.MeshTest
+java -ea -cp "$BUILD_DIR:$ANDROID_JAR" fruly.game.MeshTest "$ROOT/app/src/main/res/raw/fourchette.glb"

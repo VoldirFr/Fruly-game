@@ -67,12 +67,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private static final float KITCHEN_BACK_Z = -55f;
     private static final float KITCHEN_CENTER_Z = (KITCHEN_FRONT_Z + KITCHEN_BACK_Z) * 0.5f;
     private static final float KITCHEN_DEPTH = KITCHEN_FRONT_Z - KITCHEN_BACK_Z;
-    private static final float FORK_CROSS_ANGLE = 32f;
-    private static final float FORK_PIVOT_Y = 1.235f;
-    private static final float FORK_ROOT_Y = 1f;
-    private static final float FORK_WIDTH_SCALE = 2f;
-    private static final float FORK_HEIGHT_SCALE = 0.8f;
-    private static final float FORK_Z_OFFSET = 0.18f;
+    // Uniform scale fits the outer tips to three lanes and sets both handles on the track.
+    private static final float FORK_CROSS_ANGLE = 42f;
+    private static final float FORK_ROOT_Y = 1.96718f;
+    private static final float FORK_SCALE = .584203f;
+    private static final float FORK_Z_OFFSET = .145f;
+
 
     private final RunnerGame game;
     private final EventListener eventListener;
@@ -108,7 +108,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh pepperBody;
     private Mesh pepperCap;
     private Mesh shakerHole;
-    private Mesh forkMesh;
+    private final Mesh forkMesh;
     private Mesh coin;
     private Mesh greenCoin;
     private Mesh matchaCup;
@@ -141,7 +141,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh glass;
     private Mesh glassWater;
 
-    RunnerRenderer(RunnerGame game, EventListener eventListener, SkinCatalog.Id playerSkin) {
+    RunnerRenderer(RunnerGame game, EventListener eventListener, SkinCatalog.Id playerSkin, android.content.res.Resources resources) {
+        forkMesh = Mesh.fork(resources.openRawResource(R.raw.fourchette));
         this.game = game;
         this.eventListener = eventListener;
         this.playerSkin = playerSkin == null ? SkinCatalog.Id.STRAWBERRY : playerSkin;
@@ -178,7 +179,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         pepperBody = Mesh.cylinderY(40, 0.5f, 1f, 0x4A3B35);
         pepperCap = Mesh.cylinderY(40, 0.5f, 1f, 0x8A6A47);
         shakerHole = Mesh.sphere(12, 8, 0x4A4A46);
-        forkMesh = Mesh.fork(0xD9E2E8, 0x9FB4C0);
         coin = Mesh.coin(48);
         greenCoin = Mesh.coin(48, true);
         matchaCup = Mesh.takeawayCup();
@@ -590,26 +590,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawFork(RunnerGame.Obstacle obstacle, float angle, float zOffset) {
-        float widthScale = obstacle.width / (RunnerGame.LANE_WIDTH * 3f);
-        float heightScale = obstacle.height / 2.5f;
-        float depthScale = obstacle.depth / 0.9f;
         Matrix.setIdentityM(model, 0);
-        Matrix.translateM(
-                model,
-                0,
-                obstacle.x,
-                FORK_ROOT_Y * heightScale,
-                obstacle.z + zOffset * depthScale
-        );
+        Matrix.translateM(model, 0, obstacle.x, FORK_ROOT_Y, obstacle.z + zOffset);
         Matrix.rotateM(model, 0, angle, 0f, 0f, 1f);
-        Matrix.scaleM(
-                model,
-                0,
-                widthScale * FORK_WIDTH_SCALE,
-                heightScale * FORK_HEIGHT_SCALE,
-                depthScale
-        );
-        Matrix.translateM(model, 0, 0f, -FORK_PIVOT_Y, 0f);
+        Matrix.scaleM(model, 0, FORK_SCALE, FORK_SCALE, FORK_SCALE);
         drawMesh(forkMesh, model);
     }
 

@@ -174,24 +174,42 @@ final class Mesh {
         return normalize(new float[]{point[0], point[1] - centerY, point[2]});
     }
 
-    static Mesh fork(int rgb, int detailRgb) {
-        List<Float> values = new ArrayList<>();
-        addRoundedBox(values, 0f, 0.68f, 0f, 0.16f, 1.36f, 0.14f,
-                0.62f, rgb, 16, 12);
-        addRoundedBox(values, 0f, 0.10f, 0f, 0.24f, 0.20f, 0.16f,
-                0.48f, detailRgb, 16, 10);
-        addRoundedBox(values, 0f, 1.34f, 0f, 0.30f, 0.20f, 0.16f,
-                0.48f, detailRgb, 16, 10);
-        addRoundedBox(values, 0f, 1.47f, 0f, 1.60f, 0.18f, 0.16f,
-                0.42f, rgb, 24, 10);
-        for (int index = 0; index < 4; index++) {
-            float x = (index - 1.5f) * 0.42f;
-            addRoundedBox(values, x, 1.98f, 0f, 0.11f, 0.86f, 0.12f,
-                    0.60f, rgb, 12, 10);
-            addRoundedBox(values, x, 2.43f, 0f, 0.09f, 0.08f, 0.10f,
-                    0.50f, detailRgb, 12, 8);
+    // Bundled GLB only: float3 positions, float3 normals, then unsigned short indices.
+    static Mesh fork(java.io.InputStream source) {
+        try (java.io.DataInputStream in = new java.io.DataInputStream(source)) {
+            if (in.readInt()!=0x676c5446 || Integer.reverseBytes(in.readInt())!=2)
+                throw new java.io.IOException("Invalid fork GLB");
+            in.readInt(); // file size
+            int jsonSize=Integer.reverseBytes(in.readInt());
+            if (in.readInt()!=0x4a534f4e || in.skipBytes(jsonSize)!=jsonSize)
+                throw new java.io.IOException("Invalid fork header");
+            int size=Integer.reverseBytes(in.readInt());
+            final int points=3228, count=19356, stride=12;
+            if (size!=points*stride*2+count*2 || in.readInt()!=0x42494e00)
+                throw new java.io.IOException("Unexpected fork layout");
+            byte[] bytes=new byte[size];
+            in.readFully(bytes);
+            ByteBuffer data=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+            float[] values=new float[count*10];
+            for(int i=0;i<count;i++) {
+                int index=data.getShort(points*stride*2+i*2)&0xffff;
+                int k=i*10;
+                // Rotate both vectors by +90° about X: local -Z becomes world +Y.
+                for (int j=0;j<2;j++) {
+                    int offset=(index+j*points)*stride;
+                    values[k++]=data.getFloat(offset);
+                    values[k++]=-data.getFloat(offset+8);
+                    values[k++]=data.getFloat(offset+4);
+                }
+                values[k++]=.85f;
+                values[k++]=.89f;
+                values[k++]=.93f;
+                values[k]=1f;
+            }
+            return new Mesh(values);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot load fourchette.glb",e);
         }
-        return new Mesh(values);
     }
 
     static Mesh coin(int segments) {

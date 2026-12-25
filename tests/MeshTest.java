@@ -29,7 +29,7 @@ public final class MeshTest {
         };
         Mesh[] meshes = {
                 Mesh.cube(0xFFFFFF), Mesh.roundedBox(0xFFFFFF),
-                Mesh.capsuleY(20, 14, 0xFFFFFF), Mesh.fork(0xFFFFFF, 0xAAAAAA),
+                Mesh.capsuleY(20, 14, 0xFFFFFF), Mesh.fork(new java.io.FileInputStream(args[0])),
                 Mesh.coin(48), Mesh.strawberryBody(), Mesh.strawberryLeaves(),
                 Mesh.kiwiSlice(), Mesh.dragonFruitChunk(), Mesh.water(), Mesh.tsunami(),
                 Mesh.sphere(24, 16, 0xFFFFFF), Mesh.glass(),
