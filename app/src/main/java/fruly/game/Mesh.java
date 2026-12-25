@@ -91,6 +91,12 @@ final class Mesh {
         vertexCount = vertices.length / 10;
     }
 
+    void updateVertices(float[] vertices) {
+        if (vertices.length != buffer.capacity()) throw new IllegalArgumentException("Mesh size changed");
+        buffer.position(0);
+        buffer.put(vertices).position(0);
+    }
+
     static Mesh capsuleY(int segments, int rings, int rgb) {
         List<Float> values = new ArrayList<>();
         int safeSegments = Math.max(12, segments);

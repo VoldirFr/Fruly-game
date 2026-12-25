@@ -39,6 +39,7 @@ public final class MeshTest {
         for (int index = 0; index < meshes.length; index++) {
             validateMesh(names[index], meshes[index]);
         }
+        testArmContinuity();
         testOutwardNormals();
         testCoinShape();
         testCapsulePoles();
@@ -67,6 +68,30 @@ public final class MeshTest {
         }
         check(finite, name + " has only finite vertex values");
         check(unitNormals, name + " has unit normals");
+    }
+
+    private static void testArmContinuity() throws Exception {
+        ArmMesh arm = new ArmMesh();
+        Mesh first = arm.pose(.5f,.83f,0,.7f,.65f,-.1f,.77f,.8f,.42f);
+        for (int side : new int[]{-1,1}) {
+            for (int frame=0;frame<=20;frame++) {
+                float t=frame/20f;
+                Mesh pose=arm.pose(side*.5f,.83f,0,side*.7f,.65f+.6f*t,-.1f,
+                        side*(.77f-.11f*t),.8f+.83f*t,.42f-.8f*t);
+                validateMesh("arm",pose);
+                check(first==pose, "arm reuses mesh storage");
+                FloatBuffer data=buffer(pose);
+                boolean closed=true;
+                for(int r=1;r<ArmMesh.STEPS;r++) {
+                    for(int j=0;j<ArmMesh.SIDES;j++) {
+                        int start=(r*ArmMesh.SIDES+j)*60;
+                        int previous=start-ArmMesh.SIDES*60+20;
+                        for(int k=0;k<6;k++) closed &= data.get(start+k)==data.get(previous+k);
+                    }
+                }
+                check(closed,"continuous arm positions and normals");
+            }
+        }
     }
 
     private static void testOutwardNormals() throws Exception {

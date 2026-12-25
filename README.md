@@ -28,7 +28,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 
 - Les six fruits ont des volumes sculptés, des pores mats et un éclairage cartoon. Ils courent sans accessoires. La rondelle de banane et le quartier de mangue sont accessibles dès la première partie et sur les profils existants.
 - Les six personnages ont des **yeux avec clignement**, un regard qui suit les changements de voie, des sourcils et des joues. Les trois cubes de passion ont chacun leur visage et rebondissent en cascade à chaque appui.
-- La course anime des **bras et jambes à deux segments**, avec genoux, coudes, mains et pieds articulés. Les balanciers sont opposés, les appuis se succèdent et le corps rebondit avec une légère compression et un étirement.
+- La course anime des **bras courbes et des jambes à deux segments**, avec genoux, coudes, mains et pieds articulés. Les balanciers sont opposés, les appuis se succèdent et le corps rebondit avec une légère compression et un étirement.
 - Les sauts étirent le personnage selon sa vitesse verticale et replient ses membres. Les changements de voie inclinent le corps, tandis qu’une **ombre portée douce** reste au sol et s’atténue avec la hauteur.
 - Les pièces sont biseautées et animées en rotation avec une inclinaison variable. Le gobelet de Matcha flotte et pivote doucement, les mousses sont arrondies et les couleurs de l’eau et des tsunamis sont interpolées par sommet.
 - Les meubles, poignées, salières, poivrières et fourchettes utilisent des arêtes adoucies. Ces améliorations sont **uniquement visuelles** : hitbox, collisions, prix, scores et mécaniques de jeu sont inchangés.
@@ -109,13 +109,14 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 | v21 | 21 | [Fraise-Runner-v21-debug.apk](apk/runner/Fraise-Runner-v21-debug.apk) |
 | v22 | 22 | [Fraise-Runner-v22-debug.apk](apk/runner/Fraise-Runner-v22-debug.apk) |
 | v23 | 23 | [Fraise-Runner-v23-debug.apk](apk/runner/Fraise-Runner-v23-debug.apk) |
-| **v24 — version courante** | **24** | **[Fraise-Runner-v24-debug.apk](apk/runner/Fraise-Runner-v24-debug.apk)** |
+| v24 | 24 | [Fraise-Runner-v24-debug.apk](apk/runner/Fraise-Runner-v24-debug.apk) |
+| **v25 — version courante** | **25** | **[Fraise-Runner-v25-debug.apk](apk/runner/Fraise-Runner-v25-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v24 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v25 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23** et **v23 → v24** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24** et **v24 → v25** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -151,7 +152,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v24`, elle produit `v25` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v25`, elle produit `v26` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -173,6 +174,12 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v20`, p
 ```
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+
+### v25
+
+Chaque bras forme une surface continue de l’épaule à la main. Le coude guide la courbe et le rayon de courbure reste supérieur à celui du bras pour éviter les replis. Le rendu réutilise le même tampon pour les deux côtés. Les 1 199 contrôles passent, dont les tests de continuité des positions et des normales.
+
+SHA-256 de l’APK `6309250f05503b5cba94f58fac9fe578de9600fe8d34d881cbf5b914eb341ec7`
 
 ### v24
 

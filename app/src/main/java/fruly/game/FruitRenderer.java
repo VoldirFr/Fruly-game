@@ -12,6 +12,7 @@ final class FruitRenderer {
     private final Mesh ink = ball(0x261733), smile = ball(0x481330);
     private final Mesh white = ball(0xfff9df), light = ball(0xffffff);
     private final Mesh blush = ball(0xff7064);
+    private final ArmMesh arm = new ArmMesh();
     private final Mesh cord = Mesh.capsuleY(12, 8, 0x321c49);
     private final Mesh brow = Mesh.capsuleY(12, 8, 0x30122c);
     private final List<float[]> pips = new ArrayList<>();
@@ -233,8 +234,9 @@ final class FruitRenderer {
                     +jump*(.49f+.54f*high-.37f*descent)+.24f*tuck;
             float hz=.097f-swing*stride*.44f+.19f*jump*descent+.22f*tuck;
             float ey=(stack?.85f:.648f)+jump*(.25f+.27f*high-.2f*descent)+.18f*tuck;
-            drawSegment(cord,side*(x-.13f),shoulder,0,elbow,ey,hz*.36f-.07f,.088f);
-            drawSegment(cord,elbow,ey,hz*.36f-.07f,hand,hy,hz,.078f);
+            Mesh armSurface = arm.pose(side*(x-.13f),shoulder,0, elbow,ey,hz*.36f-.07f, hand,hy,hz);
+            GLES20.glUniformMatrix4fv(modelHandle,1,false,rootMatrix,0);
+            armSurface.draw(positionHandle,normalHandle,colorHandle);
             drawLocalMesh(accent,hand,hy,hz,.24f,.255f,.244f,side*14);
             drawLocalMesh(accent,hand-side*.079f,hy+.038f,hz+.081f,.115f,.135f,.127f,side*20);
         }
