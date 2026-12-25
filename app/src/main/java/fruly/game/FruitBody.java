@@ -7,11 +7,12 @@ final class FruitBody {
     final SkinCatalog.Id type;
     final float width, height, depth, center, power;
     final int light, dark;
-    private static final int N = 26;
+    private final int N;
     private static final int[] TRI = {0,1,2,0,2,3};
 
     FruitBody(SkinCatalog.Id id) {
         type = id;
+        N = id == SkinCatalog.Id.PINEAPPLE ? 40 : 26;
         center = id == SkinCatalog.Id.MANGO ? .79f : id == SkinCatalog.Id.PEACH ? .82f : .91f;
         switch (id) {
             case STRAWBERRY:
@@ -88,7 +89,7 @@ final class FruitBody {
             float ray=(float)sin(29*atan2(y,x)+5*dist+g);
             color=blend(0xab1746,0xff9a80,.29f+.3f*ray+.24f*g+.27f*dist);
             color=blend(color,0xffddaa,(dist-.71f+.04f*ray)*8);
-            color=blend(color,0x55214f,(dist-.87f)*12);
+            color=blend(color,0x174d32,(dist-.87f)*12);
         } else if(type==SkinCatalog.Id.PINEAPPLE) {
             // One eighth of an annulus, with a circular inner and outer cut.
             double angle=x*PI/8;
@@ -99,6 +100,15 @@ final class FruitBody {
             color=blend(color,0xffed8a,.39f+.19f*fibre);
             color=blend(color,0xe99411,(y-.74f)*3);
             color=blend(color,0xfff2ae,(-y-.60f)*2);
+            // Stagger the pits along the fibres. Keep the eyes and mouth seated.
+            float u=4.5f*x+.23f*(float)sin(12*y+z)+.11f*g;
+            float v=5.5f*y+.21f*(float)sin(15*x-3*z)+.10f*g;
+            float du=u-round(u), dv=v-round(v);
+            float cavity=max(0,1-7.5f*du*du-5.3f*dv*dv);
+            float mask=z>0 ? max(.14f,min(1f,(max(abs(p[0]),abs(p[1]-.06f))-.30f)*9)) : 1f;
+            float pit=cavity*cavity*mask*abs(z);
+            p[2]*=1-.27f*pit;
+            color=blend(color,0x9b5109,pit*.79f);
         }
         if(type==SkinCatalog.Id.STRAWBERRY) {
             // The cut is almost flat at +Z. The back keeps the tapered dome.

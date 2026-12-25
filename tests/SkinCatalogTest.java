@@ -15,12 +15,19 @@ public final class SkinCatalogTest {
 
     private static void testPricesAndPurchaseRules() {
         check(SkinCatalog.Id.values().length == 9, "nine fruits");
+        Set<Integer> thresholds = new java.util.HashSet<>();
         for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
+            int steps = skin.requiredSteps;
+            if (skin != SkinCatalog.Id.STRAWBERRY) {
+                check(thresholds.add(steps) && steps >= 250 && steps <= 5500
+                        && (steps-250)%750 == 0, "unique step threshold " + skin);
+                check(!SkinCatalog.canPurchase(skin,1000,steps-1,false), "below threshold");
+            }
             boolean starter = skin == SkinCatalog.Id.STRAWBERRY;
             check(skin.cost == (starter ? 0 : 1000), "price " + skin);
-            check(SkinCatalog.canPurchase(skin,1000,false) == !starter, "offer " + skin);
-            check(!SkinCatalog.canPurchase(skin,999,false), "insufficient coins");
-            check(!SkinCatalog.canPurchase(skin,1000,true), "no duplicates");
+            check(SkinCatalog.canPurchase(skin,1000,steps,false) == !starter, "offer " + skin);
+            check(!SkinCatalog.canPurchase(skin,999,steps,false), "insufficient coins");
+            check(!SkinCatalog.canPurchase(skin,1000,steps,true), "no duplicates");
             check(SkinCatalog.fromStorage(skin.storageId) == skin, "save ID");
         }
     }

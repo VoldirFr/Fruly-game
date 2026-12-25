@@ -121,7 +121,7 @@ final class PlayerProfile {
     }
 
     synchronized boolean purchaseSkin(SkinCatalog.Id skin) {
-        if (!SkinCatalog.canPurchase(skin, coins, skinInventory.isOwned(skin))) {
+        if (!SkinCatalog.canPurchase(skin, coins, bestSteps, skinInventory.isOwned(skin))) {
             return false;
         }
         coins -= skin.cost;

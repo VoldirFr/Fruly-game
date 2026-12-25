@@ -98,7 +98,8 @@ final class SkinsView extends FrameLayout {
             ));
             card.setElevation(dp(isSelected ? 5 : 2));
             if (!owned) {
-                statusView.setText(getContext().getString(R.string.skin_shop_hint, skin.cost));
+                statusView.setText(getContext().getString(R.string.skin_shop_hint,
+                        skin.cost, skin.requiredSteps));
                 actionButton.setText(R.string.skin_not_owned);
                 setActionEnabled(actionButton, false, skin);
             } else if (isSelected) {
