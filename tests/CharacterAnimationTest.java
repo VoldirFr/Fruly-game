@@ -6,6 +6,13 @@ public final class CharacterAnimationTest {
     public static void main(String[] args) {
         testEasingAndBounds();
         testRunCycle();
+        for (int i=0;i<32;i++) {
+            float t=i*.1f;
+            float gap=CharacterAnimation.passionGap(t,1,true);
+            check(gap>=0 && gap<=.115f, "bounded gap");
+            check(Math.abs(gap-CharacterAnimation.passionGap(t+(float)Math.PI,1,true))<.00001f, "repeat per footfall");
+        }
+        check(CharacterAnimation.passionGap(.44f,2,true)>CharacterAnimation.passionGap(.44f,1,true), "offset rebounds");
         check(CharacterAnimation.heading(true, false, 1f) == 0f, "face camera in lobby");
         check(CharacterAnimation.heading(false, true, 0f) == 0f, "start facing camera");
         check(CharacterAnimation.heading(false, true, .275f) == 90f, "half turn midpoint");

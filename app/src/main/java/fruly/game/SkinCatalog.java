@@ -11,7 +11,9 @@ final class SkinCatalog {
         STRAWBERRY("strawberry", "Fraise lyophilisée", 0, 0),
         KIWI("kiwi", "Kiwi lyophilisé", 100, 0),
         PASSION_FRUIT("passion_fruit", "Fruit de la passion lyophilisé", 0, 0),
-        DRAGON_FRUIT("dragon_fruit", "Fruit du dragon rouge lyophilisé", 5000, 1000);
+        DRAGON_FRUIT("dragon_fruit", "Fruit du dragon rouge lyophilisé", 5000, 1000),
+        BANANA("banana", "Rondelle de banane", 0, 0),
+        MANGO("mango", "Quartier de mangue", 0, 0);
 
         final String storageId;
         final String displayName;

@@ -166,6 +166,8 @@ final class SkinsView extends FrameLayout {
 
     private int colorFor(SkinCatalog.Id skin) {
         switch (skin) {
+            case MANGO: return Color.rgb(176, 75, 4);
+            case BANANA: return Color.rgb(146, 97, 27);
             case KIWI:
                 return Color.rgb(105, 145, 55);
             case PASSION_FRUIT:

@@ -73,16 +73,17 @@ public final class SkinCatalogTest {
                 "strawberry is owned by default");
         check(inventory.getSelectedSkin() == SkinCatalog.Id.STRAWBERRY,
                 "strawberry is selected by default");
-        check(inventory.getOwnedSkins().size() == 1,
-                "new profile owns exactly one skin");
+        check(inventory.getOwnedSkins().size() == 3,
+                "new profile owns three skins");
         check(!inventory.select(SkinCatalog.Id.KIWI),
                 "unowned kiwi cannot be selected");
         inventory.unlock(SkinCatalog.Id.KIWI);
         check(inventory.select(SkinCatalog.Id.KIWI), "owned kiwi can be selected");
         check(inventory.getSelectedSkin() == SkinCatalog.Id.KIWI,
                 "kiwi becomes the selected skin");
+        check(inventory.isOwned(SkinCatalog.Id.BANANA) && inventory.isOwned(SkinCatalog.Id.MANGO), "new slices available");
         Set<String> saved = inventory.getOwnedStorageIds();
-        check(saved.contains("strawberry") && saved.contains("kiwi") && saved.size() == 2,
+        check(saved.contains("strawberry") && saved.contains("kiwi") && saved.size() == 4,
                 "owned skins serialize with stable identifiers");
         SkinInventory restored = new SkinInventory(saved, inventory.getSelectedStorageId());
         check(restored.isOwned(SkinCatalog.Id.KIWI), "purchase survives restoration");
@@ -93,7 +94,7 @@ public final class SkinCatalogTest {
                 "dragon_fruit");
         check(malformed.isOwned(SkinCatalog.Id.PASSION_FRUIT),
                 "valid owned identifiers survive malformed input");
-        check(malformed.getOwnedSkins().size() == 2,
+        check(malformed.getOwnedSkins().size() == 4,
                 "unknown and duplicate identifiers are ignored");
         check(malformed.getSelectedSkin() == SkinCatalog.Id.STRAWBERRY,
                 "unowned saved selection falls back to strawberry");

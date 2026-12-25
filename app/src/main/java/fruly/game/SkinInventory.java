@@ -7,7 +7,7 @@ import java.util.Set;
 
 final class SkinInventory {
     private final EnumSet<SkinCatalog.Id> ownedSkins =
-            EnumSet.of(SkinCatalog.Id.STRAWBERRY);
+            EnumSet.of(SkinCatalog.Id.STRAWBERRY, SkinCatalog.Id.BANANA, SkinCatalog.Id.MANGO);
     private SkinCatalog.Id selectedSkin = SkinCatalog.Id.STRAWBERRY;
 
     SkinInventory() {

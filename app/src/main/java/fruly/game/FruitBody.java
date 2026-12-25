@@ -12,25 +12,31 @@ final class FruitBody {
 
     FruitBody(SkinCatalog.Id id) {
         type = id;
-        center = .91f;
+        center = id == SkinCatalog.Id.MANGO ? .79f : .91f;
         switch (id) {
             case STRAWBERRY:
                 width=.59f; height=.63f; depth=.53f; power=2.25f;
                 light=0xff6060; dark=0xc10d39; break;
             case KIWI:
-                width=.63f; height=.63f; depth=.245f; power=2.07f;
-                light=0xd4ed55; dark=0x75af1c; break;
+                width=.63f; height=.63f; depth=.164f; power=2.07f;
+                light=0xd3df40; dark=0x829213; break;
             case PASSION_FRUIT:
                 width=.56f; height=.54f; depth=.46f; power=4.5f;
                 light=0xffdf62; dark=0xef7914; break;
+            case BANANA:
+                width=.59f; height=.575f; depth=.196f; power=2f;
+                light=0xffefbf; dark=0xe7a765; break;
+            case MANGO:
+                width=.79f; height=.445f; depth=.24f; power=2f;
+                light=0xffda41; dark=0xf18400; break;
             default:
-                width=.60f; height=.59f; depth=.52f; power=2.8f;
-                light=0xff6ba5; dark=0xc20a64;
+                width=.59f; height=.56f; depth=.265f; power=3.55f;
+                light=0xfa3680; dark=0x980037;
         }
     }
 
     private float radius(float x,float y,float z) {
-        if(type==SkinCatalog.Id.KIWI)
+        if(type==SkinCatalog.Id.KIWI || type==SkinCatalog.Id.BANANA || type==SkinCatalog.Id.MANGO)
             return (float)pow(pow(x*x+y*y,3)+pow(z,6),-1./6);
         return (float)pow(pow(abs(x),power)+pow(abs(y),power)+pow(abs(z),power),-1./power);
     }
@@ -48,6 +54,18 @@ final class FruitBody {
         float dry=1+.026f*g+.018f*min(0,g);
         float scale=taper(y)*dry;
         float[] p={width*x*scale,height*y*dry,depth*z*scale};
+        if(type==SkinCatalog.Id.DRAGON_FRUIT) {
+            p[0]*=1-.12f*y;
+            p[1]+=.105f*x-.065f*x*x;
+        } else if(type==SkinCatalog.Id.MANGO) {
+            // Bow the wedge and thin the two ends of the slice.
+            p[1]=p[1]*(1-.42f*x*x)+.435f*x*x+.115f*x;
+            p[2]*=1-.45f*x*x;
+        } else if(type==SkinCatalog.Id.BANANA) {
+            float lobe=(float)cos(5*atan2(y,x))*.033f;
+            p[0]*=1+lobe;
+            p[1]*=1+lobe;
+        }
         float k=.56f+.31f*y+.27f*g;
         int color=blend(dark,light,k);
         if(type==SkinCatalog.Id.KIWI) {
@@ -56,6 +74,19 @@ final class FruitBody {
             color=blend(color,0xfff69d,.24f*ray+.24f);
             color=blend(color,0xfff6bd, (.42f-dist+.045f*ray)*11);
             color=blend(color,0x94502c, (dist-.94f)*23);
+        }
+        if(type==SkinCatalog.Id.BANANA) {
+            float dist=(float)sqrt(x*x+y*y);
+            double angle=atan2(y,x);
+            float ray=(float)cos(3*angle);
+            float core=.37f+.145f*ray+.056f*(float)sin(18*angle);
+            color=blend(color,0xffebbd,.55f);
+            color=blend(color,0xaa5721,(core-dist)*3.2f);
+            color=blend(color,0xd78f4f,(dist-.895f)*9);
+        }
+        if(type==SkinCatalog.Id.MANGO) {
+            color=blend(color,0xffaf00,.24f+.10f*(float)sin(40*(y-.28*x*x)));
+            color=blend(color,0xe37408,(.77f-abs(z))*1.3f);
         }
         color=blend(color,0xffecd0,max(0,g-.42f)*.83f);
         return new float[]{p[0],p[1],p[2],(color>>16)/255f,((color>>8)&255)/255f,(color&255)/255f};

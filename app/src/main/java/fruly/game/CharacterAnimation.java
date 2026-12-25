@@ -31,6 +31,12 @@ final class CharacterAnimation {
         return Math.abs((float) Math.sin(phase));
     }
 
+    // Two contacts per stride. Each gap opens after the one below it.
+    static float passionGap(float phase, int level, boolean moving) {
+        float rise = bounce(phase - .44f * level);
+        return (moving ? .115f : .012f) * rise * rise;
+    }
+
     static float squash(float phase) {
         return 1f + (float) Math.cos(phase * 2f) * 0.035f;
     }
