@@ -2,60 +2,70 @@ package fruly.game;
 
 import android.opengl.GLES20;
 import android.opengl.Matrix;
+import java.util.ArrayList;
+import java.util.List;
 
 final class FruitRenderer {
-    private static final float[][] STRAWBERRY_SEEDS = {
-            {0.15f, 0.42f, 0.43f}, {0.85f, 0.55f, 0.50f},
-            {1.55f, 0.38f, 0.42f}, {2.25f, 0.62f, 0.50f},
-            {2.95f, 0.45f, 0.45f}, {3.65f, 0.72f, 0.48f},
-            {4.35f, 0.50f, 0.46f}, {5.05f, 0.82f, 0.45f},
-            {5.75f, 0.60f, 0.48f}, {0.55f, 0.95f, 0.40f},
-            {2.65f, 1.02f, 0.36f}, {4.75f, 1.08f, 0.32f}
-    };
-
-    private static final float[][] STRAWBERRY_PATCHES = {
-            {0.35f, 0.50f, 0.47f}, {1.25f, 0.76f, 0.48f},
-            {2.05f, 0.44f, 0.44f}, {2.85f, 0.88f, 0.43f},
-            {3.55f, 0.58f, 0.47f}, {4.25f, 0.92f, 0.40f},
-            {5.15f, 0.52f, 0.46f}, {5.85f, 0.82f, 0.42f}
-    };
-
-    private static final float[][] PASSION_SEEDS = {
-            {-0.30f, -0.25f}, {0.05f, -0.30f}, {0.30f, -0.18f},
-            {-0.18f, 0.02f}, {0.18f, 0.05f}, {-0.32f, 0.25f},
-            {0.02f, 0.28f}, {0.30f, 0.26f}
-    };
-
-    private static final float[][] PASSION_PATCHES = {
-            {-0.34f, -0.05f}, {0.30f, -0.34f}, {-0.05f, 0.16f}, {0.34f, 0.12f}
-    };
-
-    private static final float[][] DRAGON_SEEDS = {
-            {-0.32f, -0.28f}, {-0.05f, -0.32f}, {0.25f, -0.25f},
-            {-0.25f, -0.05f}, {0.08f, -0.04f}, {0.34f, 0.02f},
-            {-0.34f, 0.20f}, {-0.08f, 0.25f}, {0.20f, 0.28f}, {0.36f, 0.20f}
-    };
-
-    private static final float[][] DRAGON_PATCHES = {
-            {-0.38f, -0.14f}, {0.18f, -0.16f}, {-0.16f, 0.10f},
-            {0.28f, 0.12f}, {-0.22f, 0.34f}
-    };
-
     private final SkinCatalog.Id skin;
-    private final Mesh primary;
-    private final Mesh secondary;
-    private final Mesh detail;
-    private final Mesh seed;
-    private final Mesh limb;
-    private final Mesh limbAccent;
-    private final Mesh patch;
-    private final Mesh pore;
-    private final Mesh joint;
-    private final Mesh eyeWhite;
-    private final Mesh pupil;
-    private final Mesh eyeHighlight;
-    private final Mesh mouth;
-    private final Mesh cheek;
+    private final FruitBody body;
+    private final Mesh flesh, seed, accent, trim, sole, cuff, punch;
+    private final Mesh ink = ball(0x261733), smile = ball(0x481330);
+    private final Mesh white = ball(0xfff9df), light = ball(0xffffff);
+    private final Mesh blush = ball(0xff7064), leaf = ball(0x7fde39);
+    private final Mesh cord = Mesh.capsuleY(12, 8, 0x321c49);
+    private final Mesh brow = Mesh.capsuleY(12, 8, 0x30122c);
+    private final Mesh boot = Mesh.roundedBox(14,10,.63f,0x382550);
+    private final List<float[]> pips = new ArrayList<>();
+    private final int material;
+
+    private static Mesh ball(int color) {
+        return Mesh.sphere(16, 10, color);
+    }
+
+    FruitRenderer(SkinCatalog.Id id, int material) {
+        this.material = material;
+        skin = id == null ? SkinCatalog.Id.STRAWBERRY : id;
+        body = new FruitBody(skin);
+        flesh = body.build();
+        int a, b;
+        switch (skin) {
+            case STRAWBERRY: a=0xe42245; b=0x22b574; break;
+            case KIWI: a=0x128d89; b=0xff9940; break;
+            case PASSION_FRUIT: a=0x7032d0; b=0xff5793; break;
+            default: a=0x8e186d; b=0x27e2c1;
+        }
+        accent=ball(a);
+        trim=ball(b);
+        punch=Mesh.roundedBox(16,10,.68f,a);
+        cuff=Mesh.roundedBox(14,10,.56f,b);
+        sole=Mesh.roundedBox(14,10,.48f,0xffe6bc);
+        seed=Mesh.sphere(12,8,skin==SkinCatalog.Id.STRAWBERRY ? 0xffde81 : 0x361431);
+        scatter();
+    }
+
+    private void scatter() {
+        if (skin == SkinCatalog.Id.KIWI) {
+            for(int side=-1;side<=1;side+=2) for(int i=0;i<24;i++) {
+                double t=i*Math.PI/12;
+                float r=i%2==0?.66f:.56f;
+                float x=r*(float)Math.sin(t), y=r*(float)Math.cos(t);
+                if(side>0 && Math.abs(x)<.57f && y>-.52f && y<.6f) continue;
+                float[] p=body.surface(x,y,side);
+                pips.add(new float[]{p[0],p[1],p[2],-15*i});
+            }
+            return;
+        }
+        java.util.Random random=new java.util.Random(317);
+        for(int i=0;i<95;i++) {
+            double angle=i*2.399963;
+            float y=2*(i+.5f)/95-1, r=(float)Math.sqrt(1-y*y);
+            float[] p=body.surface((float)Math.sin(angle)*r,y,(float)Math.cos(angle)*r);
+            if(p[2]>0 && Math.abs(p[0])<.41f && Math.abs(p[1]-1)<.39f) continue;
+            if(skin==SkinCatalog.Id.PASSION_FRUIT && i%3==0) continue;
+            pips.add(new float[]{p[0],p[1],p[2],random.nextFloat()*80-40});
+        }
+    }
+
     private final float[] local = new float[16];
     private final float[] model = new float[16];
     private final float[] animationLocal = new float[16];
@@ -71,63 +81,6 @@ final class FruitRenderer {
     private float verticalVelocity;
     private boolean airborne;
     private boolean running;
-
-    FruitRenderer(SkinCatalog.Id skin) {
-        this.skin = skin == null ? SkinCatalog.Id.STRAWBERRY : skin;
-        switch (this.skin) {
-            case STRAWBERRY:
-                primary = Mesh.strawberryBody();
-                secondary = Mesh.strawberryLeaves();
-                detail = Mesh.capsuleY(14, 12, 0x6E9B62);
-                seed = Mesh.sphere(12, 8, 0xE8D6A0);
-                limb = Mesh.capsuleY(16, 12, 0x9E2F3E);
-                limbAccent = Mesh.capsuleY(16, 12, 0xE85A68);
-                patch = Mesh.sphere(12, 8, 0xF3A0A8);
-                pore = Mesh.sphere(12, 8, 0xB83A4B);
-                joint = Mesh.sphere(12, 8, 0xE85A68);
-                break;
-            case KIWI:
-                primary = Mesh.kiwiSlice();
-                secondary = Mesh.disc(56, 0xF0F0C8);
-                detail = Mesh.sphere(14, 10, 0xF0F0C8);
-                seed = Mesh.sphere(12, 8, 0x4A3B2A);
-                limb = Mesh.capsuleY(16, 12, 0x71863D);
-                limbAccent = Mesh.capsuleY(16, 12, 0xA8C66C);
-                patch = Mesh.sphere(12, 8, 0xD7E6A0);
-                pore = Mesh.sphere(12, 8, 0x9EB65B);
-                joint = Mesh.sphere(12, 8, 0xA8C66C);
-                break;
-            case PASSION_FRUIT:
-                primary = Mesh.passionFruitChunk();
-                secondary = Mesh.roundedBox(20, 14, 0.48f, 0xD99A17);
-                detail = Mesh.capsuleY(14, 12, 0x9A571C);
-                seed = Mesh.sphere(12, 8, 0x32252A);
-                limb = Mesh.capsuleY(16, 12, 0xC98518);
-                limbAccent = Mesh.capsuleY(16, 12, 0xF2C14E);
-                patch = Mesh.sphere(12, 8, 0xFFE29A);
-                pore = Mesh.sphere(12, 8, 0xD99A17);
-                joint = Mesh.sphere(12, 8, 0xF2C14E);
-                break;
-            case DRAGON_FRUIT:
-                primary = Mesh.dragonFruitChunk();
-                secondary = Mesh.roundedBox(18, 12, 0.52f, 0xF23DAA);
-                detail = Mesh.sphere(12, 8, 0xA80E68);
-                seed = Mesh.sphere(12, 8, 0x2B2026);
-                limb = Mesh.capsuleY(16, 12, 0xA80E68);
-                limbAccent = Mesh.capsuleY(16, 12, 0xE82A9A);
-                patch = Mesh.sphere(12, 8, 0xF065B7);
-                pore = Mesh.sphere(12, 8, 0xA80E68);
-                joint = Mesh.sphere(12, 8, 0xE82A9A);
-                break;
-            default:
-                throw new IllegalArgumentException("Skin inconnue: " + this.skin);
-        }
-        eyeWhite = Mesh.sphere(18, 12, 0xFFFDF4);
-        pupil = Mesh.sphere(14, 10, 0x2B2026);
-        eyeHighlight = Mesh.sphere(12, 8, 0xFFFFFF);
-        mouth = Mesh.sphere(12, 8, 0x6E2538);
-        cheek = Mesh.sphere(12, 8, 0xF3A0A8);
-    }
 
     void draw(
             float[] rootMatrix,
@@ -176,232 +129,125 @@ final class FruitRenderer {
                 1f + (1f - squash) * 0.45f);
         Matrix.multiplyMM(animatedRoot, 0, rootMatrix, 0, animationLocal, 0);
         this.rootMatrix = animatedRoot;
-        switch (skin) {
+        GLES20.glUniform1f(material, 1f);
+        drawLocalMesh(flesh,0,body.center,0,1,1,1,0);
+        GLES20.glUniform1f(material, 2f);
+        float s=skin==SkinCatalog.Id.DRAGON_FRUIT?.052f:.068f;
+        for(float[] p:pips) drawLocalMesh(seed,p[0],p[1],p[2],s,s*1.52f,s,p[3]);
+        costume();
+        face();
+        limbs();
+        GLES20.glUniform1f(material, 0f);
+    }
+
+    private void costume() {
+        float sway=CharacterAnimation.idleSway(phase)*5;
+        switch(skin) {
             case STRAWBERRY:
-                drawStrawberry();
+                // A tousled calyx and a trailing green neckerchief.
+                for (int i=0;i<7;i++) {
+                    float t=(float)(i*Math.PI*2/7);
+                    drawLocalMeshRotated(i%2==0?leaf:trim,.27f*(float)Math.sin(t),1.48f,
+                            .27f*(float)Math.cos(t),.27f,.12f,.58f,18,i*360f/7,0);
+                }
+                drawLocalMesh(trim,.08f,1.58f,0,.15f,.34f,.15f,-26+sway);
+                drawLocalMesh(leaf,.23f,1.65f,.03f,.37f,.16f,.19f,28+sway);
+                drawLocalMesh(trim,0,.455f,0,.83f,.22f,.80f,4);
+                drawLocalMesh(leaf,-.31f,.42f,-.41f,.59f,.16f,.13f,24+sway);
                 break;
             case KIWI:
-                drawKiwi();
+                // Padded orange headphones around a thin slice.
+                for(int i=-5;i<=5;i++) {
+                    float t=i*.30f;
+                    drawLocalMesh(ink,.651f*(float)Math.sin(t),.91f+.651f*(float)Math.cos(t),
+                            0,.10f,.26f,.19f,-17.19f*i);
+                }
+                for(int side=-1;side<=1;side+=2) {
+                    drawLocalMesh(ink,.61f*side,.99f,0,.23f,.47f,.58f,0);
+                    drawLocalMesh(trim,.68f*side,.99f,0,.21f,.4f,.55f,0);
+                    drawLocalMesh(accent,.767f*side,.99f,0,.08f,.245f,.31f,0);
+                }
                 break;
             case PASSION_FRUIT:
-                drawPassionFruit();
+                // A tied racing band above the eyebrows.
+                drawLocalMesh(punch,0,1.342f,0,1.12f,.178f,.948f,3);
+                drawLocalMesh(cuff,0,1.375f,0,1.124f,.043f,.95f,3);
+                drawLocalMesh(accent,.49f,1.39f,-.33f,.28f,.25f,.31f,0);
+                drawLocalMesh(accent,.65f,1.53f,-.4f,.49f,.165f,.17f,40+sway);
+                drawLocalMesh(trim,.68f,1.36f,-.4f,.45f,.13f,.19f,-13-sway);
                 break;
             case DRAGON_FRUIT:
-                drawDragonFruit();
+                // Pointed two-tone fins visible from the chase camera.
+                for(int i=-2;i<=2;i++) {
+                    float angle=-27*i+sway*.5f;
+                    float y=1.48f-.07f*i*i;
+                    drawLocalMesh(accent,i*.243f,y,-.15f,.26f,.53f,.31f,angle);
+                    drawLocalMesh(trim,i*.243f,y+.06f,-.09f,.18f,.43f,.27f,angle);
+                }
+                for(int side=-1;side<=1;side+=2) {
+                    drawLocalMesh(trim,side*.44f,1.02f,-.37f,.20f,.52f,.18f,-side*44);
+                    drawLocalMesh(accent,side*.32f,.80f,-.46f,.19f,.43f,.15f,-side*48);
+                }
                 break;
-            default:
-                throw new IllegalArgumentException("Skin inconnue: " + skin);
         }
     }
 
-    private void drawStrawberry() {
-        drawLocalMesh(primary, 0f, 0.22f, 0f, 1f, 1f, 1f, 0f);
-        drawLocalMesh(secondary, 0f, 0.22f, 0f, 1f, 1f, 1f,
-                CharacterAnimation.idleSway(phase) * 4f);
-        drawLocalMesh(detail, 0f, 1.52f, 0f, 0.10f, 0.20f, 0.10f,
-                CharacterAnimation.idleSway(phase + 1f) * 7f);
-        for (float[] seedPosition : STRAWBERRY_SEEDS) {
-            float x = (float) Math.cos(seedPosition[0]) * seedPosition[2];
-            float z = (float) Math.sin(seedPosition[0]) * seedPosition[2];
-            drawLocalMesh(seed, x, 0.22f + seedPosition[1], z,
-                    0.055f, 0.075f, 0.035f, seedPosition[0] * 57.2958f);
-        }
-        for (float[] patchPosition : STRAWBERRY_PATCHES) {
-            float x = (float) Math.cos(patchPosition[0]) * patchPosition[2];
-            float z = (float) Math.sin(patchPosition[0]) * patchPosition[2];
-            drawLocalMesh(patch, x, 0.22f + patchPosition[1], z,
-                    0.11f, 0.07f, 0.025f, patchPosition[0] * 57.2958f);
-        }
-        for (int index = 0; index < 4; index++) {
-            float[] seedPosition = STRAWBERRY_SEEDS[index * 2];
-            float x = (float) Math.cos(seedPosition[0]) * seedPosition[2] * 1.01f;
-            float z = (float) Math.sin(seedPosition[0]) * seedPosition[2] * 1.01f;
-            drawLocalMesh(pore, x, 0.25f + seedPosition[1], z,
-                    0.035f, 0.045f, 0.020f, seedPosition[0] * 57.2958f);
-        }
-        drawFace(1.02f, 0.47f, 0.17f);
-        drawLimbs(0.52f, 0.20f, 0.82f);
-    }
-
-    private void drawKiwi() {
-        drawLocalMesh(primary, 0f, 0.86f, 0f, 1f, 1f, 1f, 0f);
-        drawLocalMesh(secondary, 0f, 0.86f, 0.125f, 0.30f, 0.48f, 1f, 0f);
-        drawLocalMesh(secondary, 0f, 0.86f, -0.125f, 0.30f, 0.48f, 1f, 0f);
-        drawLocalMesh(detail, 0f, 0.86f, 0.14f, 0.12f, 0.18f, 0.035f, 0f);
-        drawLocalMesh(detail, 0f, 0.86f, -0.14f, 0.12f, 0.18f, 0.035f, 0f);
-        for (int index = 0; index < 14; index++) {
-            float angle = index * (float) (Math.PI * 2d / 14d);
-            float x = (float) Math.cos(angle) * 0.39f;
-            float y = 0.86f + (float) Math.sin(angle) * 0.43f;
-            drawLocalMesh(seed, x, y, 0.14f,
-                    0.065f, 0.11f, 0.035f, angle * 57.2958f + 90f);
-            drawLocalMesh(seed, x, y, -0.14f,
-                    0.065f, 0.11f, 0.035f, angle * 57.2958f + 90f);
-        }
-        for (int index = 0; index < 10; index++) {
-            float angle = index * (float) (Math.PI * 2d / 10d);
-            float x = (float) Math.cos(angle) * 0.50f;
-            float y = 0.86f + (float) Math.sin(angle) * 0.50f;
-            drawLocalMesh(patch, x, y, 0.125f,
-                    0.14f, 0.035f, 0.025f, angle * 57.2958f);
-            drawLocalMesh(patch, x, y, -0.125f,
-                    0.14f, 0.035f, 0.025f, angle * 57.2958f);
-        }
-        drawFace(0.98f, 0.16f, 0.18f);
-        drawLimbs(0.67f, 0.22f, 0.80f);
-    }
-
-    private void drawPassionFruit() {
-        drawLocalMesh(primary, 0f, 0.80f, 0f, 1.04f, 0.98f, 0.84f, 0f);
-        // Seeds sit against the flesh on all four vertical faces.
-        for (int face = 0; face < 4; face++) {
-            float angle = face * 90f;
-            float a = (float) Math.toRadians(angle);
-            for (int i = 0; i < PASSION_SEEDS.length; i++) {
-                float u = PASSION_SEEDS[i][0] + (face % 2 == 0 ? 0f : 0.025f);
-                float y = PASSION_SEEDS[i][1];
-                // Keep the front expression readable.
-                if (face == 0 && y > -0.15f) continue;
-                float normal = (float)(0.49 / Math.pow(1
-                        + Math.pow(Math.abs(u / 0.5f),5)
-                        + Math.pow(Math.abs(y / 0.49f),5),0.2));
-                float x = (u * (float)Math.cos(a) + normal * (float)Math.sin(a)) * 1.04f;
-                float z = (-u * (float)Math.sin(a) + normal * (float)Math.cos(a)) * 0.84f;
-                drawLocalMeshRotated(seed, x, 0.80f + y, z,
-                        0.052f + (i % 3)*0.008f, 0.075f, 0.032f,
-                        0f, angle, (i % 3 - 1)*24f);
+    private void face() {
+        float z=body.depth, blink=CharacterAnimation.blink(phase);
+        float y=skin==SkinCatalog.Id.PASSION_FRUIT?.966f:1.003f;
+        float look=.032f*lookX+(running?0:CharacterAnimation.idleSway(phase)*.012f);
+        boolean fierce=skin==SkinCatalog.Id.DRAGON_FRUIT;
+        for(int side=-1;side<=1;side+=2) {
+            float x=.166f*side;
+            float tilt=side*(fierce?22:skin==SkinCatalog.Id.KIWI?-10:11);
+            float lift=side==1 && skin==SkinCatalog.Id.STRAWBERRY?.055f:0;
+            drawLocalMesh(ink,x,y,z-.016f,.326f,.388f*blink,.185f,tilt*.3f);
+            drawLocalMesh(white,x,y-.006f,z+.003f,.295f,.344f*blink,.18f,tilt*.3f);
+            float px=x-.021f*side+look;
+            drawLocalMesh(ink,px,y,z+.077f,.171f,.233f*blink,.112f,0);
+            if(blink>.5f) {
+                drawLocalMesh(light,px-.029f,y+.053f*blink,z+.126f,.066f,.068f,.026f,0);
+                drawLocalMesh(light,px+.038f,y-.037f,z+.128f,.029f,.029f,.014f,0);
             }
+            float by=y+.208f+lift;
+            drawSegment(brow,x-.123f,by-tilt*.0019f,z+.046f,
+                    x+.123f,by+tilt*.0019f,z+.046f,.041f);
+            float cheekZ=skin==SkinCatalog.Id.PASSION_FRUIT||skin==SkinCatalog.Id.KIWI?z:z-.112f;
+            drawLocalMesh(blush,side*.327f,y-.155f,cheekZ,.153f,.078f,.09f,side*10);
         }
-        // Small irregular seed inclusions on the exposed upper surface.
-        for (int i = 0; i < 5; i++) {
-            float x = PASSION_SEEDS[i][0];
-            float z = PASSION_SEEDS[i][1] * 0.8f;
-            float y = 0.80f + (float)(0.48 / Math.pow(1
-                    + Math.pow(Math.abs(x / 0.52f),5)
-                    + Math.pow(Math.abs(z / 0.42f),5),0.2));
-            drawLocalMeshRotated(seed,x,y,z,0.055f,0.07f,0.025f,90f,0f,i*29f);
-        }
-        drawFace(0.91f, 0.44f, 0.18f);
-        drawLimbs(0.60f, 0.22f, 0.80f);
+        float my=y-.242f;
+        float mz=z-(skin==SkinCatalog.Id.STRAWBERRY?.074f:.012f);
+        drawLocalMesh(smile,0,my,mz,.292f,.177f,.109f,5);
+        drawLocalMesh(white,0,my+.046f,mz+.038f,.245f,.068f,.046f,5);
+        drawLocalMesh(blush,.024f,my-.052f,mz+.043f,.14f,.061f,.037f,6);
     }
 
-    private void drawDragonFruit() {
-        drawLocalMesh(primary, 0f, 0.82f, 0f, 1f, 1f, 1f, 0f);
-        for (int index = 0; index < 6; index++) {
-            float angle = index * (float) (Math.PI * 2d / 6d);
-            float x = (float) Math.cos(angle) * 0.34f;
-            float z = (float) Math.sin(angle) * 0.28f;
-            drawLocalMeshRotated(secondary, x, 1.20f + (index % 2) * 0.08f, z,
-                    0.22f, 0.30f, 0.16f,
-                    12f + index * 3f, angle * 57.2958f, angle * 57.2958f);
+    private void limbs() {
+        for(int side=-1;side<=1;side+=2) {
+            float swing=side*CharacterAnimation.swing(phase,0);
+            float reach=airborne?.13f:running?.33f:.035f;
+            float leg=.225f*side, footZ=swing*reach;
+            float lift=airborne?.14f+side*.065f:running?.18f*Math.max(0,side*(float)Math.cos(phase)):0;
+            float foot=.133f+lift;
+            drawSegment(cord,leg*.8f,.48f,0,leg,.30f+lift*.68f,.08f+footZ*.58f,.093f);
+            drawSegment(cord,leg,.30f+lift*.68f,.08f+footZ*.58f,leg,foot,footZ,.083f);
+            drawLocalMesh(boot,leg,foot,footZ+.06f,.312f,.206f,.432f,0);
+            drawLocalMesh(sole,leg,foot-.077f,footZ+.066f,.329f,.082f,.455f,0);
+            drawLocalMesh(punch,leg,foot+.045f,footZ+.131f,.32f,.153f,.316f,0);
+            drawLocalMesh(cuff,leg,foot+.103f,footZ-.02f,.27f,.081f,.264f,0);
+            float x=body.width;
+            float hand=side*(x+.138f);
+            float elbow=side*(x+.107f);
+            float hy=airborne?1.27f:running?.741f+.134f*Math.abs(swing):.60f+.035f*swing;
+            float hz=.097f-swing*reach*1.32f;
+            float ey=airborne?1f:.648f;
+            drawSegment(cord,side*(x-.13f),.828f,0,elbow,ey,hz*.36f-.07f,.088f);
+            drawSegment(cord,elbow,ey,hz*.36f-.07f,hand,hy,hz,.078f);
+            drawLocalMesh(trim,hand,hy+.117f*(airborne?-1:1),hz-.06f,.265f,.135f,.26f,side*19);
+            drawLocalMesh(punch,hand,hy,hz,.325f,.331f,.332f,side*14);
+            drawLocalMesh(accent,hand-side*.097f,hy+.048f,hz+.123f,.176f,.191f,.18f,side*20);
+            drawLocalMesh(white,hand+side*.077f,hy+.078f,hz+.145f,.071f,.031f,.033f,-side*26);
         }
-        for (float[] seedPosition : DRAGON_SEEDS) {
-            drawLocalMesh(seed, seedPosition[0], 0.82f + seedPosition[1], 0.47f,
-                    0.045f, 0.065f, 0.030f, seedPosition[0] * 40f);
-            drawLocalMesh(seed, seedPosition[0], 0.82f + seedPosition[1], -0.43f,
-                    0.045f, 0.065f, 0.030f, seedPosition[0] * 40f);
-        }
-        for (float[] patchPosition : DRAGON_PATCHES) {
-            drawLocalMesh(patch, patchPosition[0], 0.82f + patchPosition[1], 0.455f,
-                    0.10f, 0.055f, 0.025f, patchPosition[0] * 30f);
-            drawLocalMesh(patch, patchPosition[0], 0.82f + patchPosition[1], -0.42f,
-                    0.10f, 0.055f, 0.025f, patchPosition[0] * 30f);
-        }
-        drawLocalMesh(pore, 0.46f, 0.76f, 0.02f, 0.035f, 0.20f, 0.22f, 0f);
-        drawLocalMesh(detail, -0.42f, 0.46f, 0.20f, 0.08f, 0.12f, 0.08f, 0f);
-        drawFace(0.93f, 0.48f, 0.18f);
-        drawLimbs(0.60f, 0.22f, 0.78f);
-    }
-
-    private void drawFace(float centerY, float frontZ, float eyeOffset) {
-        float blink = CharacterAnimation.blink(phase);
-        float look = Math.max(-0.10f, Math.min(0.10f,
-                lookX * 0.08f + CharacterAnimation.idleSway(phase * 0.7f) * 0.025f));
-        float eyeHeight = (airborne ? 1.12f : 1f) * blink;
-        for (int side = -1; side <= 1; side += 2) {
-            float eyeX = side * eyeOffset;
-            drawLocalMesh(eyeWhite, eyeX, centerY, frontZ,
-                    0.21f, 0.26f * eyeHeight, 0.075f, 0f);
-            drawLocalMesh(pupil, eyeX + look, centerY - 0.005f, frontZ + 0.052f,
-                    0.095f, 0.13f * eyeHeight, 0.035f, 0f);
-            if (blink > 0.45f) {
-                drawLocalMesh(eyeHighlight, eyeX + look - 0.025f,
-                        centerY + 0.045f, frontZ + 0.078f,
-                        0.035f, 0.045f, 0.018f, 0f);
-            }
-            drawLocalMesh(cheek, side * (eyeOffset + 0.15f), centerY - 0.20f,
-                    frontZ + 0.005f, 0.16f, 0.075f, 0.035f, 0f);
-            drawSegment(detail == null ? limbAccent : detail,
-                    eyeX - 0.08f, centerY + 0.19f, frontZ + 0.015f,
-                    eyeX + 0.08f, centerY + 0.21f + side * 0.015f, frontZ + 0.015f,
-                    0.018f);
-        }
-        int mouthPoints = airborne ? 7 : 5;
-        for (int index = 0; index < mouthPoints; index++) {
-            float amount = index / (float) (mouthPoints - 1);
-            float x = (amount - 0.5f) * eyeOffset * 1.45f;
-            float smile = (float) Math.sin(amount * Math.PI);
-            float y = centerY - 0.25f - smile * (airborne ? 0.10f : 0.055f);
-            drawLocalMesh(mouth, x, y, frontZ + 0.065f,
-                    0.075f, airborne ? 0.085f : 0.045f, 0.030f, 0f);
-        }
-        if (airborne) {
-            drawLocalMesh(cheek, 0f, centerY - 0.32f, frontZ + 0.07f,
-                    0.12f, 0.045f, 0.025f, 0f);
-        }
-    }
-
-    private void drawLimbs(float armX, float legX, float armY) {
-        float energy = running ? 1f : 0.32f;
-        float stride = CharacterAnimation.swing(phase, 0f) * 0.30f * energy;
-        float oppositeStride = CharacterAnimation.swing(phase, (float) Math.PI) * 0.30f * energy;
-        float leftLift = Math.max(0f, CharacterAnimation.swing(phase, 0f)) * 0.11f * energy;
-        float rightLift = Math.max(0f, CharacterAnimation.swing(phase, (float) Math.PI)) * 0.11f * energy;
-        if (airborne) {
-            stride *= 0.35f;
-            oppositeStride *= 0.35f;
-        }
-        float hipY = 0.36f;
-        float leftKneeY = hipY - 0.17f + (airborne ? 0.10f : 0f);
-        float rightKneeY = hipY - 0.17f + (airborne ? 0.10f : 0f);
-        float leftFootY = 0.09f + leftLift + (airborne ? 0.18f : 0f);
-        float rightFootY = 0.09f + rightLift + (airborne ? 0.18f : 0f);
-        drawSegment(limb, -legX, hipY, 0f, -legX, leftKneeY, stride * 0.55f, 0.085f);
-        drawSegment(limb, -legX, leftKneeY, stride * 0.55f,
-                -legX, leftFootY, stride, 0.072f);
-        drawSegment(limb, legX, hipY, 0f, legX, rightKneeY, oppositeStride * 0.55f, 0.085f);
-        drawSegment(limb, legX, rightKneeY, oppositeStride * 0.55f,
-                legX, rightFootY, oppositeStride, 0.072f);
-        drawJoint(-legX, leftKneeY, stride * 0.55f, 0.09f);
-        drawJoint(legX, rightKneeY, oppositeStride * 0.55f, 0.09f);
-        drawLocalMesh(joint, -legX, leftFootY - 0.015f, stride + 0.055f,
-                0.22f, 0.13f, 0.30f, 0f);
-        drawLocalMesh(joint, legX, rightFootY - 0.015f, oppositeStride + 0.055f,
-                0.22f, 0.13f, 0.30f, 0f);
-
-        float armSwing = CharacterAnimation.swing(phase, (float) Math.PI) * 0.24f * energy;
-        float oppositeArmSwing = CharacterAnimation.swing(phase, 0f) * 0.24f * energy;
-        float shoulderY = armY + (airborne ? 0.10f : 0f);
-        float leftElbowY = shoulderY - 0.20f + (airborne ? 0.08f : 0f);
-        float rightElbowY = shoulderY - 0.20f + (airborne ? 0.08f : 0f);
-        float leftHandY = leftElbowY - 0.17f + (airborne ? 0.12f : 0f);
-        float rightHandY = rightElbowY - 0.17f + (airborne ? 0.12f : 0f);
-        drawSegment(limbAccent, -armX, shoulderY, 0f,
-                -armX - 0.035f, leftElbowY, armSwing * 0.55f, 0.065f);
-        drawSegment(limbAccent, -armX - 0.035f, leftElbowY, armSwing * 0.55f,
-                -armX - 0.06f, leftHandY, armSwing, 0.055f);
-        drawSegment(limbAccent, armX, shoulderY, 0f,
-                armX + 0.035f, rightElbowY, oppositeArmSwing * 0.55f, 0.065f);
-        drawSegment(limbAccent, armX + 0.035f, rightElbowY, oppositeArmSwing * 0.55f,
-                armX + 0.06f, rightHandY, oppositeArmSwing, 0.055f);
-        drawJoint(-armX - 0.035f, leftElbowY, armSwing * 0.55f, 0.07f);
-        drawJoint(armX + 0.035f, rightElbowY, oppositeArmSwing * 0.55f, 0.07f);
-        drawJoint(-armX - 0.06f, leftHandY, armSwing, 0.075f);
-        drawJoint(armX + 0.06f, rightHandY, oppositeArmSwing, 0.075f);
-    }
-
-    private void drawJoint(float x, float y, float z, float radius) {
-        drawLocalMesh(joint, x, y, z, radius * 2f, radius * 2f, radius * 2f, 0f);
     }
 
     private void drawSegment(

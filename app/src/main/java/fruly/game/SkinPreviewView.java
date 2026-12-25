@@ -39,7 +39,7 @@ final class SkinPreviewView extends GLSurfaceView {
     }
 
     private static final class PreviewRenderer implements GLSurfaceView.Renderer {
-        private static final String VERTEX_SHADER =
+        private static final String VERTEX_SHADER = FruitShader.VERTEX +
                 "uniform mat4 uModel;\n" +
                 "uniform mat4 uViewProjection;\n" +
                 "attribute vec4 aPosition;\n" +
@@ -60,11 +60,12 @@ final class SkinPreviewView extends GLSurfaceView {
                 "  vSpecular = pow(max(dot(reflected, viewDirection), 0.0), 24.0);\n" +
                 "  vRim = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.0);\n" +
                 "  vLight = 0.62 + 0.38 * diffuse;\n" +
+                "  vLocal=aPosition.xyz; vNormal=normal; vFacing=normal.z;\n" +
                 "  vColor = aColor;\n" +
                 "}\n";
 
         private static final String FRAGMENT_SHADER =
-                "precision mediump float;\n" +
+                "precision mediump float;\n" + FruitShader.FRAGMENT +
                 "varying vec4 vColor;\n" +
                 "varying float vLight;\n" +
                 "varying float vSpecular;\n" +
@@ -72,6 +73,7 @@ final class SkinPreviewView extends GLSurfaceView {
                 "void main() {\n" +
                 "  vec3 lit = vColor.rgb * (vLight + vSpecular * 0.14);\n" +
                 "  lit += vec3(vSpecular * 0.03 + vRim * 0.025);\n" +
+                "  if(uFruit>0.5) lit=paint(vColor.rgb);\n" +
                 "  gl_FragColor = vec4(lit, vColor.a);\n" +
                 "}\n";
 
@@ -155,21 +157,21 @@ final class SkinPreviewView extends GLSurfaceView {
             }
             SkinCatalog.Id requested = requestedSkin;
             if (fruitRenderer == null || renderedSkin != requested) {
-                fruitRenderer = new FruitRenderer(requested);
+                fruitRenderer = new FruitRenderer(requested, GLES20.glGetUniformLocation(program, "uFruit"));
                 renderedSkin = requested;
             }
             GLES20.glUseProgram(program);
             GLES20.glUniformMatrix4fv(viewProjectionHandle, 1, false, viewProjection, 0);
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, 0f,
-                    0.10f + (float) Math.sin(elapsed * 2.1f) * 0.035f, 0f);
+                    0.00f + (float) Math.sin(elapsed * 2.1f) * 0.035f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.spinDegrees(elapsed), 0f, 1f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.TILT_X_DEGREES
                     + (float) Math.sin(elapsed * 1.7f) * 2f, 1f, 0f, 0f);
             Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES
                     + (float) Math.sin(elapsed * 1.3f) * 2f, 0f, 0f, 1f);
-            Matrix.scaleM(model, 0, 1.12f, 1.12f, 1.12f);
-            Matrix.translateM(model, 0, 0f, -0.78f, 0f);
+            Matrix.scaleM(model, 0, 1.02f, 1.02f, 1.02f);
+            Matrix.translateM(model, 0, 0f, -0.88f, 0f);
             fruitRenderer.draw(
                     model,
                     elapsed * 4f,

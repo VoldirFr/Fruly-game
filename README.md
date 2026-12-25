@@ -26,7 +26,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 
 ## Rendu 3D et animation
 
-- Les modèles sont générés avec des surfaces à **normales lissées par sommet** : sphères, capsules, boîtes arrondies, disques biseautés et profils interpolés par courbe de Catmull-Rom. La fraise ne présente plus de facettes ni de bandes de couleur.
+- Les quatre fruits ont des volumes sculptés, des pores mats et un éclairage cartoon. Le foulard de la fraise, le casque du kiwi, le bandeau du fruit de la passion et la crête du pitaya restent visibles de dos.
 - Les quatre personnages ont des **yeux avec clignement**, un regard qui suit les changements de voie, des sourcils, des joues et un sourire qui s’ouvre pendant les sauts. Les graines, pores et écailles utilisent également des volumes arrondis.
 - La course anime des **bras et jambes à deux segments**, avec genoux, coudes, mains et pieds articulés. Les balanciers sont opposés, les appuis se succèdent et le corps rebondit avec une légère compression et un étirement.
 - Les sauts étirent le personnage selon sa vitesse verticale et replient ses membres. Les changements de voie inclinent le corps, tandis qu’une **ombre portée douce** reste au sol et s’atténue avec la hauteur.
@@ -106,13 +106,14 @@ La fraise conserve sa couleur rouge et sa silhouette, mais avec une surface mate
 | v18 | 18 | [Fraise-Runner-v18-debug.apk](apk/runner/Fraise-Runner-v18-debug.apk) |
 | v19 | 19 | [Fraise-Runner-v19-debug.apk](apk/runner/Fraise-Runner-v19-debug.apk) |
 | v20 | 20 | [Fraise-Runner-v20-debug.apk](apk/runner/Fraise-Runner-v20-debug.apk) |
-| **v21 — version courante** | **21** | **[Fraise-Runner-v21-debug.apk](apk/runner/Fraise-Runner-v21-debug.apk)** |
+| v21 | 21 | [Fraise-Runner-v21-debug.apk](apk/runner/Fraise-Runner-v21-debug.apk) |
+| **v22 — version courante** | **22** | **[Fraise-Runner-v22-debug.apk](apk/runner/Fraise-Runner-v22-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v20 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement. **Les versions v17, v18, v19 et v20 partagent le même signataire : les mises à jour v17 → v18 → v19 → v20 peuvent utiliser le testeur intégré.**
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v22 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20** et **v20 → v21** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21** et **v21 → v22** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -148,7 +149,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v21`, elle produit `v22` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v22`, elle produit `v23` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -170,6 +171,12 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v20`, p
 ```
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+
+### v22
+
+Refonte des quatre personnages 3D. Le visage pointe vers la caméra au menu, puis vers la piste après un demi-tour de 0,55 seconde. Les cinq suites passent les 794 contrôles, dont la validation des quatre maillages et du sens de la course. Installation et départ vérifiés sur émulateur Android. La signature debug correspond à la v21.
+
+SHA-256 de l’APK `0aa1938a7e081ba091821e07d08341ee46bad69fec417380f152f5b4c9765fdb`
 
 ### v21
 

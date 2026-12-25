@@ -84,71 +84,11 @@ final class Mesh {
         return new Mesh(values);
     }
 
-    // Dedicated freeze-dried passion fruit surface. Cube-face sampling gives
-    // even detail density, including the sides and top, with shared edge positions.
-    static Mesh passionFruitChunk() {
-        List<Float> values = new ArrayList<>();
-        int steps = 28;
-        for (int face = 0; face < 6; face++) {
-            for (int row = 0; row < steps; row++) {
-                for (int col = 0; col < steps; col++) {
-                    float u = -1f + 2f * col / steps;
-                    float v = -1f + 2f * row / steps;
-                    float d = 2f / steps;
-                    float[][] q = {passionDirection(face,u,v), passionDirection(face,u+d,v),
-                            passionDirection(face,u+d,v+d), passionDirection(face,u,v+d)};
-                    for (int k : new int[]{0,1,2,0,2,3}) {
-                        float[] p = passionPoint(q[k]);
-                        float[] n = passionNormal(q[k]);
-                        float grain = passionGrain(q[k]);
-                        int rgb = mixColor(0xD78A20, 0xFFE6A0,
-                                Math.max(0f, Math.min(1f, 0.58f + grain * 0.38f)));
-                        addVertex(values,p,n,rgb);
-                    }
-                }
-            }
-        }
-        return new Mesh(values);
-    }
-
-    private static float[] passionDirection(int face, float u, float v) {
-        switch (face) {
-            case 0: return new float[]{1f,u,v};
-            case 1: return new float[]{-1f,v,u};
-            case 2: return new float[]{v,1f,u};
-            case 3: return new float[]{u,-1f,v};
-            case 4: return new float[]{u,v,1f};
-            default: return new float[]{v,u,-1f};
-        }
-    }
-
-    private static float passionGrain(float[] q) {
-        float[] n = normalize(q);
-        return (float)(0.52 * Math.sin(31*n[0]+17*n[1])*Math.cos(29*n[2]-11*n[1])
-                + 0.30 * Math.sin(49*n[1]+23*n[2])*Math.cos(41*n[0])
-                + 0.18 * Math.sin(9*n[0]-7*n[2]+5*n[1]));
-    }
-
-    private static float[] passionPoint(float[] q) {
-        double sum = Math.pow(Math.abs(q[0]), 5) + Math.pow(Math.abs(q[1]), 5)
-                + Math.pow(Math.abs(q[2]), 5);
-        float radius = (float)(0.5 / Math.pow(sum, 0.2));
-        float grain = passionGrain(q);
-        float factor = 0.98f + 0.035f * grain - 0.035f * Math.max(0f, -grain);
-        return new float[]{q[0]*radius*factor,q[1]*radius*factor,q[2]*radius*factor};
-    }
-
-    private static float[] passionNormal(float[] q) {
-        float[] n = normalize(q);
-        float[] axis = Math.abs(n[1]) < 0.9f ? new float[]{0f,1f,0f} : new float[]{1f,0f,0f};
-        float[] t = normalize(cross(axis,n));
-        float[] b = cross(n,t);
-        float e = 0.003f;
-        float[] du = subtract(passionPoint(new float[]{n[0]+e*t[0],n[1]+e*t[1],n[2]+e*t[2]}),
-                passionPoint(new float[]{n[0]-e*t[0],n[1]-e*t[1],n[2]-e*t[2]}));
-        float[] dv = subtract(passionPoint(new float[]{n[0]+e*b[0],n[1]+e*b[1],n[2]+e*b[2]}),
-                passionPoint(new float[]{n[0]-e*b[0],n[1]-e*b[1],n[2]-e*b[2]}));
-        return normalize(cross(du,dv));
+    Mesh(float[] vertices) {
+        buffer = ByteBuffer.allocateDirect(vertices.length * 4)
+                .order(ByteOrder.nativeOrder()).asFloatBuffer();
+        buffer.put(vertices).position(0);
+        vertexCount = vertices.length / 10;
     }
 
     static Mesh capsuleY(int segments, int rings, int rgb) {

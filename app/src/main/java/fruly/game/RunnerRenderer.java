@@ -15,7 +15,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         void onStateChanged();
     }
 
-    private static final String VERTEX_SHADER =
+    private static final String VERTEX_SHADER = FruitShader.VERTEX +
             "uniform mat4 uModel;\n" +
             "uniform mat4 uViewProjection;\n" +
             "uniform mat4 uView;\n" +
@@ -42,11 +42,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "  vSpecular = pow(max(dot(reflected, viewDirection), 0.0), 24.0);\n" +
             "  vRim = pow(1.0 - max(dot(viewNormal, viewDirection), 0.0), 2.0);\n" +
             "  vLight = 0.60 + 0.40 * diffuse;\n" +
-            "  vColor = aColor;\n" +
+            "  vLocal=aPosition.xyz; vNormal=normal; vFacing=dot(viewNormal,viewDirection);\n" +
+                "  vColor = aColor;\n" +
             "}\n";
 
     private static final String FRAGMENT_SHADER =
-            "precision mediump float;\n" +
+            "precision mediump float;\n" + FruitShader.FRAGMENT +
             "uniform float uAlpha;\n" +
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
@@ -58,7 +59,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "  vec3 lit = vColor.rgb * (vLight + vSpecular * 0.16);\n" +
             "  lit += vec3(vSpecular * 0.035 + vRim * 0.025);\n" +
             "  vec3 fogColor = vec3(0.22, 0.38, 0.42);\n" +
-            "  gl_FragColor = vec4(mix(lit, fogColor, fog * 0.25), vColor.a * uAlpha);\n" +
+            "  if(uFruit>0.5) lit=paint(vColor.rgb);\n" +
+                "  gl_FragColor = vec4(mix(lit, fogColor, fog * 0.25), vColor.a * uAlpha);\n" +
             "}\n";
 
     private static final float KITCHEN_FRONT_Z = 12.5f;
@@ -186,7 +188,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         particleGold = Mesh.sphere(12, 8, 0xFFD95A);
         particleRed = Mesh.sphere(12, 8, 0xE85A68);
         particlePink = Mesh.sphere(12, 8, 0xF3A0A8);
-        fruitRenderer = new FruitRenderer(playerSkin);
+        fruitRenderer = new FruitRenderer(playerSkin, GLES20.glGetUniformLocation(program, "uFruit"));
         playerShadow = Mesh.sphere(20, 12, 0x203B3A);
         kitchenFloor = Mesh.cube(0x5D96AD);
         kitchenWall = Mesh.cube(0xE9B95F);
@@ -694,15 +696,19 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         if (game.isRolling()) {
             float progress = 1f - game.getRollTime() / RunnerGame.ROLL_DURATION;
             Matrix.translateM(playerRoot, 0, 0f, 0.30f, 0f);
-            Matrix.rotateM(playerRoot, 0, progress * 360f, 1f, 0f, 0f);
+            Matrix.rotateM(playerRoot, 0, -progress * 360f, 1f, 0f, 0f);
             Matrix.scaleM(playerRoot, 0, 1.1f, 0.38f, 1.1f);
         }
 
+        // Local +Z points to the viewer in the lobby. The runner travels along -Z.
+        float yaw = CharacterAnimation.heading(game.getState() == RunnerGame.State.READY,
+                game.getState() == RunnerGame.State.INTRO, game.getIntroTime());
+        Matrix.rotateM(playerRoot, 0, yaw, 0f, 1f, 0f);
         GLES20.glUniform1f(alphaHandle, 1f);
         fruitRenderer.draw(
                 playerRoot,
                 runPhase,
-                game.getTargetX() - game.getPlayerX(),
+                game.getPlayerX() - game.getTargetX(),
                 game.getPlayerVelocityY(),
                 game.getPlayerY() > 0.01f,
                 running,

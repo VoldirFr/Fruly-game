@@ -13,6 +13,9 @@ public final class MeshTest {
         countField = Mesh.class.getDeclaredField("vertexCount");
         bufferField.setAccessible(true);
         countField.setAccessible(true);
+        for (SkinCatalog.Id id : SkinCatalog.Id.values()) {
+            validateMesh(id.name(), new FruitBody(id).build());
+        }
         String[] names = {
                 "cube", "rounded box", "capsule", "fork", "coin", "strawberry",
                 "leaves", "kiwi", "dragon fruit", "water", "tsunami", "sphere",

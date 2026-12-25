@@ -16,6 +16,8 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 javac -cp "$ANDROID_JAR" -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/CharacterAnimation.java" \
+    "$ROOT/app/src/main/java/fruly/game/SkinCatalog.java" \
+    "$ROOT/app/src/main/java/fruly/game/FruitBody.java" \
     "$ROOT/app/src/main/java/fruly/game/Mesh.java" \
     "$ROOT/tests/MeshTest.java"
 java -ea -cp "$BUILD_DIR:$ANDROID_JAR" fruly.game.MeshTest

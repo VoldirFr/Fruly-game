@@ -6,6 +6,11 @@ public final class CharacterAnimationTest {
     public static void main(String[] args) {
         testEasingAndBounds();
         testRunCycle();
+        check(CharacterAnimation.heading(true, false, 1f) == 0f, "face camera in lobby");
+        check(CharacterAnimation.heading(false, true, 0f) == 0f, "start facing camera");
+        check(CharacterAnimation.heading(false, true, .275f) == 90f, "half turn midpoint");
+        check(CharacterAnimation.heading(false, true, .55f) == 180f, "finish turn");
+        check(CharacterAnimation.heading(false, false, 0f) == 180f, "face down the track");
         testBlinking();
         testPhaseSanitizing();
         System.out.println("CharacterAnimationTest: " + checks + " checks passed");

@@ -18,6 +18,11 @@ final class CharacterAnimation {
         return clamped * clamped * (3f - 2f * clamped);
     }
 
+    static float heading(boolean lobby, boolean intro, float seconds) {
+        if (lobby) return 0f;
+        return intro ? 180f * smoothStep(seconds / .55f) : 180f;
+    }
+
     static float swing(float phase, float offset) {
         return (float) Math.sin(phase + offset);
     }
