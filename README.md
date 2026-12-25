@@ -1,4 +1,4 @@
-# Fraise Runner 3D
+# La course aux Früly
 
 Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des endless runners. Un fruit lyophilisé aux formes organiques arrondies court sur une table en bois infinie à **3 voies** et collecte des **pièces dorées**. Plusieurs personnages expressifs à débloquer et à sélectionner sont disponibles.
 
@@ -40,22 +40,22 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - **Toucher l’écran** reste une alternative pour effectuer un saut simple.
 - **Glisser vers le bas en l’air** provoque une descente très rapide au sol. **Glisser vers le bas au sol** déclenche une roulade basse pour passer sous les fourchettes.
 - Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
-- **Attraper les pièces dorées** les ajoute immédiatement au compte persistant du joueur, sans augmenter le score. Leur densité dans le niveau est divisée par environ trois. Une **pièce verte** vaut **3 pièces d’or**.
+- Les pièces dorées alimentent le compte du joueur. Les parcours génèrent environ moitié moins de pièces que dans la v26. Une pièce verte conserve sa valeur de trois pièces.
 - Les pièces basses restent ramassables au sol. Les pièces de saut sont relevées à **1,95/2,15** et chaque skin utilise la même **hitbox 3D réduite**, testée par vecteurs entre le centre de la pièce et le point le plus proche de sa boîte : les anciennes hauteurs `1,20/1,55` ne sont plus ramassables sans sauter.
 - Des **arcs de 7 pièces** apparaissent sur une voie libre, avec une courbe de **3,35 à 3,95** d’altitude. Un saut simple ou une charge courte ne suffit pas : il faut **maintenir le glissement vers le haut** pour suivre toute la courbe et ramasser les sept pièces.
 - La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
-- À la fin d’une partie, choisir explicitement **Rejouer** ou **Menu principal** ; toucher ailleurs sur l’écran ne relance plus la partie.
+- **Rejouer** masque immédiatement le panneau de fin et relance l’introduction.
 
 La table, les veines du bois, les fruits, leurs graines, leurs détails et les pièces sont générés procéduralement. Aucun modèle 3D, texture ou moteur tiers n’est nécessaire.
 
 ## Obstacles et vagues
 
-- Les caisses sont remplacées par des **salières** au corps clair et au capuchon perforé, des **poivrières** sombres et des **verres d’eau transparents**.
-- Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±42°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie.
+- La salière debout demande un saut haut. Couchée le long de la piste, elle demande un saut maintenu. La poivrière debout impose un changement de voie. En travers de la piste, elle se franchit avec un saut simple.
+- Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±42°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie. Une zone sans obstacle laisse au joueur le temps de finir sa roulade et de se replacer.
 - Un saut simple suffit pour franchir la **vague basse sur les trois voies**.
 - Le **tsunami géant sur deux voies** dépasse la hauteur du saut chargé. Il faut rejoindre la seule voie libre, à gauche ou à droite.
-- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite. Les vagues balaient les obstacles sur leur passage. À l’approche du joueur, la voie de sortie est également dégagée au niveau du tsunami géant.
+- Les vagues classiques conservent les obstacles, les pièces et les objets de laboratoire. Le jeu décale leur point de départ selon leur vitesse pour séparer les arrivées.
 - `RunnerGame.MotionSpeed` paramètre **trois vitesses non nulles** : lent `×1,15`, normal `×1,30` et rapide `×1,50`. Chaque tsunami en tire une aléatoirement au spawn ; l’avertissement s’adapte à cette vitesse.
 - L’interface indique **SAUTE !**, **VOIE GAUCHE** ou **VOIE DROITE** à l’approche du tsunami.
 
@@ -66,11 +66,15 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 - Le **plan de travail forme un anneau continu** sur les côtés et au fond. Des placards bas avec portes et poignées soutiennent les plans, et des placards hauts continus sont installés au-dessus. Les murs, le plafond et les poteaux des quatre coins se rejoignent sans modules isolés.
 - Le brouillard utilise maintenant la **distance monde** et reste léger uniquement au loin. Le fond bleu-vert et le plafond évitent l’ancien rendu blanc et pâle qui touchait toute la scène.
 - Dès le clic sur **Jouer**, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
-- Le verre de départ mesure environ 2,4 fois la hauteur de la fraise. La surface de l’eau reste horizontale pendant la bascule. L’eau déborde au bord du verre et s’étale sur le bois avec des vagues et de l’écume.
+- Le verre bascule avec une surface libre horizontale. Le volume retenu dépend de son inclinaison. Le jet suit une trajectoire balistique et la nappe grandit à mesure que le liquide atteint la table.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
 - Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** des paramètres.
 
 La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface mate et irrégulière, des pores, des zones pâles, des akènes jaune pâle et des miettes rouges/roses. Cet aspect sec, poreux et friable suit l’apparence réelle des fraises lyophilisées plutôt que l’aspect brillant d’une fraise fraîche.
+
+## Seau de fruit
+
+Le déblocage permanent coûte **30 pièces** au laboratoire. Chaque seau ramassé attire les pièces des trois voies pendant **10 secondes** de jeu. Les pièces prennent temporairement la forme de fruits. Les bonus du seau et du Matcha fonctionnent ensemble.
 
 ## Gobelet de Matcha
 
@@ -79,7 +83,7 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 - Le gobelet crème porte un médaillon vert à deux feuilles, un couvercle vert sapin et un liseré pistache.
 - Le ramassage active une jauge de **10 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Une roulade réussie au centre des fourchettes préserve le bouclier. Une petite bouffée de fumée verte accompagne chaque destruction ou conversion par le Matcha.
-- Au contact d’une **vague**, celle-ci devient verte et repart dans la direction opposée pendant **3 secondes**, à **1,2× la vitesse actuelle du joueur**. Elle détruit les obstacles, les autres vagues et les ramassages sur sa trajectoire, et laisse des **pièces vertes** à la place des obstacles détruits. La jauge se vide au moment du renvoi. La vague poursuit son trajet indépendamment du bouclier.
+- Au contact d’une vague, le bouclier est consommé. La vague verte repart pendant trois secondes, convertit les obstacles en pièces vertes et rétrécit en ralentissant avant de disparaître.
 
 ## APK du runner
 

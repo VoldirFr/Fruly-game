@@ -95,7 +95,7 @@ public final class RunnerGameTest {
             game.start();
             clearCourse(game);
             game.getObstacles().add(new RunnerGame.Obstacle(0f, -5.5f, 0.62f,
-                    1.08f, 0.62f, RunnerGame.Obstacle.Kind.PEPPER));
+                    1.08f, 0.62f, RunnerGame.Obstacle.Kind.PEPPER_CROSS));
             game.jump();
             float peak = 0f;
             for (int i = 0; i < fps; i++) {
@@ -364,6 +364,12 @@ public final class RunnerGameTest {
             game.spawnRow(-50f - index * 8f);
             int added = game.getObstacles().size() - before;
             check(added <= 2, "spacing may reserve an empty row");
+            for (int k=before;k<before+added;k++) {
+                RunnerGame.Obstacle o = game.getObstacles().get(k);
+                if (o.kind==RunnerGame.Obstacle.Kind.PEPPER_CROSS)
+                    check(added==1 && o.width==RunnerGame.TRACK_WIDTH,"crosswise pepper alone");
+                else check(o.width<RunnerGame.LANE_WIDTH,"upright and long shakers leave room");
+            }
         }
     }
 
@@ -838,6 +844,9 @@ public final class RunnerGameTest {
         check(g.getBucketTime()>0 && g.getBucketTime()<.011f,"active just before ten seconds");
         g.update(.01f);
         check(g.getBucketTime()==0,"exact expiry");
+        g.getCoinItems().add(new RunnerGame.Coin(RunnerGame.laneX(0),.75f,-1,0));
+        for (int i=0;i<15;i++) g.update(.01f);
+        check(g.getCoinCount()==5,"distant lane no longer collected after expiry");
         g.start();
         check(g.getBucketTime()==0,"reset");
     }

@@ -41,6 +41,8 @@ public final class MeshTest {
         }
         testCupPrint();
         testPour();
+        validateMesh("fruit bucket",Mesh.fruitBucket());
+        validateMesh("magnet fruit",Mesh.smallFruit(0xE45534));
         validateMesh("salt",Mesh.shaker(false));
         validateMesh("pepper",Mesh.shaker(true));
         testArmContinuity();
@@ -76,8 +78,21 @@ public final class MeshTest {
 
     private static void testPour() throws Exception {
         GlassPour pour = new GlassPour();
+        GlassPour.Flow flow = new GlassPour.Flow(pour);
+        float previous=0;
+        for(int i=100;i<=230;i++) {
+            float landed=flow.landed(i*.01f);
+            check(landed>=previous && landed<=1,"arrival conserves volume");
+            previous=landed;
+        }
+        check(previous>.9999f && flow.landed(1.40f)==0,"all parcels reach the board after falling");
+        pour.pose(0);
+        float initial=pour.volume(pour.level), last=1;
         for(int angle=0;angle<=105;angle++) {
             pour.pose(angle);
+            check(pour.remaining<=last+.0001f,"no refill during tipping");
+            last=pour.remaining;
+            check(Math.abs(pour.volume(pour.level)/initial-last)<.001f,"volume matches fill mesh");
             check(pour.lipY>0, "rim stays above table");
             Mesh liquid=pour.liquid();
             if(angle>=85) {
@@ -93,7 +108,7 @@ public final class MeshTest {
                 if(i%12>=6 && i%12<9) level &= Math.abs(h-pour.level)<.0001f;
             }
             check(level,"horizontal free surface");
-            if(angle>=33) {
+            if(pour.remaining<1f) {
                 check(Math.abs(pour.y+GlassPour.SCALE*pour.level-pour.lipY)<.001f,"water touches lip");
                 check(Math.abs(pour.lipX-pour.drift())<2.1f,"jet hits table");
             }

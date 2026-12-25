@@ -845,32 +845,37 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private void drawWater() {
         RunnerGame.State state = game.getState();
-        if (state == RunnerGame.State.READY
-                || (state == RunnerGame.State.INTRO && game.getIntroTime() < GlassPour.IMPACT)) {
-            return;
-        }
+        if (state == RunnerGame.State.READY) return;
+        boolean intro=state==RunnerGame.State.INTRO;
+        float t=game.getIntroTime();
+        float fraction=intro ? flow.landed(t) : 1f;
+        if (fraction<=.0001f) return;
+        float radius=(float)Math.sqrt(fraction);
+        float spread=intro ? radius*(.48f+.52f*CharacterAnimation.smoothStep((t-1.54f)/1.25f)) : 1f;
+        float width=(BOARD_WIDTH-.23f)*spread;
+        float center=intro ? -2.01f*(1-spread) : game.getWaterX()*.13f;
+        float front=GlassPour.Z+(game.getWaterZ()-GlassPour.Z)*spread;
+        // Surface area times mean depth tracks the accumulated liquid.
+        float length=radius*(.29f+.71f*spread);
+        float depth=fraction/(spread*length);
+        float base=.06f*depth-.025f;
         GLES20.glDepthMask(false);
         Matrix.setIdentityM(model, 0);
-        float spread=state==RunnerGame.State.INTRO
-                ? CharacterAnimation.smoothStep((game.getIntroTime()-GlassPour.IMPACT)/.93f) : 1f;
-        float center=state==RunnerGame.State.INTRO ? -2.01f*(1-spread) : game.getWaterX()*.13f;
-        float front=GlassPour.Z-.12f+(game.getWaterZ()-GlassPour.Z+.12f)*spread;
-        float width=.46f+(BOARD_WIDTH-.69f)*spread;
-        Matrix.translateM(model, 0, center, .035f, front);
-        Matrix.scaleM(model,0,width/7.5f,1f,.03f+.97f*spread);
-        drawMesh(water, model, 0.82f);
-        for (int index = 0; index < 4; index++) {
-            float waveZ = front + (.12f + index * .32f)*spread
-                    + (float) Math.sin(elapsed * 4f + index * 1.4f) * 0.12f;
-            float waveX = center + (float) Math.sin(elapsed * 2.3f + index) * 0.12f;
-            drawCubeAlpha(waterFoam, waveX, 0.09f, waveZ,
-                    width * (1f-index*.07f), 0.045f, 0.09f,
-                    (float) Math.sin(elapsed * 2f + index) * 0.08f, 0.75f);
+        Matrix.translateM(model,0,center,base,front);
+        Matrix.scaleM(model,0,width/7.5f,1f,length);
+        drawMesh(water,model,.82f);
+        for(int index=0;index<4;index++) {
+            float waveZ=front+(.12f+index*.32f+.1f*(float)Math.sin(elapsed*4f+index*1.4f))*length;
+            float waveX=center+.09f*spread*(float)Math.sin(elapsed*2.3f+index);
+            drawCubeAlpha(waterFoam,waveX,base+.055f,waveZ,
+                    width*(1f-index*.07f),.045f*radius,.09f*radius,
+                    (float)Math.sin(elapsed*2f+index)*.08f,.75f);
         }
         GLES20.glDepthMask(true);
     }
 
     private final GlassPour pour = new GlassPour();
+    private final GlassPour.Flow flow = new GlassPour.Flow(pour);
 
     private void drawGlass() {
         if (game.getState()!=RunnerGame.State.INTRO) return;
@@ -894,32 +899,41 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawPourStream(float time) {
-        if(time<=GlassPour.START || time>=GlassPour.END) return;
-        float flow=CharacterAnimation.smoothStep((time-GlassPour.START)/.14f)
-                *CharacterAnimation.smoothStep((GlassPour.END-time)/.17f);
-        float reach=Math.min(1f,(time-GlassPour.START)/.27f);
-        float drop=Math.max(.01f,pour.lipY-.055f);
-        float drift=pour.drift();
-        float x=pour.lipX, y=pour.lipY;
-        for(int i=1;i<=12;i++) {
-            float u=reach*i/12;
-            float nextX=pour.lipX-drift*u;
-            float nextY=pour.lipY-drop*u*u;
+        if(time<GlassPour.Flow.BEGIN || time>2.25f) return;
+        float impact=0f, landingX=0f;
+        for(int i=1;i<GlassPour.Flow.COUNT;i++) {
+            if(flow.amount[i]<=0f) continue;
+            float age=time-GlassPour.Flow.BEGIN-i*GlassPour.Flow.DT;
+            float flight=flow.flight[i];
+            if(age>flight && age<flight+.095f) {
+                impact+=flow.amount[i];
+                landingX+=flow.amount[i]*(flow.x[i]-flow.drift[i]);
+            }
+            if(age>=flight || age<=-GlassPour.Flow.DT || flight<=0f) continue;
+            float u=Math.max(0,age)/flight;
+            float v=Math.min(1,(age+GlassPour.Flow.DT)/flow.flight[i-1]);
+            float x=flow.x[i]-flow.drift[i]*u;
+            float y=flow.y[i]-(flow.y[i]-.055f)*u*u;
+            if(age<0) { x=pour.lipX; y=pour.lipY; }
+            float nextX=flow.x[i-1]-flow.drift[i-1]*v;
+            float nextY=flow.y[i-1]-(flow.y[i-1]-.055f)*v*v;
             float dx=x-nextX, dy=y-nextY;
-            float width=flow*(.265f-.105f*u+.017f*(float)Math.sin(time*22f-9f*u));
+            float len=(float)Math.hypot(dx,dy);
+            float width=Math.min(.57f,(float)Math.sqrt(.91f*flow.amount[i]/Math.max(.055f,len)));
             Matrix.setIdentityM(model,0);
             Matrix.translateM(model,0,nextX,nextY,GlassPour.Z);
             Matrix.rotateM(model,0,-(float)Math.toDegrees(Math.atan2(dx,dy)),0,0,1);
-            Matrix.scaleM(model,0,width,(float)Math.hypot(dx,dy)+.024f,width);
+            Matrix.scaleM(model,0,width,len+.024f,width);
             drawMesh(stream,model,.87f);
-            x=nextX; y=nextY;
         }
-        if(reach<1f) return;
+        if(impact<=0) return;
+        float x=landingX/impact;
+        float energy=Math.min(1f,impact*6f);
         for(int i=0;i<14;i++) {
             float u=(time*2.9f+i*.38197f)%1f;
-            float r=.13f+.42f*u, size=(.105f-.06f*u)*flow;
+            float r=.13f+.42f*u, size=(.105f-.06f*u)*energy;
             drawCubeAlpha(i%3==0?waterFoam:dropMesh,
-                    x+r*(float)Math.sin(i*2.4),.065f+1.1f*u*(1-u)*flow,
+                    x+r*(float)Math.sin(i*2.4),.065f+1.1f*u*(1-u)*energy,
                     GlassPour.Z+r*(float)Math.cos(i*2.4),size,1.3f*size,size,0,.92f);
         }
     }

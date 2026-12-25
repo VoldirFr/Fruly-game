@@ -3,9 +3,10 @@ package fruly.game;
 /** A tapered tumbler and its free surface. All local distances match Mesh.glass(). */
 final class GlassPour {
     static final float SCALE = 4.35f;
-    static final float START = 1.27f;
-    static final float IMPACT = START + .27f;
-    static final float END = 1.94f;
+    private static final float SLOPE=.08f/.77f;
+    private static final float INITIAL = (float)(Math.PI*.567/3 *
+            (.24*.24 + .24*(.24+.567*SLOPE) + Math.pow(.24+.567*SLOPE,2)));
+    float remaining;
     static final float Z = 3.35f;
     float sin, cos, x, y, lipX, lipY, level;
 
@@ -17,7 +18,77 @@ final class GlassPour {
         y = .018f + SCALE*Math.max(.27f*sin, .35f*sin-.85f*cos);
         lipX = x - SCALE*(.32f*cos + .85f*sin);
         lipY = y + SCALE*(.85f*cos - .32f*sin);
-        level = Math.min(.647f*cos, .85f*cos-.32f*sin);
+        float rim = .85f*cos-.32f*sin;
+        float capacity = volume(rim);
+        level = rim;
+        remaining = Math.min(1f,capacity/INITIAL);
+        if (capacity > INITIAL) {
+            // A tilted tapered glass cannot use a constant centre-line fill height.
+            float lower=.08f*cos-.24f*sin;
+            for (int i=0;i<16;i++) {
+                float h=.5f*(lower+level);
+                if (volume(h)<INITIAL) lower=h;
+                else level=h;
+            }
+        }
+    }
+
+    // Integrate radial wedges in the tilted frustum. The circular slice
+    // method becomes discontinuous near vertical, so integrate along rays
+    // from the cone apex instead. r = u * (.24 + slope*h), 0 <= u <= 1.
+    float volume(float plane) {
+        if (cos<=SLOPE*sin) return 0f;
+        double total=0;
+        for (int i=0;i<32;i++) {
+            double u=(i+.5)/32;
+            for (int j=0;j<32;j++) {
+                double offset=u*RAYS[j]*sin;
+                double h=(plane-.08*cos-.24*offset)/(cos+SLOPE*offset);
+                h=Math.max(0,Math.min(.77,h));
+                double r=.24+SLOPE*h;
+                total+=u*h*(.24*.24+.24*r+r*r);
+            }
+        }
+        return (float)(total*(2*Math.PI/(32*32*3)));
+    }
+
+    private static final double[] RAYS=new double[32];
+    static {
+        for(int i=0;i<RAYS.length;i++) RAYS[i]=Math.cos(Math.PI*(i+.5)/RAYS.length);
+    }
+
+    // Sample the fixed tipping motion once. Each parcel leaves its own lip
+    // position, falls ballistically and joins the puddle only on impact.
+    static final class Flow {
+        static final int COUNT=96;
+        static final float DT=.01f, BEGIN=1.12f;
+        final float[] amount=new float[COUNT], x=new float[COUNT], y=new float[COUNT];
+        final float[] drift=new float[COUNT], flight=new float[COUNT];
+
+        Flow(GlassPour glass) {
+            float previous=1f;
+            for(int i=0;i<COUNT;i++) {
+                float t=BEGIN+i*DT;
+                float u=(t-.55f)/1.95f;
+                glass.pose(105f*u*u*(3-2*u));
+                x[i]=glass.lipX;
+                y[i]=glass.lipY;
+                drift[i]=glass.drift();
+                flight[i]=(float)Math.sqrt(Math.max(0,y[i]-.055f)/40f);
+                amount[i]=Math.max(0,previous-glass.remaining);
+                previous-=amount[i];
+            }
+        }
+
+        float landed(float time) {
+            float sum=0;
+            for(int i=0;i<COUNT;i++) {
+                float age=time-BEGIN-i*DT-flight[i];
+                sum+=amount[i]*Math.min(1f,Math.max(0,1+age/DT));
+            }
+            return Math.min(1,sum);
+        }
+
     }
 
     float drift() {
@@ -27,7 +98,6 @@ final class GlassPour {
     // Sample the submerged part of the inner wall. The upper ring stays level
     // in world space even when only a crescent of the base is still wet.
     private static final int N=48;
-    private static final float SLOPE=.08f/.77f;
     private final float[][] low=new float[N+1][3], high=new float[N+1][3];
     private final float[] data=new float[N*12*10];
     private final Mesh mesh=new Mesh(data);
