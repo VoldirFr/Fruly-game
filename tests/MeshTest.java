@@ -43,6 +43,8 @@ public final class MeshTest {
         testPour();
         validateMesh("fruit bucket",Mesh.fruitBucket());
         validateMesh("magnet fruit",Mesh.smallFruit(0xE45534));
+        validateMesh("crouton",Mesh.crouton(7));
+        validateMesh("crouton side",Mesh.crouton(31));
         validateMesh("salt",Mesh.shaker(false));
         validateMesh("pepper",Mesh.shaker(true));
         testArmContinuity();

@@ -13,6 +13,7 @@ public final class RunnerGameTest {
         testChargedJumpHigher();
         testStepScore();
         testCoinCollection();
+        testLateCourse();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
         testPatterns();
@@ -170,6 +171,35 @@ public final class RunnerGameTest {
         check(game.getStepCount() == 5, "coin does not increment step score");
     }
 
+    private static void testLateCourse() {
+        int rows=0, coins=0;
+        for(int seed=0;seed<8;seed++) {
+            RunnerGame g=new RunnerGame(new Random(seed));
+            g.start();
+            java.util.Set<Integer> positions=new java.util.HashSet<>();
+            java.util.Set<RunnerGame.Coin> seen=new java.util.HashSet<>();
+            while(g.getStepCount()<1250) {
+                for(RunnerGame.Obstacle o:g.getObstacles()) {
+                    if(o.z>=-6 && o.z<-5) {
+                        float at=g.getDistance()-o.z;
+                        if(at>=1500 && at<2500) positions.add(Math.round(at));
+                    }
+                }
+                for(RunnerGame.Coin c:g.getCoinItems()) {
+                    if(g.getStepCount()>=750 && seen.add(c)) coins++;
+                }
+                // Remove only after measuring so the normal spacing rules still run.
+                g.getObstacles().removeIf(o->o.z>=-5);
+                g.getWaveItems().removeIf(w->w.z>=-5);
+                g.update(.02f);
+                if(g.getState()!=RunnerGame.State.RUNNING) throw new AssertionError("course stopped");
+            }
+            rows+=positions.size();
+        }
+        check(rows>=8*32,"maintain obstacle density from 750 to 1250 steps");
+        check(coins>=8*25,"late formations still spawn");
+    }
+
     private static void testCoinCollection() {
         RunnerGame game = new RunnerGame(new Random(3));
         game.start();
@@ -180,6 +210,11 @@ public final class RunnerGameTest {
         check(game.getStepCount() == 0, "coin is not score");
         check(game.getCoinItems().isEmpty(), "collected coin is removed");
         check(!game.getParticles().isEmpty(), "collection creates particles");
+        game.getCoinItems().add(new RunnerGame.Coin(.70f,.75f,-.1f,0f));
+        game.getCoinItems().add(new RunnerGame.Coin(.74f,.75f,-.1f,0f));
+        game.getCoinItems().add(new RunnerGame.Coin(RunnerGame.laneX(2),.75f,-.1f,0f));
+        game.update(.01f);
+        check(game.getCoinCount()==2 && game.getCoinItems().size()==2,"slightly wider reach stays in lane");
     }
 
     private static void testCoinHitboxVectors() {
@@ -335,7 +370,7 @@ public final class RunnerGameTest {
         }
         check(seen[RunnerGame.Obstacle.Kind.SALT.ordinal()], "salt shakers spawn");
         check(seen[RunnerGame.Obstacle.Kind.PEPPER.ordinal()], "pepper shakers spawn");
-        check(seen[RunnerGame.Obstacle.Kind.GLASS.ordinal()], "water glasses spawn");
+        check(seen[RunnerGame.Obstacle.Kind.CROUTON.ordinal()], "bread croutons spawn");
     }
 
     private static void testSpawnLeavesFreeLanes() {
@@ -799,7 +834,9 @@ public final class RunnerGameTest {
         g.spawnForks(-80f);
         check(g.getObstacles().size()==1, "full recovery area behind forks");
         g.spawnRow(-86f);
-        check(g.getObstacles().size()>1, "spawning resumes after recovery");
+        check(g.getObstacles().size()>1 || !g.getCoinItems().isEmpty(), "spawning resumes after recovery");
+        g.spawnRow(-108f);
+        check(g.getObstacles().size()>1,"obstacles resume after protected section");
         RunnerGame.Wave w=new RunnerGame.Wave(0,3,-12f,0f);
         w.matchaRedirectTime=.42f;
         check(w.strength()>.45f && w.strength()<.55f,"wave shrinks smoothly");
@@ -836,7 +873,7 @@ public final class RunnerGameTest {
 
     private static void testShakerJumps() {
         for (RunnerGame.Obstacle.Kind kind : RunnerGame.Obstacle.Kind.values()) {
-            if (kind==RunnerGame.Obstacle.Kind.FORKS || kind==RunnerGame.Obstacle.Kind.GLASS) continue;
+            if (kind==RunnerGame.Obstacle.Kind.FORKS || kind==RunnerGame.Obstacle.Kind.CROUTON) continue;
             for (int charge=0;charge<2;charge++) {
                 RunnerGame g = new RunnerGame(new Random(17));
                 g.start();

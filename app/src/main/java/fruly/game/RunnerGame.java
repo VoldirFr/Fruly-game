@@ -58,7 +58,7 @@ final class RunnerGame {
     static final float PLAYER_HITBOX_HALF_X = 0.38f;
     static final float PLAYER_HITBOX_HALF_Y = 0.25f;
     static final float PLAYER_HITBOX_HALF_Z = 0.32f;
-    static final float COIN_HITBOX_RADIUS = 0.30f;
+    static final float COIN_HITBOX_RADIUS = 0.34f;
     static final float GROUND_COIN_Y = 0.75f;
     static final float JUMP_COIN_Y = 1.95f;
     enum Pattern { TRAIN, ACROSS, SHORT, LONG }
@@ -124,7 +124,7 @@ final class RunnerGame {
         enum Kind {
             SALT,
             PEPPER, SALT_LONG, PEPPER_CROSS,
-            GLASS,
+            CROUTON,
             FORKS
         }
 
@@ -528,8 +528,26 @@ final class RunnerGame {
 
         spawnDistance -= traveled;
         if (spawnDistance <= 0f) {
-            spawnRow(SPAWN_Z);
-            spawnDistance = rowGap(SPAWN_Z);
+            int rowsBefore = obstacles.size(), coinsBefore = coinItems.size();
+            boolean forkPlaced = false;
+            if (forkTimer <= delta) {
+                spawnForks(SPAWN_Z);
+                forkPlaced = obstacles.size()>rowsBefore;
+                if (forkPlaced) forkTimer = 12f + random.nextFloat()*8f;
+            } else {
+                spawnRow(SPAWN_Z);
+            }
+            // A protected landing or fork exit can end between two scheduled rows.
+            // Retry soon instead of losing an entire interval. Keep the fractional step.
+            boolean placed = obstacles.size()!=rowsBefore || coinItems.size()!=coinsBefore;
+            if (forkPlaced) {
+                // A fast runner may recycle the fork before its recovery zone ends.
+                spawnDistance = forkRecovery(SPAWN_Z);
+            } else {
+                float gap = rowGap(SPAWN_Z);
+                float retry = Math.max(.085f, .65f - stepCount*.001f);
+                spawnDistance += placed ? gap : Math.min(gap,speed*retry);
+            }
         }
         waveTimer -= delta;
         if (waveTimer <= 0f) {
@@ -538,11 +556,6 @@ final class RunnerGame {
             waveTimer = waves.size()==before ? .32f : 7f + random.nextFloat() * 5f;
         }
         forkTimer -= delta;
-        if (forkTimer <= 0f) {
-            int before = obstacles.size();
-            spawnForks(SPAWN_Z);
-            forkTimer = obstacles.size()>before ? 12f + random.nextFloat()*8f : .45f;
-        }
         if (matchaUnlocked) {
             matchaSpawnTimer -= delta;
             if (matchaSpawnTimer <= 0f) {
@@ -809,7 +822,7 @@ final class RunnerGame {
         float deltaX = sphereCenter.x - closestX;
         float deltaY = sphereCenter.y - closestY;
         float deltaZ = sphereCenter.z - closestZ;
-        return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ <= radius * radius;
+        return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ <= radius * radius + 1e-7f; // Roundoff at a tangent contact.
     }
 
     private static float clamp(float value, float minimum, float maximum) {
@@ -965,13 +978,16 @@ final class RunnerGame {
         ));
     }
 
+    private float forkRecovery(float z) {
+        return Math.max(14f,arrivalSpeed(z)*1.35f)+2f;
+    }
+
     private boolean reservedForRecovery(float z) {
         for (Obstacle o : obstacles) {
             float gap = o.z-z;
             if (gap<0) continue;
-            float approachSpeed = speed + Math.max(0,-o.z)*.008f;
-            if (o.kind==Obstacle.Kind.FORKS && gap < Math.max(14f,approachSpeed*1.35f)+2f) return true;
-            if (o.kind==Obstacle.Kind.PEPPER_CROSS && gap < Math.max(8f,approachSpeed*.86f)) return true;
+            if (o.kind==Obstacle.Kind.FORKS && gap < forkRecovery(o.z)) return true;
+            if (o.kind==Obstacle.Kind.PEPPER_CROSS && gap < Math.max(8f,arrivalSpeed(o.z)*.86f)) return true;
         }
         return false;
     }
@@ -981,7 +997,9 @@ final class RunnerGame {
     }
 
     private float rowGap(float z) {
-        return Math.max(8f,arrivalSpeed(z)*.86f);
+        float v = arrivalSpeed(z);
+        // Keep lateral dodges readable without stretching every row like a full jump.
+        return Math.max(v*.50f, Math.min(v*.86f, 7.6f+v*.28f));
     }
 
     private boolean nearPattern(float z,float margin) {
@@ -993,7 +1011,7 @@ final class RunnerGame {
 
     void spawnRow(float z) {
         float v=arrivalSpeed(z);
-        if (reservedForRecovery(z) || nearPattern(z,v*.62f)) return;
+        if (reservedForRecovery(z) || nearPattern(z,v*.43f)) return;
         for (Wave wave : waves) {
             if (wave.matchaRedirectTime <= 0f
                     && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < Math.max(5f,v*.45f)) return;
@@ -1003,13 +1021,18 @@ final class RunnerGame {
             int lane=random.nextInt(LANE_COUNT);
             if (placePattern(pattern,lane,z,true)) {
                 nextPattern=distance-z+Math.max(28f,v*1.65f);
-                return;
+                if (pattern==Pattern.TRAIN && stepCount>=250) {
+                    int side=(lane+1+random.nextInt(LANE_COUNT-1))%LANE_COUNT;
+                    obstacles.add(new Obstacle(laneX(side),z,1.02f,1.36f,1.02f,Obstacle.Kind.CROUTON));
+                }
             }
+            // If the previous row is too close, leave room and retry the pattern.
+            return;
         }
         boolean[] blocked = new boolean[LANE_COUNT];
         int obstacleCount = distance > 250f && random.nextFloat() < 0.45f ? 2 : 1;
         Obstacle.Kind[] kinds = {Obstacle.Kind.SALT, Obstacle.Kind.PEPPER,
-                Obstacle.Kind.GLASS, Obstacle.Kind.SALT_LONG, Obstacle.Kind.PEPPER_CROSS};
+                Obstacle.Kind.CROUTON, Obstacle.Kind.SALT_LONG, Obstacle.Kind.PEPPER_CROSS};
         for (int index = 0; index < obstacleCount; index++) {
             int lane = random.nextInt(LANE_COUNT);
             while (blocked[lane]) lane = (lane + 1) % LANE_COUNT;
@@ -1176,11 +1199,11 @@ final class RunnerGame {
             for(int t=1;t<=ticks;t++) if(path[t]>path[apex]) apex=t;
             float offset=travel(v,apex);
             Obstacle.Kind kind=high ? (random.nextBoolean()?Obstacle.Kind.SALT:Obstacle.Kind.SALT_LONG)
-                    : (random.nextBoolean()?Obstacle.Kind.GLASS:Obstacle.Kind.PEPPER_CROSS);
-            float w=high?1.12f:kind==Obstacle.Kind.GLASS?1.02f:TRACK_WIDTH;
+                    : (random.nextBoolean()?Obstacle.Kind.CROUTON:Obstacle.Kind.PEPPER_CROSS);
+            float w=high?1.12f:kind==Obstacle.Kind.CROUTON?1.02f:TRACK_WIDTH;
             float h=kind==Obstacle.Kind.SALT?2.62f:kind==Obstacle.Kind.SALT_LONG?1.12f:
-                    kind==Obstacle.Kind.GLASS?1.36f:1.08f;
-            float d=kind==Obstacle.Kind.SALT_LONG?3.35f:high?1.12f:kind==Obstacle.Kind.GLASS?1.02f:1.08f;
+                    kind==Obstacle.Kind.CROUTON?1.36f:1.08f;
+            float d=kind==Obstacle.Kind.SALT_LONG?3.35f:high?1.12f:kind==Obstacle.Kind.CROUTON?1.02f:1.08f;
             boolean safe=true;
             for(int t=0;t<=ticks;t++) {
                 if(Math.abs(travel(v,t)-offset)<=d*.5f+.18f+v*.04f && path[t]<h-.15f) {

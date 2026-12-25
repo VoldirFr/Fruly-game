@@ -140,7 +140,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh waterFoam;
     private Mesh matchaFoam;
     private Mesh glass;
-    private Mesh glassWater, stream, dropMesh;
+    private Mesh stream, dropMesh;
+    private Mesh[] croutons;
     private static final float BOARD_WIDTH = RunnerGame.TRACK_WIDTH+.82f;
 
     private final android.content.res.Resources resources;
@@ -220,7 +221,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         glass = Mesh.glass();
         stream = Mesh.cylinderY(14,.5f,1f,0x45C9EF);
         dropMesh = Mesh.sphere(12,8,0x54CDEB);
-        glassWater = Mesh.cylinderY(40, 0.29f, 0.55f, 0x2CB7E1);
+        croutons = new Mesh[]{Mesh.crouton(7),Mesh.crouton(31)};
         lastFrameNanos = 0L;
     }
 
@@ -276,7 +277,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         drawMatchaPickups();
         drawCoins();
         drawPlayer();
-        drawObstacleGlasses();
         drawIncomingWaves();
         drawWater();
         drawGlass();
@@ -601,7 +601,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 drawForks(obstacle);
                 continue;
             }
-            if (obstacle.kind == RunnerGame.Obstacle.Kind.GLASS) {
+            if (obstacle.kind == RunnerGame.Obstacle.Kind.CROUTON) {
+                int variant = obstacle.x==0f ? 0 : 1;
+                drawCube(croutons[variant],obstacle.x,obstacle.height*.5f,obstacle.z,
+                        obstacle.width,obstacle.height,obstacle.depth,variant==0?-5f:5f);
                 continue;
             }
             boolean across = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER_CROSS;
@@ -648,28 +651,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.rotateM(model, 0, angle, 0f, 0f, 1f);
         Matrix.scaleM(model, 0, FORK_SCALE, FORK_SCALE, FORK_SCALE);
         drawMesh(forkMesh, model);
-    }
-
-    private void drawObstacleGlasses() {
-        GLES20.glDepthMask(false);
-        for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
-            if (obstacle.kind != RunnerGame.Obstacle.Kind.GLASS
-                    || obstacle.z < -80f || obstacle.z > 9f) {
-                continue;
-            }
-            float scaleX = obstacle.width / 0.70f;
-            float scaleY = obstacle.height / 0.85f;
-            float scaleZ = obstacle.depth / 0.70f;
-            Matrix.setIdentityM(model, 0);
-            Matrix.translateM(model, 0, obstacle.x, 0f, obstacle.z);
-            Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
-            drawMesh(glass, model, 0.38f);
-            Matrix.setIdentityM(model, 0);
-            Matrix.translateM(model, 0, obstacle.x, 0.05f * scaleY, obstacle.z);
-            Matrix.scaleM(model, 0, scaleX, scaleY, scaleZ);
-            drawMesh(glassWater, model, 0.62f);
-        }
-        GLES20.glDepthMask(true);
     }
 
     private void drawMatchaPickups() {

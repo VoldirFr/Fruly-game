@@ -489,6 +489,52 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    // One baked mesh per variant, including the loose crumbs at table level.
+    static Mesh crouton(int seed) {
+        List<Float> v=new ArrayList<>();
+        java.util.Random rng=new java.util.Random(seed);
+        final int n=16;
+        for(int face=0;face<6;face++) {
+            int axis=face/2, sign=face%2==0?1:-1;
+            float[][][] grid=new float[n+1][n+1][3];
+            int[][] colors=new int[n+1][n+1];
+            for(int i=0;i<=n;i++) for(int j=0;j<=n;j++) {
+                float[] a=grid[i][j];
+                a[axis]=sign;
+                a[(axis+1)%3]=sign*(2f*i/n-1f);
+                a[(axis+2)%3]=2f*j/n-1f;
+                int edge=Math.min(Math.min(i,n-i),Math.min(j,n-j));
+                // Identical edge coordinates keep all six sides watertight.
+                float x=a[0],y=a[1],z=a[2];
+                float noise=(float)(.018*Math.sin(seed+6*x+8*y)+.014*Math.cos(8*z-4*y+2*x));
+                float bevel=.5f/(float)Math.pow(Math.pow(x,8)+Math.pow(y,8)+Math.pow(z,8),.125);
+                a[0]=x*bevel*(.96f+.035f*y+noise)+.024f*y;
+                a[1]=y*bevel+(y+1)*noise*.48f;
+                a[2]=z*bevel*(.96f+noise);
+                boolean cut=axis==2 && edge>0;
+                boolean pore=cut && edge>1 && rng.nextFloat()<.088f;
+                if(edge>0) a[axis]+=sign*(pore?-.055f:(rng.nextFloat()-.5f)*.018f);
+                int tone=pore?0xA65A21:cut?(edge==1?0xF5AD4A:0xFFE2A0):
+                        axis==1 && sign>0?0xEE922F:0xC56724;
+                colors[i][j]=scaleColor(tone,.92f+.15f*rng.nextFloat());
+            }
+            for(int i=0;i<n;i++) for(int j=0;j<n;j++) {
+                float[] a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
+                float[] normal=normalize(cross(subtract(c,a),subtract(d,b)));
+                int ca=colors[i][j],cb=colors[i+1][j],cc=colors[i+1][j+1],cd=colors[i][j+1];
+                addSmoothTriangle(v,a,b,c,normal,normal,normal,ca,cb,cc);
+                addSmoothTriangle(v,a,c,d,normal,normal,normal,ca,cc,cd);
+            }
+        }
+        for(int i=0;i<11;i++) {
+            float x=rng.nextFloat()*1.14f-.57f, z=.51f+rng.nextFloat()*.32f;
+            float r=.035f+rng.nextFloat()*.065f;
+            addRoundedBox(v,x,-.5f+.36f*r,z,r,.72f*r,.85f*r,.63f,
+                    i%3==0?0xB96524:0xFFCA68,12,8);
+        }
+        return new Mesh(v);
+    }
+
     static Mesh shaker(boolean pepper) {
         List<Float> values=new ArrayList<>();
         int ceramic=pepper ? 0x6C4234 : 0xFFF4D9;

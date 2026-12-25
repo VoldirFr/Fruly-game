@@ -51,6 +51,8 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 
 ## Obstacles et vagues
 
+- Les croûtons grillés se franchissent avec un saut simple. Les miettes sont décoratives. Le verre reste présent dans l’introduction.
+- La distance entre les rangées dépend de la vitesse avec une progression plus lente à grande vitesse. Après une zone protégée, le jeu réessaie de placer une rangée dès que le passage est libre.
 - La salière debout demande un saut haut. Couchée le long de la piste, elle demande un saut maintenu. La poivrière debout impose un changement de voie. En travers de la piste, elle se franchit avec un saut simple.
 - Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±42°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie. Une zone sans obstacle laisse au joueur le temps de finir sa roulade et de se replacer.
 - Un saut simple suffit pour franchir la **vague basse sur les trois voies**.
