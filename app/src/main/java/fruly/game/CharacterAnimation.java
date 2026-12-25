@@ -37,6 +37,23 @@ final class CharacterAnimation {
         return (moving ? .115f : .012f) * rise * rise;
     }
 
+    // Blend near liftoff and landing, including a forced descent.
+    static float jumpPose(float height) {
+        return smoothStep(height / .62f);
+    }
+
+    static float highPose(float chargeFraction) {
+        return smoothStep((chargeFraction - .22f) / .58f);
+    }
+
+    static float tuck(float progress) {
+        return smoothStep(Math.min(progress, 1f-progress) / .18f);
+    }
+
+    static float rollDegrees(float progress) {
+        return 360f * smoothStep((progress-.12f)/.76f);
+    }
+
     static float squash(float phase) {
         return 1f + (float) Math.cos(phase * 2f) * 0.035f;
     }

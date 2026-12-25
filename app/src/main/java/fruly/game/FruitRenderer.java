@@ -8,10 +8,10 @@ import java.util.List;
 final class FruitRenderer {
     private final SkinCatalog.Id skin;
     private final FruitBody body;
-    private final Mesh flesh, seed, accent, trim;
+    private final Mesh flesh, seed, accent;
     private final Mesh ink = ball(0x261733), smile = ball(0x481330);
     private final Mesh white = ball(0xfff9df), light = ball(0xffffff);
-    private final Mesh blush = ball(0xff7064), leaf = ball(0x7fde39);
+    private final Mesh blush = ball(0xff7064);
     private final Mesh cord = Mesh.capsuleY(12, 8, 0x321c49);
     private final Mesh brow = Mesh.capsuleY(12, 8, 0x30122c);
     private final List<float[]> pips = new ArrayList<>();
@@ -27,7 +27,6 @@ final class FruitRenderer {
         body = new FruitBody(skin);
         flesh = body.build();
         accent=ball(body.dark);
-        trim=ball(0x349644);
         int pipColor=skin==SkinCatalog.Id.STRAWBERRY ? 0xffde81
                 : skin==SkinCatalog.Id.BANANA ? 0x955129 : 0x321727;
         seed=Mesh.sphere(10,6,pipColor);
@@ -61,6 +60,7 @@ final class FruitRenderer {
             double angle=i*2.399963;
             float y=2*(i+.5f)/95-1, r=(float)Math.sqrt(1-y*y);
             float[] p=body.surface((float)Math.sin(angle)*r,y,(float)Math.cos(angle)*r);
+            if(skin==SkinCatalog.Id.STRAWBERRY && p[2]>-.018f) continue;
             if(p[2]>0 && Math.abs(p[0])<.41f && Math.abs(p[1]-1)<.39f) continue;
             if(skin==SkinCatalog.Id.PASSION_FRUIT && i%6!=0) continue;
             pips.add(new float[]{p[0],p[1],p[2],random.nextFloat()*80-40});
@@ -79,8 +79,7 @@ final class FruitRenderer {
     private int colorHandle;
     private float phase;
     private float lookX;
-    private float verticalVelocity;
-    private boolean airborne;
+    private float jump, high, tuck, descent, stride;
     private boolean running;
 
     void draw(
@@ -91,7 +90,7 @@ final class FruitRenderer {
             int normalHandle,
             int colorHandle
     ) {
-        draw(rootMatrix, runPhase, 0f, 0f, false, false,
+        draw(rootMatrix, runPhase, 0f, 0f, 0f, 0f, 0f, false,
                 modelHandle, positionHandle, normalHandle, colorHandle);
     }
 
@@ -100,7 +99,7 @@ final class FruitRenderer {
             float runPhase,
             float lookX,
             float verticalVelocity,
-            boolean airborne,
+            float height, float chargeFraction, float rollProgress,
             boolean running,
             int modelHandle,
             int positionHandle,
@@ -113,29 +112,34 @@ final class FruitRenderer {
         this.colorHandle = colorHandle;
         this.phase = Float.isNaN(runPhase) || Float.isInfinite(runPhase) ? 0f : runPhase;
         this.lookX = Math.max(-1f, Math.min(1f, lookX));
-        this.verticalVelocity = verticalVelocity;
-        this.airborne = airborne;
         this.running = running;
-        float energy = running ? 1f : 0.38f;
-        float bounce = CharacterAnimation.bounce(phase) * (running ? 0.075f : 0.025f);
-        float squash = 1f + (CharacterAnimation.squash(phase) - 1f) * energy;
-        if (airborne) {
-            squash += Math.max(-0.06f, Math.min(0.08f, verticalVelocity * 0.006f));
-        }
+        jump = CharacterAnimation.jumpPose(height);
+        high = CharacterAnimation.highPose(chargeFraction);
+        descent = CharacterAnimation.smoothStep((2f-verticalVelocity)/9f);
+        tuck = CharacterAnimation.tuck(rollProgress);
+        stride = (running ? 1f : 0f) * (1f-jump) * (1f-tuck);
+        float bounce = running ? .058f*stride*CharacterAnimation.bounce(phase)
+                : .022f*CharacterAnimation.idleSway(phase);
+        float squash = 1f + (CharacterAnimation.squash(phase)-1f)*(running ? stride : .33f)
+                + jump * (.035f + high*.09f - descent*.085f);
         Matrix.setIdentityM(animationLocal, 0);
-        Matrix.translateM(animationLocal, 0, 0f, bounce, 0f);
-        Matrix.scaleM(animationLocal, 0,
-                1f + (1f - squash) * 0.45f,
-                squash,
-                1f + (1f - squash) * 0.45f);
+        // Compress in world height and turn around the torso, never around the toes.
+        float angle = CharacterAnimation.rollDegrees(rollProgress);
+        float vertical = Math.abs((float)Math.cos(Math.toRadians(angle)));
+        float pivot = .87f - .42f*tuck;
+        Matrix.translateM(animationLocal,0,0,bounce+pivot-.13f*tuck*(1-vertical),0);
+        Matrix.scaleM(animationLocal,0,1f-.06f*tuck,squash*(1f-.45f*tuck),1f-.17f*tuck);
+        Matrix.rotateM(animationLocal,0,angle+jump*(descent*22f-11f),1,0,0);
+        Matrix.rotateM(animationLocal,0,3f*stride*CharacterAnimation.swing(phase,0),0,0,1);
+        Matrix.translateM(animationLocal,0,0,-.87f,0);
         Matrix.multiplyMM(animatedRoot, 0, rootMatrix, 0, animationLocal, 0);
         this.rootMatrix = animatedRoot;
         if (skin==SkinCatalog.Id.PASSION_FRUIT) {
             float y=.528f;
             for(int i=0;i<3;i++) {
-                if(i>0) y+=.428f+CharacterAnimation.passionGap(phase,i,running && !airborne);
+                if(i>0) y+=.428f+gap(i);
                 Matrix.setIdentityM(animationLocal,0);
-                float sway=CharacterAnimation.swing(phase,-.42f*i);
+                float sway=(1f-tuck)*CharacterAnimation.swing(phase,-.42f*i);
                 Matrix.translateM(animationLocal,0,(i-1)*.025f*sway,y,0);
                 Matrix.rotateM(animationLocal,0,(i-1)*4*sway,0,0,1);
                 Matrix.scaleM(animationLocal,0,.465f,.385f,.465f);
@@ -162,13 +166,6 @@ final class FruitRenderer {
                 skin==SkinCatalog.Id.PASSION_FRUIT?.083f:
                 skin==SkinCatalog.Id.BANANA?.031f:.043f;
         for(float[] p:pips) drawLocalMesh(seed,p[0],p[1],p[2],s,s*1.52f,s,p[3]);
-        if(skin==SkinCatalog.Id.STRAWBERRY) {
-            for(int i=0;i<7;i++) {
-                float t=(float)(i*Math.PI*2/7);
-                drawLocalMeshRotated(i%2==0?leaf:trim,.27f*(float)Math.sin(t),1.48f,
-                        .27f*(float)Math.cos(t),.27f,.12f,.58f,18,i*360f/7,0);
-            }
-        }
         face(level);
     }
 
@@ -192,11 +189,11 @@ final class FruitRenderer {
             float by=y+.208f+lift;
             drawSegment(brow,x-.123f,by-tilt*.0019f,z+.008f,
                     x+.123f,by+tilt*.0019f,z+.008f,.041f);
-            float cheekZ=skin==SkinCatalog.Id.STRAWBERRY?z-.112f:z-.01f;
+            float cheekZ=z-.01f;
             drawLocalMesh(blush,side*.327f,y-.155f,cheekZ,.153f,.078f,.09f,side*10);
         }
         float my=y-.242f;
-        float mz=z-(skin==SkinCatalog.Id.STRAWBERRY?.074f:.012f);
+        float mz=z-.012f;
         if(level==2) {
             drawLocalMesh(smile,0,my,mz,.145f,.19f,.095f,0);
             return;
@@ -206,24 +203,36 @@ final class FruitRenderer {
         drawLocalMesh(blush,.024f,my-.052f,mz+.043f,.14f,.061f,.037f,6);
     }
 
+    private float gap(int level) {
+        return CharacterAnimation.passionGap(phase,level,running)*stride
+                + jump*(.045f+.045f*high)*(1f-descent*.6f);
+    }
+
     private void limbs() {
+        boolean stack=skin==SkinCatalog.Id.PASSION_FRUIT;
+        float x=stack?.269f:skin==SkinCatalog.Id.MANGO?.65f:body.width;
+        float shoulder=stack ? .956f+gap(1) : .828f;
         for(int side=-1;side<=1;side+=2) {
+            // Opposite arm and leg swing. The planted foot stays low on the return stroke.
             float swing=side*CharacterAnimation.swing(phase,0);
-            float reach=airborne?.13f:running?.33f:.035f;
-            boolean stack=skin==SkinCatalog.Id.PASSION_FRUIT;
-            float leg=(stack?.145f:.208f)*side, footZ=swing*reach;
-            float lift=airborne?.14f+side*.065f:running?.18f*Math.max(0,side*(float)Math.cos(phase)):0;
-            float foot=.133f+lift;
-            drawSegment(cord,leg*.8f,.48f,0,leg,.30f+lift*.68f,.08f+footZ*.58f,.093f);
-            drawSegment(cord,leg,.30f+lift*.68f,.08f+footZ*.58f,leg,foot,footZ,.083f);
+            float leg=(stack?.145f:.208f)*side;
+            float footZ=swing*(running?.33f*stride:.035f)
+                    + jump*side*(.275f-.16f*high)*(1f-.7f*descent)+.23f*tuck;
+            float lift=.20f*stride*Math.max(0,side*(float)Math.cos(phase))
+                    + jump*(.18f+.086f*side+.105f*high)*(1f-.65f*descent)+.39f*tuck;
+            float foot=.125f+lift;
+            float knee=.30f+lift*.68f;
+            float kneeZ=.08f+footZ*.58f+.16f*jump+.18f*tuck;
+            drawSegment(cord,leg*.8f,.48f,0,leg,knee,kneeZ,.093f);
+            drawSegment(cord,leg,knee,kneeZ,leg,foot,footZ,.083f);
             drawLocalMesh(accent,leg,foot,footZ+.065f,stack?.217f:.265f,.215f,.344f,0);
-            float x=stack?.269f:skin==SkinCatalog.Id.MANGO?.65f:body.width;
-            float hand=side*(x+.138f);
-            float elbow=side*(x+.107f);
-            float hy=airborne?1.27f:running?.741f+.134f*Math.abs(swing):.60f+.035f*swing;
-            float hz=.097f-swing*reach*1.32f;
-            float ey=airborne?1f:stack?.85f:.648f;
-            float shoulder=stack ? .956f+CharacterAnimation.passionGap(phase,1,running && !airborne) : .828f;
+            // Spread for balance, then reach overhead as the held jump gains height.
+            float hand=side*(x+.138f+jump*(.19f-.29f*high+.08f*descent)-.13f*tuck);
+            float elbow=side*(x+.107f+.10f*jump-.02f*tuck);
+            float hy=.60f+stride*(.14f+.134f*Math.abs(swing))
+                    +jump*(.49f+.54f*high-.37f*descent)+.24f*tuck;
+            float hz=.097f-swing*stride*.44f+.19f*jump*descent+.22f*tuck;
+            float ey=(stack?.85f:.648f)+jump*(.25f+.27f*high-.2f*descent)+.18f*tuck;
             drawSegment(cord,side*(x-.13f),shoulder,0,elbow,ey,hz*.36f-.07f,.088f);
             drawSegment(cord,elbow,ey,hz*.36f-.07f,hand,hy,hz,.078f);
             drawLocalMesh(accent,hand,hy,hz,.24f,.255f,.244f,side*14);

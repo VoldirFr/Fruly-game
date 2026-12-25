@@ -16,6 +16,12 @@ public final class MeshTest {
         for (SkinCatalog.Id id : SkinCatalog.Id.values()) {
             validateMesh(id.name(), new FruitBody(id).build());
         }
+        FruitBody berry = new FruitBody(SkinCatalog.Id.STRAWBERRY);
+        float cut = berry.surface(0,0,1)[2];
+        check(cut > 0 && berry.surface(0,0,-1)[2] < -2*cut, "rounded strawberry back");
+        for (int i=-7;i<=7;i++) {
+            check(Math.abs(berry.surface(i*.1f,0,1)[2]-cut)<.015f, "flat strawberry cut");
+        }
         String[] names = {
                 "cube", "rounded box", "capsule", "fork", "coin", "strawberry",
                 "leaves", "kiwi", "dragon fruit", "water", "tsunami", "sphere",

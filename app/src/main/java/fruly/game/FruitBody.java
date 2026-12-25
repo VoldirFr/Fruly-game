@@ -15,7 +15,7 @@ final class FruitBody {
         center = id == SkinCatalog.Id.MANGO ? .79f : .91f;
         switch (id) {
             case STRAWBERRY:
-                width=.59f; height=.63f; depth=.53f; power=2.25f;
+                width=.59f; height=.63f; depth=.145f; power=2.25f;
                 light=0xff6060; dark=0xc10d39; break;
             case KIWI:
                 width=.63f; height=.63f; depth=.164f; power=2.07f;
@@ -36,7 +36,7 @@ final class FruitBody {
     }
 
     private float radius(float x,float y,float z) {
-        if(type==SkinCatalog.Id.KIWI || type==SkinCatalog.Id.BANANA || type==SkinCatalog.Id.MANGO)
+        if((type==SkinCatalog.Id.STRAWBERRY && z>=0) || type==SkinCatalog.Id.KIWI || type==SkinCatalog.Id.BANANA || type==SkinCatalog.Id.MANGO)
             return (float)pow(pow(x*x+y*y,3)+pow(z,6),-1./6);
         return (float)pow(pow(abs(x),power)+pow(abs(y),power)+pow(abs(z),power),-1./power);
     }
@@ -68,6 +68,19 @@ final class FruitBody {
         }
         float k=.56f+.31f*y+.27f*g;
         int color=blend(dark,light,k);
+        if(type==SkinCatalog.Id.STRAWBERRY) {
+            // The cut is almost flat at +Z. The back keeps the tapered dome.
+            if(z<0) {
+                p[2]=.44f*z*scale;
+            } else {
+                p[2]=depth*z*(1+.035f*g);
+                float dist=(float)sqrt(x*x+y*y);
+                float fibre=(float)sin(23*atan2(y-.14f,x)+3*dist+g);
+                color=blend(0xff5448,0xffb697,.38f+.25f*fibre+.28f*g);
+                color=blend(color,0xffedd0,(.46f-abs(x)-.30f*abs(y-.15f)+.04f*fibre)*4);
+                color=blend(color,0xc80c29,(dist-.79f)*5);
+            }
+        }
         if(type==SkinCatalog.Id.KIWI) {
             float dist=(float)sqrt(x*x+y*y);
             float ray=(float)sin(31*atan2(y,x)+4*dist);

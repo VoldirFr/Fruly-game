@@ -177,7 +177,7 @@ final class SkinPreviewView extends GLSurfaceView {
                     elapsed * 4f,
                     (float) Math.sin(elapsed * 0.9f) * 0.35f,
                     0f,
-                    false,
+                    0f, 0f, 0f,
                     false,
                     modelHandle,
                     positionHandle,

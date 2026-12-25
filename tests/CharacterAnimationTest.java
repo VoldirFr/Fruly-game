@@ -6,6 +6,18 @@ public final class CharacterAnimationTest {
     public static void main(String[] args) {
         testEasingAndBounds();
         testRunCycle();
+        check(CharacterAnimation.jumpPose(0)==0, "neutral at landing");
+        check(CharacterAnimation.jumpPose(1)==1, "full pose in flight");
+        check(CharacterAnimation.highPose(.15f)==0, "short input keeps normal jump");
+        check(CharacterAnimation.highPose(1)==1, "held jump reaches up");
+        check(CharacterAnimation.tuck(0)==0 && CharacterAnimation.tuck(1)==0, "standing at roll boundaries");
+        check(CharacterAnimation.tuck(.5f)==1, "compact during roll");
+        check(CharacterAnimation.rollDegrees(0)==0 && CharacterAnimation.rollDegrees(1)==360, "one turn");
+        for(int i=1;i<=100;i++) {
+            float t=i/100f;
+            check(CharacterAnimation.rollDegrees(t)>=CharacterAnimation.rollDegrees(t-.01f),
+                    "roll only moves forward");
+        }
         for (int i=0;i<32;i++) {
             float t=i*.1f;
             float gap=CharacterAnimation.passionGap(t,1,true);

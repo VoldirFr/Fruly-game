@@ -674,9 +674,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         float runPhase = game.getRunPhase();
         boolean running = game.getState() == RunnerGame.State.RUNNING
                 || game.getState() == RunnerGame.State.PAUSED;
-        float bob = running
-                ? CharacterAnimation.bounce(runPhase) * 0.065f
-                : (float) Math.sin(elapsed * 2f) * 0.025f;
+        float roll = game.isRolling() ? 1f - game.getRollTime() / RunnerGame.ROLL_DURATION : 0f;
         float shadowScale = Math.max(0.48f, 1f - game.getPlayerY() * 0.16f);
         GLES20.glDepthMask(false);
         Matrix.setIdentityM(model, 0);
@@ -686,19 +684,13 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
 
         Matrix.setIdentityM(playerRoot, 0);
-        Matrix.translateM(playerRoot, 0, game.getPlayerX(), game.getPlayerY() + bob, RunnerGame.PLAYER_Z);
+        Matrix.translateM(playerRoot, 0, game.getPlayerX(), game.getPlayerY(), RunnerGame.PLAYER_Z);
         Matrix.rotateM(playerRoot, 0,
                 (game.getTargetX() - game.getPlayerX()) * -10f, 0f, 0f, 1f);
         float lean = running
                 ? -4f - Math.min(10f, game.getSpeed() * 0.25f) + game.getPlayerVelocityY() * 0.18f
                 : -2f;
-        Matrix.rotateM(playerRoot, 0, lean, 1f, 0f, 0f);
-        if (game.isRolling()) {
-            float progress = 1f - game.getRollTime() / RunnerGame.ROLL_DURATION;
-            Matrix.translateM(playerRoot, 0, 0f, 0.30f, 0f);
-            Matrix.rotateM(playerRoot, 0, -progress * 360f, 1f, 0f, 0f);
-            Matrix.scaleM(playerRoot, 0, 1.1f, 0.38f, 1.1f);
-        }
+        Matrix.rotateM(playerRoot, 0, lean * (1f - CharacterAnimation.tuck(roll)), 1f, 0f, 0f);
 
         // Local +Z points to the viewer in the lobby. The runner travels along -Z.
         float yaw = CharacterAnimation.heading(game.getState() == RunnerGame.State.READY,
@@ -710,7 +702,9 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 runPhase,
                 game.getPlayerX() - game.getTargetX(),
                 game.getPlayerVelocityY(),
-                game.getPlayerY() > 0.01f,
+                game.getPlayerY(),
+                game.getJumpChargeTime() / RunnerGame.MAX_JUMP_CHARGE,
+                roll,
                 running,
                 modelHandle,
                 positionHandle,
