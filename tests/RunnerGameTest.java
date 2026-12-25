@@ -24,6 +24,7 @@ public final class RunnerGameTest {
         testNoDuplicateCoins();
         testCoinDensityReduced();
         testWaveTypes();
+        testThreeLaneChoices();
         testWaveSpeeds();
         testWaveAdvancesAtSelectedSpeed();
         testWaveClearsPath();
@@ -392,6 +393,32 @@ public final class RunnerGameTest {
         check(RunnerGame.COIN_DENSITY_DIVISOR == 3, "coin density divisor is three");
         check(coins > 60, "coins remain present");
         check(coins < rows * 1.6f, "coin density is reduced by about three times");
+    }
+
+    private static void testThreeLaneChoices() {
+        for (int first = 0; first < 2; first++) {
+            int safe = first == 0 ? 2 : 0;
+            for (int lane = 0; lane < 3; lane++) {
+                RunnerGame game = new RunnerGame(new Random(34));
+                game.start();
+                clearCourse(game);
+                game.changeLane(lane - 1);
+                for (int i = 0; i < 12; i++) game.update(.05f);
+                clearCourse(game);
+                RunnerGame.Wave wall = new RunnerGame.Wave(first, 2, -10f, 0f);
+                game.getWaveItems().add(wall);
+                RunnerGame.Obstacle blocker = new RunnerGame.Obstacle(RunnerGame.laneX(safe),
+                        -10f, .62f, 1.08f, .62f, RunnerGame.Obstacle.Kind.PEPPER);
+                game.getObstacles().add(blocker);
+                game.update(.01f);
+                check(game.getSafeLane() == safe, "warning identifies the open lane");
+                check(!game.getObstacles().contains(blocker), "escape lane is clear");
+                wall.z = -.1f;
+                game.update(.01f);
+                check((game.getState() == RunnerGame.State.RUNNING) == (lane == safe),
+                        "wall starting at " + first + " against lane " + lane);
+            }
+        }
     }
 
     private static void testWaveTypes() {

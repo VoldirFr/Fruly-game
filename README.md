@@ -1,13 +1,13 @@
 # Fraise Runner 3D
 
-Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des endless runners. Un fruit lyophilisé aux formes organiques arrondies court sur une table en bois infinie à **5 voies** et collecte des **pièces dorées**. Plusieurs personnages expressifs à débloquer et à sélectionner sont disponibles.
+Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des endless runners. Un fruit lyophilisé aux formes organiques arrondies court sur une table en bois infinie à **3 voies** et collecte des **pièces dorées**. Plusieurs personnages expressifs à débloquer et à sélectionner sont disponibles.
 
 ## Accueil et profil
 
 - Au premier lancement, ou si aucun pseudo n’est enregistré, l’application demande un **pseudo de 1 à 20 caractères** avant d’afficher l’accueil.
 - Le menu d’accueil propose **Jouer**, **Boutique**, **Laboratoire** et **Tutoriel**, ainsi qu’un **engrenage de paramètres**. Le bouton Tutoriel ouvre les contrôles dans un écran dédié.
 - Un bouton **cintre** placé à côté de **Jouer** ouvre **Mes skins**. Le nom du personnage sélectionné est affiché sur l’accueil.
-- Le skin sélectionné et le verre plein sont visibles dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
+- Le personnage sélectionné est visible dans la scène 3D derrière les boutons, à travers une surcouche translucide. **Jouer** retire le menu et lance immédiatement l’animation du verre, sans toucher supplémentaire et sans recréer le renderer.
 - Le pseudo, le compteur de pièces et le record sont affichés sur l’accueil et partagés avec le jeu grâce à `PlayerProfile`.
 - Les paramètres permettent de modifier le pseudo, de couper ou réactiver le son et d’**entrer un code de 8 caractères maximum**.
 - La **Boutique** et le **Laboratoire** affichent quatre cases par ligne, avec défilement vertical. Le solde et la flèche vers le menu restent visibles. Chaque case affiche un aperçu 3D, un nom court et le prix ou la mention « Possédé ».
@@ -53,11 +53,11 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 
 - Les caisses sont remplacées par des **salières** au corps clair et au capuchon perforé, des **poivrières** sombres et des **verres d’eau transparents**.
 - Deux **fourchettes croisées** peuvent occuper trois voies avec leurs dents vers le haut. Chaque fourchette est modélisée individuellement avec manche, col, tête et quatre dents, puis deux instances sont croisées à **±42°** avec un pivot commun et des profondeurs séparées. Il faut être sur leur **voie centrale et faire une roulade** pour passer dessous ; le saut ne permet de les franchir sur aucune voie.
-- Une **vague basse sur les cinq voies** arrive parfois de face : il faut la franchir avec un saut.
-- Une **vague géante sur trois voies consécutives** ne peut pas être sautée, même avec une charge maximale : il faut rejoindre l’une des deux voies libres.
-- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite. Elles ne détruisent que les objets qui chevauchent **les voies impactées** ; les autres voies sont préservées, y compris lors du spawn.
+- Un saut simple suffit pour franchir la **vague basse sur les trois voies**.
+- Le **tsunami géant sur deux voies** dépasse la hauteur du saut chargé. Il faut rejoindre la seule voie libre, à gauche ou à droite.
+- Les vagues sont modélisées en **tsunamis** avec face inclinée, crête recourbée vers le joueur, lèvre écumeuse et projections. Elles apparaissent au loin dans le sens de la course, puis avancent **vers le joueur et la caméra**, à contre-sens de la fuite. Les vagues balaient les obstacles sur leur passage. À l’approche du joueur, la voie de sortie est également dégagée au niveau du tsunami géant.
 - `RunnerGame.MotionSpeed` paramètre **trois vitesses non nulles** : lent `×1,15`, normal `×1,30` et rapide `×1,50`. Chaque tsunami en tire une aléatoirement au spawn ; l’avertissement s’adapte à cette vitesse.
-- L’interface affiche **SAUTE !** ou **CHANGE DE VOIE !** lorsqu’une vague approche.
+- L’interface indique **SAUTE !**, **VOIE GAUCHE** ou **VOIE DROITE** à l’approche du tsunami.
 
 ## Cuisine, poursuite et intro
 
@@ -66,7 +66,7 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 - Le **plan de travail forme un anneau continu** sur les côtés et au fond. Des placards bas avec portes et poignées soutiennent les plans, et des placards hauts continus sont installés au-dessus. Les murs, le plafond et les poteaux des quatre coins se rejoignent sans modules isolés.
 - Le brouillard utilise maintenant la **distance monde** et reste léger uniquement au loin. Le fond bleu-vert et le plafond évitent l’ancien rendu blanc et pâle qui touchait toute la scène.
 - Dès le clic sur **Jouer**, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
-- Un verre placé derrière la fraise bascule sans traverser la table. Un filet d’eau apparaît, puis une nappe transparente avec vagues et écume avance sur le bois.
+- Le verre de départ mesure environ 2,4 fois la hauteur de la fraise. La surface de l’eau reste horizontale pendant la bascule. L’eau déborde au bord du verre et s’étale sur le bois avec des vagues et de l’écume.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
 - Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** du menu principal.
 
@@ -76,7 +76,7 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 
 - Dans le **Laboratoire**, le **Gobelet de Matcha** coûte **30 pièces** et protège le joueur en course.
 - Après l’achat, l’objet est sauvegardé dans le profil, la fiche indique **Possédé**, et le gobelet peut parfois apparaître dans une voie libre.
-- Le ramassage est modélisé comme un **gobelet à emporter** blanc avec couvercle et un **rond vert uni** à la place du logo.
+- Le gobelet crème porte un médaillon vert à deux feuilles, un couvercle vert sapin et un liseré pistache.
 - Le ramassage active une jauge de **10 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Une roulade réussie au centre des fourchettes préserve le bouclier. Une petite bouffée de fumée verte accompagne chaque destruction ou conversion par le Matcha.
 - Au contact d’une **vague**, celle-ci devient verte et repart dans la direction opposée pendant **3 secondes**, à **1,2× la vitesse actuelle du joueur**. Elle détruit les obstacles, les autres vagues et les ramassages sur sa trajectoire, et laisse des **pièces vertes** à la place des obstacles détruits. La jauge se vide au moment du renvoi. La vague poursuit son trajet indépendamment du bouclier.
