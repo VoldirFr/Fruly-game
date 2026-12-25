@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fraise Runner 3D</string>
-    <string name="update_current">Fraise Runner %1$s est à jour.</string>
+    <string name="app_name">La course aux Früly</string>
+    <string name="update_current">La course aux Früly %1$s est à jour.</string>
     <string name="update_error">Vérification de mise à jour impossible pour le moment.</string>
     <string name="update_error_detail">Mise à jour impossible : %1$s.</string>
     <string name="update_no_release">Aucune release signée n’est publiée sur GitHub.</string>
@@ -14,7 +14,7 @@
     <string name="update_download_debug">Ouvrir l’APK debug</string>
     <string name="update_browser_error">Aucun navigateur ne peut ouvrir le téléchargement.</string>
     <string name="update_unsafe_url">Lien de téléchargement refusé pour des raisons de sécurité.</string>
-    <string name="menu_logo">FRAISE RUNNER</string>
+    <string name="menu_logo">La course aux Früly</string>
     <string name="menu_subtitle">Les fruits lyophilisés contre l’eau</string>
     <string name="menu_play">Jouer</string>
     <string name="menu_shop">Boutique</string>
@@ -30,6 +30,10 @@
     <string name="shop_title">BOUTIQUE</string>
     <string name="laboratory_title">LABORATOIRE</string>
     <string name="laboratory_hint">Touche un objet pour découvrir son effet.</string>
+    <string name="bucket_name">Seau de fruit</string>
+    <string name="bucket_short">Seau</string>
+    <string name="bucket_success">Seau de fruit débloqué !</string>
+    <string name="bucket_description">Ramasse le seau sur la piste. Pendant 10 secondes, les pièces deviennent des fruits et sont attirées vers toi sur les trois voies, même en hauteur.</string>
     <string name="matcha_name">Gobelet de Matcha</string>
     <string name="matcha_description">Le Matcha absorbe un choc ou repousse une vague pendant trois secondes. Une esquive réussie conserve la protection.</string>
     <string name="matcha_buy">Acheter</string>
@@ -43,7 +47,7 @@
     <string name="settings_sound">Son du jeu</string>
     <string name="back">Retour</string>
     <string name="tutorial_title">TUTORIEL</string>
-    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes pièces hautes demandent un saut. Les arcs de pièces nécessitent de maintenir ↑ longtemps pour les ramasser tous.\n\nVague basse sur les 3 voies : saute.\nMur d’eau sur 2 voies : rejoins la voie indiquée par la flèche. Même le saut haut ne suffit pas.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.</string>
+    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nLes pièces hautes demandent un saut. Les arcs de pièces nécessitent de maintenir ↑ longtemps pour les ramasser tous.\n\nVague basse sur les 3 voies : saute.\nMur d’eau sur 2 voies : rejoins la voie indiquée par la flèche. Même le saut haut ne suffit pas.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.\n\nSalière debout : saut haut. Couchée dans le sens de la piste : maintiens le saut.\nPoivrière debout : change de voie. En travers de la piste : un saut simple suffit.</string>
     <string name="menu_skins">Choisir un skin</string>
     <string name="menu_selected_skin">Skin : %1$s</string>
     <string name="shop_skins_hint">Bats ton record pour débloquer les achats. Touche un fruit pour voir ton objectif.</string>

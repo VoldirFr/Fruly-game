@@ -11,6 +11,9 @@ final class PlayerProfile {
     private static final String BEST_STEPS_KEY = "runner_best_steps";
     private static final String PLAYER_COINS_KEY = "runner_player_coins";
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
+    private static final String BUCKET_OWNED_KEY = "runner_bucket_owned";
+    private volatile boolean bucketOwned;
+    static final int BUCKET_COST = 30;
     private static final String MATCHA_OWNED_KEY = "runner_matcha_owned";
     private static final String OWNED_SKINS_KEY = "runner_owned_skins";
     private static final String SELECTED_SKIN_KEY = "runner_selected_skin";
@@ -31,6 +34,7 @@ final class PlayerProfile {
         bestSteps = preferences.getInt(BEST_STEPS_KEY, 0);
         coins = preferences.getInt(PLAYER_COINS_KEY, 0);
         soundEnabled = preferences.getBoolean(SOUND_ENABLED_KEY, true);
+        bucketOwned = preferences.getBoolean(BUCKET_OWNED_KEY,false);
         matchaOwned = preferences.getBoolean(MATCHA_OWNED_KEY, false);
         skinInventory = new SkinInventory(
                 preferences.getStringSet(OWNED_SKINS_KEY, null),
@@ -78,6 +82,16 @@ final class PlayerProfile {
         }
         coins += count;
         preferences.edit().putInt(PLAYER_COINS_KEY, coins).apply();
+    }
+
+    boolean isBucketOwned() { return bucketOwned; }
+
+    synchronized boolean purchaseBucket() {
+        if (bucketOwned || coins < BUCKET_COST) return false;
+        coins -= BUCKET_COST;
+        bucketOwned = true;
+        preferences.edit().putInt(PLAYER_COINS_KEY,coins).putBoolean(BUCKET_OWNED_KEY,true).apply();
+        return true;
     }
 
     boolean isMatchaOwned() {

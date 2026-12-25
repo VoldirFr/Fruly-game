@@ -499,6 +499,46 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    // Bake the pail and fruit into one mesh. No per-frame geometry allocation.
+    private static void place(List<Float> dst, Mesh part, float x,float y,float z,
+                              float sx,float sy,float sz) {
+        FloatBuffer b=part.buffer;
+        for(int i=0;i<part.vertexCount*10;i+=10) {
+            dst.add(x+b.get(i)*sx); dst.add(y+b.get(i+1)*sy); dst.add(z+b.get(i+2)*sz);
+            float nx=b.get(i+3)/sx, ny=b.get(i+4)/sy, nz=b.get(i+5)/sz;
+            float mag=(float)Math.sqrt(nx*nx+ny*ny+nz*nz);
+            dst.add(nx/mag); dst.add(ny/mag); dst.add(nz/mag);
+            for(int j=6;j<10;j++) dst.add(b.get(i+j));
+        }
+    }
+
+    static Mesh smallFruit(int color) {
+        List<Float> v=new ArrayList<>();
+        place(v,sphere(12,8,color),0,-.015f,0,.43f,.40f,.40f);
+        place(v,sphere(12,8,0x71412E),0,.19f,0,.042f,.13f,.042f);
+        place(v,sphere(12,8,0x51AA45),.085f,.205f,0,.20f,.086f,.11f);
+        return new Mesh(v);
+    }
+
+    static Mesh fruitBucket() {
+        List<Float> v=new ArrayList<>();
+        cupBand(v,0xD23455,0,.29f,.04f,.32f,.57f,.42f,.61f,.41f);
+        cupBand(v,0xFFF2CA,.18f,.351f,.42f,.396f);
+        cupBand(v,0xFFBB37,.54f,.42f,.56f,.45f,.62f,.45f,.64f,.42f);
+        Mesh berry=smallFruit(0xF34845);
+        place(v,berry,0,.31f,.386f,.45f,.45f,.13f);
+        place(v,berry,-.18f,.70f,.12f,.88f,.88f,.88f);
+        place(v,smallFruit(0xFFB315),.16f,.72f,.09f,.95f,.95f,.95f);
+        place(v,smallFruit(0x91CE37),0,.77f,-.15f,1,1,1);
+        Mesh link=sphere(12,8,0xFFC750);
+        for(int i=0;i<=22;i++) {
+            float a=PI*i/22;
+            place(v,link,.433f*(float)Math.cos(a),.51f+.60f*(float)Math.sin(a),
+                    -.07f,.09f,.11f,.075f);
+        }
+        return new Mesh(v);
+    }
+
     static Mesh takeawayCup() {
         List<Float> values = new ArrayList<>();
         List<float[]> profile = new ArrayList<>();

@@ -262,11 +262,12 @@ public class MainActivity extends Activity {
         homeView = null;
         catalogView = new LaboratoryView(this, playerProfile, new LaboratoryView.Listener() {
             @Override
-            public boolean onPurchaseRequested() {
-                if (playerProfile.purchaseMatcha()) {
+            public boolean onPurchaseRequested(boolean bucket) {
+                int price = bucket ? PlayerProfile.BUCKET_COST : MatchaProduct.COST;
+                if (bucket ? playerProfile.purchaseBucket() : playerProfile.purchaseMatcha()) {
                     Toast.makeText(
                             MainActivity.this,
-                            R.string.matcha_purchase_success,
+                            bucket ? R.string.bucket_success : R.string.matcha_purchase_success,
                             Toast.LENGTH_SHORT
                     ).show();
                     return true;
@@ -275,8 +276,7 @@ public class MainActivity extends Activity {
                             MainActivity.this,
                             getResources().getQuantityString(
                                     R.plurals.matcha_not_enough_plural,
-                                    MatchaProduct.COST,
-                                    MatchaProduct.COST
+                                    price, price
                             ),
                             Toast.LENGTH_LONG
                     ).show();

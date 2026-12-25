@@ -27,9 +27,9 @@ public final class RunnerGameTest {
         testThreeLaneChoices();
         testWaveSpeeds();
         testWaveAdvancesAtSelectedSpeed();
-        testWaveClearsPath();
-        testWaveClearsOnlyImpactedLanes();
-        testWaveSpawnClearsOnlyImpactedLanes();
+        testClassicWavePreservesPath();
+        testClassicWavePreservesAllLanes();
+        testWaveSpawnPreservesObjects();
         testFullWaveCollisionAndJump();
         testGiantWaveRequiresLaneChange();
         testWaveWarning();
@@ -42,6 +42,9 @@ public final class RunnerGameTest {
         testMatchaDestroysFixedObstacle();
         testMatchaRedirectsWaveAndDropsGreenCoins();
         testWaveLifetime();
+        testRecovery();
+        testBucket();
+        testShakerJumps();
         testGreenCoinValue();
         testFastFallAndRoll();
         testForkObstacles();
@@ -360,7 +363,7 @@ public final class RunnerGameTest {
             int before = game.getObstacles().size();
             game.spawnRow(-50f - index * 8f);
             int added = game.getObstacles().size() - before;
-            check(added >= 1 && added <= 2, "spawn keeps at least one free lane");
+            check(added <= 2, "spacing may reserve an empty row");
         }
     }
 
@@ -390,9 +393,9 @@ public final class RunnerGameTest {
             game.spawnRow(-100f - row * 8f);
         }
         int coins = game.getCoinItems().size();
-        check(RunnerGame.COIN_DENSITY_DIVISOR == 3, "coin density divisor is three");
+        check(RunnerGame.COIN_DENSITY_DIVISOR == 6, "half as many row coins");
         check(coins > 60, "coins remain present");
-        check(coins < rows * 1.6f, "coin density is reduced by about three times");
+        check(coins < rows * .55f, "sparse row coins");
     }
 
     private static void testThreeLaneChoices() {
@@ -412,7 +415,7 @@ public final class RunnerGameTest {
                 game.getObstacles().add(blocker);
                 game.update(.01f);
                 check(game.getSafeLane() == safe, "warning identifies the open lane");
-                check(!game.getObstacles().contains(blocker), "escape lane is clear");
+                check(game.getObstacles().contains(blocker), "ordinary wave cannot delete even a manually injected obstacle");
                 wall.z = -.1f;
                 game.update(.01f);
                 check((game.getState() == RunnerGame.State.RUNNING) == (lane == safe),
@@ -494,7 +497,7 @@ public final class RunnerGameTest {
         check(normal.z > slow.z && fast.z > normal.z, "fast wave advances faster");
     }
 
-    private static void testWaveClearsPath() {
+    private static void testClassicWavePreservesPath() {
         RunnerGame game = new RunnerGame(new Random(26));
         game.start();
         clearCourse(game);
@@ -504,10 +507,10 @@ public final class RunnerGameTest {
         game.getWaveItems().add(new RunnerGame.Wave(
                 0, RunnerGame.LANE_COUNT, -20f, 0f, RunnerGame.MotionSpeed.FAST));
         game.update(0.05f);
-        check(game.getObstacles().isEmpty(), "tsunami clears obstacles in its path");
+        check(game.getObstacles().size()==1, "tsunami preserves obstacles");
     }
 
-    private static void testWaveClearsOnlyImpactedLanes() {
+    private static void testClassicWavePreservesAllLanes() {
         RunnerGame game = new RunnerGame(new Random(45));
         game.start();
         clearCourse(game);
@@ -519,15 +522,10 @@ public final class RunnerGameTest {
         game.getWaveItems().add(new RunnerGame.Wave(
                 0, 2, -20f, 0f, RunnerGame.MotionSpeed.FAST));
         game.update(0.05f);
-        check(game.getObstacles().size() == 1,
-                "partial tsunami preserves one unimpacted lane");
-        for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
-            check(obstacle.x == RunnerGame.laneX(2),
-                    "only obstacles outside the wave remain");
-        }
+        check(game.getObstacles().size() == 3, "all lanes intact");
     }
 
-    private static void testWaveSpawnClearsOnlyImpactedLanes() {
+    private static void testWaveSpawnPreservesObjects() {
         RunnerGame game = new RunnerGame(new PartialWaveRandom());
         game.start();
         clearCourse(game);
@@ -543,22 +541,8 @@ public final class RunnerGameTest {
         RunnerGame.Wave wave = game.getWaveItems().get(0);
         check(wave.firstLane == 0 && wave.laneCount == 2,
                 "deterministic partial wave covers two left lanes");
-        check(game.getObstacles().size() == 1,
-                "wave spawn preserves obstacles outside its lanes");
-        check(game.getCoinItems().size() == 1,
-                "wave spawn preserves coins outside its lanes");
-        check(game.getMatchaItems().size() == 1,
-                "wave spawn preserves matcha outside its lanes");
-        for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
-            check(!wave.overlapsX(obstacle.x, obstacle.width),
-                    "remaining obstacle does not overlap the wave");
-        }
-        for (RunnerGame.Coin coin : game.getCoinItems()) {
-            check(!wave.coversX(coin.x), "remaining coin is outside the wave");
-        }
-        for (RunnerGame.MatchaPickup matcha : game.getMatchaItems()) {
-            check(!wave.coversX(matcha.x), "remaining matcha is outside the wave");
-        }
+        check(game.getObstacles().size()==3 && game.getCoinItems().size()==3
+                && game.getMatchaItems().size()==3,"normal spawn preserves course");
     }
 
     private static void testFullWaveCollisionAndJump() {
@@ -816,6 +800,68 @@ public final class RunnerGameTest {
         check(game.getState()==RunnerGame.State.GAME_OVER,"no second protection after wave");
     }
 
+    private static void testRecovery() {
+        RunnerGame g = new RunnerGame(new Random(5));
+        g.start();
+        clearCourse(g);
+        g.spawnForks(-68f);
+        g.spawnRow(-69f);
+        g.spawnRow(-78f);
+        g.spawnForks(-80f);
+        check(g.getObstacles().size()==1, "full recovery area behind forks");
+        g.spawnRow(-86f);
+        check(g.getObstacles().size()>1, "spawning resumes after recovery");
+        RunnerGame.Wave w=new RunnerGame.Wave(0,3,-12f,0f);
+        w.matchaRedirectTime=.42f;
+        check(w.strength()>.45f && w.strength()<.55f,"wave shrinks smoothly");
+    }
+
+    private static void testBucket() {
+        RunnerGame g = new RunnerGame(new Random(11));
+        g.setBucketUnlocked(true);
+        g.start();
+        clearCourse(g);
+        RunnerGame.MatchaPickup bucket = new RunnerGame.MatchaPickup(0,.85f,0,0);
+        bucket.bucket=true;
+        g.getMatchaItems().add(bucket);
+        for (int i=0;i<3;i++) g.getCoinItems().add(new RunnerGame.Coin(
+                RunnerGame.laneX(i),3.7f,-5f,0,i==1));
+        g.update(.01f);
+        check(g.getBucketTime()==10f && g.getMatchaEffectTime()==0f,"independent bucket");
+        g.togglePause();
+        g.update(.05f);
+        check(g.getBucketTime()==10f,"pause freezes attraction");
+        g.togglePause();
+        for(int i=0;i<20;i++) g.update(.01f);
+        check(g.getCoinCount()==5,"pull all lanes and preserve green bonus");
+        for(int i=0;i<979;i++) { clearCourse(g); g.update(.01f); }
+        check(g.getBucketTime()>0 && g.getBucketTime()<.011f,"active just before ten seconds");
+        g.update(.01f);
+        check(g.getBucketTime()==0,"exact expiry");
+        g.start();
+        check(g.getBucketTime()==0,"reset");
+    }
+
+    private static void testShakerJumps() {
+        for (RunnerGame.Obstacle.Kind kind : RunnerGame.Obstacle.Kind.values()) {
+            if (kind==RunnerGame.Obstacle.Kind.FORKS || kind==RunnerGame.Obstacle.Kind.GLASS) continue;
+            for (int charge=0;charge<2;charge++) {
+                RunnerGame g = new RunnerGame(new Random(17));
+                g.start();
+                clearCourse(g);
+                float h=kind==RunnerGame.Obstacle.Kind.PEPPER?4.05f:
+                        kind==RunnerGame.Obstacle.Kind.SALT?2.62f:1.12f;
+                g.getObstacles().add(new RunnerGame.Obstacle(0,charge==1?-6f:-4f,1.08f,h,
+                        kind==RunnerGame.Obstacle.Kind.SALT_LONG?3.35f:1.08f,kind));
+                if(charge==1) g.startJumpCharge(); else g.jump();
+                for(int i=0;i<80;i++) g.update(.01f);
+                boolean success=kind==RunnerGame.Obstacle.Kind.PEPPER_CROSS ||
+                        (kind!=RunnerGame.Obstacle.Kind.PEPPER && charge==1);
+                check((g.getState()==RunnerGame.State.RUNNING)==success,"shaker "+kind+" charge "+charge);
+            }
+        }
+    }
+
     private static void testWaveLifetime() {
         RunnerGame game=new RunnerGame(new Random(33));
         game.start();
@@ -828,6 +874,7 @@ public final class RunnerGameTest {
             game.getCoinItems().clear();
             game.update(0.05f);
         }
+        check(!game.getWaveItems().contains(wave), "spent wave never returns");
         check(wave.matchaRedirectTime == 0f, "wave redirect ends after three seconds");
     }
 

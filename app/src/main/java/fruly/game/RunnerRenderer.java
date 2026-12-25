@@ -111,7 +111,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private final Mesh forkMesh;
     private Mesh coin;
     private Mesh greenCoin;
-    private Mesh matchaCup;
+    private Mesh matchaCup, fruitBucket;
+    private Mesh[] miniFruits;
     private int materialHandle;
     private Mesh matchaBubble;
     private Mesh matchaSmoke;
@@ -183,6 +184,9 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         coin = Mesh.coin(48);
         greenCoin = Mesh.coin(48, true);
         matchaCup = Mesh.takeawayCup();
+        fruitBucket = Mesh.fruitBucket();
+        miniFruits = new Mesh[]{Mesh.smallFruit(0xF34845),Mesh.smallFruit(0xFFAF19),
+                Mesh.smallFruit(0xE44A98),Mesh.smallFruit(0x94CE36)};
         materialHandle = GLES20.glGetUniformLocation(program, "uFruit");
         matchaSmoke = Mesh.sphere(10, 7, RunnerGame.MATCHA_SMOKE);
         matchaBubble = Mesh.sphere(16, 12, RunnerGame.MATCHA_GREEN);
@@ -596,26 +600,37 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             if (obstacle.kind == RunnerGame.Obstacle.Kind.GLASS) {
                 continue;
             }
-            boolean pepper = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER;
-            Mesh body = pepper ? pepperBody : saltBody;
-            Mesh cap = pepper ? pepperCap : saltCap;
-            float capHeight = obstacle.height * (pepper ? 0.16f : 0.20f);
-            drawCylinder(body, obstacle.x, 0f, obstacle.z,
-                    obstacle.width, obstacle.height - capHeight, obstacle.depth);
-            drawCylinder(cap, obstacle.x, obstacle.height - capHeight, obstacle.z,
-                    obstacle.width * 0.92f, capHeight, obstacle.depth * 0.92f);
+            boolean across = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER_CROSS;
+            boolean along = obstacle.kind == RunnerGame.Obstacle.Kind.SALT_LONG;
+            boolean pepper = across || obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER;
+            float length = across ? obstacle.width : along ? obstacle.depth : obstacle.height;
+            float diameter = across || along ? obstacle.height : obstacle.width;
+            Matrix.setIdentityM(playerRoot,0);
+            Matrix.translateM(playerRoot,0,obstacle.x,obstacle.height*.5f,obstacle.z);
+            if (along) Matrix.rotateM(playerRoot,0,90,1,0,0);
+            if (across) Matrix.rotateM(playerRoot,0,-90,0,0,1);
+            Matrix.translateM(playerRoot,0,0,-length*.5f,0);
+            float neck = length * (pepper ? .78f : .82f);
+            shakerPart(pepper?pepperBody:saltBody,0,0,0,diameter,neck,diameter);
+            shakerPart(pepper?pepperCap:saltCap,0,neck,0,diameter*.92f,
+                    length-neck-(pepper?length*.06f:0),diameter*.92f);
             if (pepper) {
-                drawCylinder(cap, obstacle.x, obstacle.height, obstacle.z,
-                        obstacle.width * 0.38f, obstacle.height * 0.08f, obstacle.depth * 0.38f);
+                shakerPart(pepperCap,0,length*.94f,0,diameter*.34f,length*.06f,diameter*.34f);
             } else {
-                drawCube(shakerHole, obstacle.x - obstacle.width * 0.18f, obstacle.height + 0.005f,
-                        obstacle.z - obstacle.depth * 0.12f, 0.055f, 0.02f, 0.055f, 0f);
-                drawCube(shakerHole, obstacle.x + obstacle.width * 0.18f, obstacle.height + 0.005f,
-                        obstacle.z - obstacle.depth * 0.12f, 0.055f, 0.02f, 0.055f, 0f);
-                drawCube(shakerHole, obstacle.x, obstacle.height + 0.005f,
-                        obstacle.z + obstacle.depth * 0.18f, 0.055f, 0.02f, 0.055f, 0f);
+                for(int i=0;i<5;i++) {
+                    double a=i*Math.PI*.4;
+                    shakerPart(shakerHole,.23f*(float)Math.cos(a),length,.23f*(float)Math.sin(a),
+                            .105f,.026f,.105f);
+                }
             }
         }
+    }
+
+    private void shakerPart(Mesh mesh,float x,float y,float z,float w,float h,float d) {
+        System.arraycopy(playerRoot,0,model,0,16);
+        Matrix.translateM(model,0,x,y,z);
+        Matrix.scaleM(model,0,w,h,d);
+        drawMesh(mesh,model);
     }
 
     private void drawForks(RunnerGame.Obstacle obstacle) {
@@ -676,8 +691,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             Matrix.rotateM(playerRoot, 0,
                     (float)Math.sin(elapsed * 2.2f + matcha.phase) * 4f, 0f, 0f, 1f);
             Matrix.translateM(playerRoot, 0, 0f, -.44f, 0f);
-            GLES20.glUniform1f(materialHandle,-1f);
-            drawMesh(matchaCup,playerRoot);
+            GLES20.glUniform1f(materialHandle,matcha.bucket?0f:-1f);
+            drawMesh(matcha.bucket?fruitBucket:matchaCup,playerRoot);
             GLES20.glUniform1f(materialHandle,0f);
         }
     }
@@ -693,7 +708,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             Matrix.rotateM(model, 0,
                     (float) Math.sin(elapsed * 2f + coinItem.phase) * 16f, 1f, 0f, 0f);
             Matrix.rotateM(model, 0, elapsed * 140f + coinItem.phase * 57.2958f, 0f, 1f, 0f);
-            drawMesh(coinItem.green ? greenCoin : coin, model);
+            if (game.getBucketTime()>0f) {
+                int variant = coinItem.green ? 3 : (int)(coinItem.phase*3f)%3;
+                drawMesh(miniFruits[variant],model);
+            } else drawMesh(coinItem.green ? greenCoin : coin, model);
         }
     }
 
@@ -774,40 +792,44 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                         drawCubeAlpha(matchaFoam,laneX+side*.17f,.036f,z,.46f,.022f,.1f,-side*32,.94f);
                 }
             }
+            float strength=wave.strength();
+            if (strength<.005f) continue;
+            float height=wave.height*strength;
+            float width=wave.width*(float)Math.sqrt(strength);
             float animation = elapsed * (3.5f + wave.motionSpeed.multiplier * 2f);
-            float surge = (float) Math.sin(animation + wave.phase) * 0.10f;
-            float depthScale = wave.depth / 1.4f;
+            float surge = (float) Math.sin(animation + wave.phase) * .10f * strength;
+            float depthScale = wave.depth * strength / 1.4f;
             surge -= .74f*depthScale;
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, wave.x, 0f, wave.z - 0.18f + surge);
-            Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height * 0.94f, depthScale);
-            drawMesh(waveMesh, model, 0.42f);
+            Matrix.scaleM(model, 0, width / 7.5f, height * 0.94f, depthScale);
+            drawMesh(waveMesh, model, 0.42f*strength);
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model, 0, wave.x, 0f, wave.z + surge);
-            Matrix.scaleM(model, 0, wave.width / 7.5f, wave.height, depthScale);
-            drawMesh(waveMesh, model, wave.jumpable ? 0.84f : 0.90f);
+            Matrix.scaleM(model, 0, width / 7.5f, height, depthScale);
+            drawMesh(waveMesh, model, (wave.jumpable ? 0.84f : 0.90f)*strength);
 
             // A second line of bubbles follows the curled lip, not the flat base.
             int foamCount = wave.laneCount * 5;
-            float segmentWidth = wave.width / foamCount;
-            float foamHeight = wave.jumpable ? .14f : .32f;
+            float segmentWidth = width / foamCount;
+            float foamHeight = (wave.jumpable ? .14f : .32f)*strength;
             for (int index = 0; index < foamCount; index++) {
-                float foamX = wave.x - wave.width * 0.5f + segmentWidth * (index + 0.5f);
+                float foamX = wave.x - width * 0.5f + segmentWidth * (index + 0.5f);
                 float crest = (float) Math.sin(animation * 1.3f + wave.phase + index * 0.7f);
-                float foamY = wave.height * (0.88f + crest * 0.08f);
+                float foamY = height * (0.88f + crest * 0.08f);
                 float foamZ = wave.z + surge + depthScale
                         * (1.05f + (float) Math.cos(animation + index) * 0.15f);
                 drawCubeAlpha(foamMesh, foamX, foamY, foamZ,
                         segmentWidth * 1.4f, foamHeight, .27f,
-                        crest * 0.12f, 0.90f);
+                        crest * 0.12f, 0.90f*strength);
                 if(!wave.jumpable) {
                     float rise=(elapsed*.78f + index*.38197f + wave.phase)%1f;
-                    float size=.045f+.095f*rise;
-                    drawCubeAlpha(foamMesh,foamX,wave.height*rise*.83f,
+                    float size=(.045f+.095f*rise)*strength;
+                    drawCubeAlpha(foamMesh,foamX,height*rise*.83f,
                             wave.z+.09f+surge+.65f*depthScale*rise,size,size*1.5f,size,0,.6f);
                 }
                 if (index % 2 == 0) {
-                    float sprayY = wave.height * (1.02f
+                    float sprayY = height * (1.02f
                             + (float) Math.sin(animation * 1.5f + index) * 0.12f);
                     float sprayZ = wave.z + surge + depthScale
                             * (1.15f + (float) Math.cos(animation * 1.2f + index) * 0.20f);
@@ -816,7 +838,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 }
             }
             drawCubeAlpha(foamMesh, wave.x, 0.08f, wave.z + surge + depthScale * 0.15f,
-                    wave.width, 0.08f, 0.22f, 0f, 0.65f);
+                    width, .08f*strength, .22f*strength, 0f, .65f*strength);
         }
         GLES20.glDepthMask(true);
     }

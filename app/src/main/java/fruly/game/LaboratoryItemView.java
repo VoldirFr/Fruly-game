@@ -11,10 +11,13 @@ import javax.microedition.khronos.opengles.GL10;
 
 @SuppressLint("ViewConstructor")
 final class LaboratoryItemView extends GLSurfaceView {
-    private final ItemRenderer renderer = new ItemRenderer();
+    private final ItemRenderer renderer;
 
-    LaboratoryItemView(Context context) {
+    LaboratoryItemView(Context context) { this(context,false); }
+
+    LaboratoryItemView(Context context, boolean bucket) {
         super(context);
+        renderer = new ItemRenderer(bucket);
         setEGLContextClientVersion(2);
         setPreserveEGLContextOnPause(true);
         setRenderer(renderer);
@@ -88,6 +91,8 @@ final class LaboratoryItemView extends GLSurfaceView {
         private int modelHandle;
         private int viewProjectionHandle;
         private Mesh cup;
+        private final boolean bucket;
+        ItemRenderer(boolean bucket) { this.bucket = bucket; }
 
         void setHostPaused(boolean hostPaused) {
             this.hostPaused = hostPaused;
@@ -105,7 +110,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             colorHandle = GLES20.glGetAttribLocation(program, "aColor");
             modelHandle = GLES20.glGetUniformLocation(program, "uModel");
             viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
-            cup = Mesh.takeawayCup();
+            cup = bucket ? Mesh.fruitBucket() : Mesh.takeawayCup();
             lastFrameNanos = 0L;
         }
 
@@ -151,7 +156,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES
                     + (float) Math.sin(elapsed * 1.2f) * 2f, 0f, 0f, 1f);
             Matrix.scaleM(model, 0, 1.15f, 1.15f, 1.15f);
-            Matrix.translateM(model, 0, 0f, -0.46f, 0f);
+            Matrix.translateM(model, 0, 0f, bucket ? -.55f : -.46f, 0f);
             drawMesh(cup, model);
 
         }

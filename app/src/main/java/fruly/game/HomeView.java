@@ -71,7 +71,14 @@ final class HomeView extends ScrollView {
 
         coinsView = new TextView(context);
         coinsView.setTextColor(OrchardStyle.HONEY);
-        coinsView.setTextSize(16f);
+        coinsView.setTextSize(21f);
+        coinsView.setBackground(OrchardStyle.button(0xffffe39b,dp(22)));
+        coinsView.setPadding(dp(10),dp(5),dp(12),dp(5));
+        coinsView.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.Drawable coin = context.getDrawable(R.drawable.ic_coin);
+        coin.setBounds(0,0,dp(26),dp(26));
+        coinsView.setCompoundDrawablesRelative(coin,null,null,null);
+        coinsView.setCompoundDrawablePadding(dp(5));
         coinsView.setTypeface(Typeface.DEFAULT_BOLD);
         coinsView.setMaxLines(1);
         LinearLayout.LayoutParams coinsParams = new LinearLayout.LayoutParams(
@@ -102,7 +109,7 @@ final class HomeView extends ScrollView {
         TextView logoView = new TextView(context);
         logoView.setText(R.string.menu_logo);
         logoView.setTextColor(OrchardStyle.BERRY);
-        logoView.setTextSize(30f);
+        logoView.setTextSize(27f);
         logoView.setTypeface(Typeface.DEFAULT_BOLD);
         logoView.setGravity(Gravity.CENTER);
         content.addView(logoView, new LinearLayout.LayoutParams(
@@ -199,7 +206,8 @@ final class HomeView extends ScrollView {
         pseudoView.setText(getContext().getString(R.string.menu_pseudo, playerProfile.getPseudo()));
         skinView.setText(getContext().getString(R.string.menu_selected_skin,
                 playerProfile.getSelectedSkin().displayName));
-        coinsView.setText(getResources().getQuantityString(
+        coinsView.setText(java.text.NumberFormat.getIntegerInstance(java.util.Locale.FRANCE).format(coins));
+        coinsView.setContentDescription(getResources().getQuantityString(
                 R.plurals.menu_coins_plural,
                 coins,
                 coins

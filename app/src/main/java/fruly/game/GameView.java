@@ -10,7 +10,6 @@ import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.opengl.GLSurfaceView;
-import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -42,6 +41,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         super(context);
         this.playerProfile = playerProfile;
         this.hostListener = hostListener;
+        game.setBucketUnlocked(playerProfile.isBucketOwned());
         game.setMatchaUnlocked(playerProfile.isMatchaOwned());
         setFocusable(true);
         setKeepScreenOn(true);
@@ -235,16 +235,15 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         private boolean controlConsumed;
         private boolean jumpDragging;
         private boolean downDragging;
-        private boolean restartRequested;
+        private boolean restarting;
         private boolean menuRequested;
-        private long stateChangedAt;
-        private RunnerGame.State lastState;
+
 
         OverlayView(Context context) {
             super(context);
             setWillNotDraw(false);
             setBackgroundColor(Color.TRANSPARENT);
-            setContentDescription("Fraise Runner 3D. Trois voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. Glisse vers le bas pour descendre vite ou faire une roulade. À la fin, choisis Rejouer ou Menu principal.");
+            setContentDescription("La course aux Früly. Trois voies. Glisse pour changer de voie. Glisse vers le haut pour sauter et maintiens pour sauter plus haut. Glisse vers le bas pour descendre vite ou faire une roulade. À la fin, choisis Rejouer ou Menu principal.");
         }
 
         @Override
@@ -265,11 +264,11 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             super.onDraw(canvas);
             canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
             RunnerGame.State state = game.getState();
-            long now = SystemClock.uptimeMillis();
-            if (state != lastState) {
-                lastState = state;
-                stateChangedAt = now;
+            if (restarting && state == RunnerGame.State.GAME_OVER) {
+                postInvalidateOnAnimation();
+                return;
             }
+            restarting = false;
             if (state == RunnerGame.State.RUNNING || state == RunnerGame.State.PAUSED) {
                 drawHud(canvas);
             }
@@ -289,10 +288,13 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         }
 
         private void drawHud(Canvas canvas) {
+            float bucketTime = game.getBucketTime();
+            float matchaTime = game.getMatchaEffectTime();
+            float bottom = .205f + (matchaTime>0 ? .035f:0f) + (bucketTime>0 ? .035f:0f);
             buttonPaint.setStyle(Paint.Style.FILL);
             buttonPaint.setColor(0xe3134939);
             canvas.drawRoundRect(width*.20f,height*.022f,width*.80f,
-                    height*(game.getMatchaEffectTime()>0f?.24f:.205f),width*.064f,width*.064f,buttonPaint);
+                    height*bottom,width*.064f,width*.064f,buttonPaint);
             drawPauseButton(canvas);
             drawFitText(canvas, game.getStepCount() + " PAS", width * 0.5f, height * 0.11f,
                     sp(46), width * 0.50f, Color.WHITE, Paint.Align.CENTER, true, true);
@@ -300,18 +302,22 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     sp(15), width * 0.46f, OrchardStyle.CREAM, Paint.Align.CENTER, true, true);
             drawFitText(canvas, "COMPTE  " + coinLabel(playerCoins).toUpperCase(java.util.Locale.FRENCH), width * 0.5f, height * 0.19f,
                     sp(16), width * 0.52f, 0xffffdb79, Paint.Align.CENTER, true, true);
-            float matchaTime = game.getMatchaEffectTime();
             if (matchaTime > 0f) {
                 drawFitText(canvas, "MATCHA  " + (int) Math.ceil(matchaTime) + " s",
                         width * 0.5f, height * 0.225f, sp(18), width * 0.52f,
                         0xff97ffc0, Paint.Align.CENTER, true, true);
+            }
+            if (bucketTime > 0) {
+                drawFitText(canvas,"SEAU  " + (int)Math.ceil(bucketTime) + " s",
+                        width*.5f,height*(bottom-.015f),sp(18),width*.52f,
+                        0xffffce7b,Paint.Align.CENTER,true,true);
             }
             int waveWarning = game.getWaveWarning();
             if (waveWarning != 0) {
                 boolean wall = waveWarning == 2;
                 int safe = game.getSafeLane();
                 String message = !wall ? "SAUTE !" : safe == 0 ? "← VOIE GAUCHE" : "VOIE DROITE →";
-                float warningY = matchaTime > 0f ? height*.297f : height*.262f;
+                float warningY = height*(bottom+.057f);
                 buttonPaint.setStyle(Paint.Style.FILL);
                 buttonPaint.setColor(wall ? OrchardStyle.BERRY : OrchardStyle.PINE);
                 canvas.drawRoundRect(width*.115f,warningY-height*.042f,width*.885f,
@@ -486,7 +492,6 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 controlConsumed = false;
                 jumpDragging = false;
                 downDragging = false;
-                restartRequested = false;
                 menuRequested = false;
                 if (soundButton.contains(downX, downY)) {
                     controlConsumed = true;
@@ -502,7 +507,11 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 }
                 if (state == RunnerGame.State.GAME_OVER && restartButton.contains(downX, downY)) {
                     controlConsumed = true;
-                    restartRequested = true;
+                    if (!restarting) {
+                        restarting = true;
+                        invalidate();
+                        startIntro();
+                    }
                     return true;
                 }
                 if (state == RunnerGame.State.GAME_OVER && menuButton.contains(downX, downY)) {
@@ -535,7 +544,6 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 }
                 controlConsumed = false;
                 downDragging = false;
-                restartRequested = false;
                 menuRequested = false;
                 return true;
             }
@@ -555,12 +563,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             if (controlConsumed) {
                 controlConsumed = false;
-                if (restartRequested) {
-                    restartRequested = false;
-                    if (SystemClock.uptimeMillis() - stateChangedAt > 800L) {
-                        startOrJump();
-                    }
-                } else if (menuRequested) {
+                if (menuRequested) {
                     menuRequested = false;
                     hostListener.onMenuRequested();
                 }
