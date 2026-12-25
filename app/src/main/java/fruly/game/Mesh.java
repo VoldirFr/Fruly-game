@@ -522,21 +522,38 @@ final class Mesh {
 
     static Mesh fruitBucket() {
         List<Float> v=new ArrayList<>();
-        cupBand(v,0xD23455,0,.29f,.04f,.32f,.57f,.42f,.61f,.41f);
-        cupBand(v,0xFFF2CA,.18f,.351f,.42f,.396f);
-        cupBand(v,0xFFBB37,.54f,.42f,.56f,.45f,.62f,.45f,.64f,.42f);
-        Mesh berry=smallFruit(0xF34845);
-        place(v,berry,0,.31f,.386f,.45f,.45f,.13f);
-        place(v,berry,-.18f,.70f,.12f,.88f,.88f,.88f);
-        place(v,smallFruit(0xFFB315),.16f,.72f,.09f,.95f,.95f,.95f);
-        place(v,smallFruit(0x91CE37),0,.77f,-.15f,1,1,1);
-        Mesh link=sphere(12,8,0xFFC750);
-        for(int i=0;i<=22;i++) {
-            float a=PI*i/22;
-            place(v,link,.433f*(float)Math.cos(a),.51f+.60f*(float)Math.sin(a),
-                    -.07f,.09f,.11f,.075f);
+        cupBand(v,0xFFFAF1,0,.32f,.015f,.345f,.055f,.35f,.655f,.402f);
+        cupBand(v,0xE2DAD6,.638f,.402f,.66f,.421f);
+        cupBand(v,0xFFFEFA,.65f,.43f,.665f,.444f,.744f,.444f,.76f,.428f);
+        cupBand(v,0xF5EFE9,.757f,.425f,.788f,.428f,.797f,.412f);
+        cupBand(v,0xFFFFFF,.794f,.409f,.812f,.422f,.824f,.404f);
+        // Flat injection-moulded handle, swept between the two hinge pins.
+        Mesh pin=sphere(12,8,0xE9E1DE);
+        for(int side=-1;side<=1;side+=2)
+            place(v,pin,side*.415f,.64f,0,.089f,.095f,.095f);
+        for(int i=0;i<40;i++) {
+            float a=PI*i/40,b=PI*(i+1)/40;
+            for(int edge=0;edge<4;edge++) {
+                int next=(edge+1)%4;
+                float[] a0=handlePoint(a,edge), a1=handlePoint(a,next);
+                float[] b0=handlePoint(b,edge), b1=handlePoint(b,next);
+                float[] na=handleNormal(a,edge), nb=handleNormal(b,edge);
+                addSmoothQuad(v,a0,a1,b1,b0,na,na,nb,nb,edge==2?0xE4DCD7:0xFFFDF9);
+            }
         }
         return new Mesh(v);
+    }
+
+    private static float[] handlePoint(float angle,int corner) {
+        float r=corner<2?.454f:.424f;
+        return new float[]{r*(float)Math.cos(angle),.64f+(r+.038f)*(float)Math.sin(angle),
+                corner==0 || corner==3 ? -.032f : .032f};
+    }
+
+    private static float[] handleNormal(float angle,int edge) {
+        if(edge==1 || edge==3) return new float[]{0,0,edge==1?1:-1};
+        int side=edge==0?1:-1;
+        return new float[]{side*(float)Math.cos(angle),side*(float)Math.sin(angle),0};
     }
 
     static Mesh takeawayCup() {

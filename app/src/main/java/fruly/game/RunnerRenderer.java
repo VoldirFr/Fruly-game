@@ -56,7 +56,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying float vRim;\n" +
             "void main() {\n" +
             "  float fog = smoothstep(45.0, 120.0, vDepth);\n" +
-            "  vec3 lit = (uFruit < -0.5 ? cupInk(vColor.rgb,vLocal) : vColor.rgb) * (vLight + vSpecular * 0.16);\n" +
+            "  vec3 lit = (uFruit < -1.5 ? bucketInk(vColor.rgb,vLocal) : uFruit < -0.5 ? cupInk(vColor.rgb,vLocal) : vColor.rgb) * (vLight + vSpecular * 0.16);\n" +
             "  lit += vec3(vSpecular * 0.035 + vRim * 0.025);\n" +
             "  vec3 fogColor = vec3(0.58, 0.76, 0.65);\n" +
             "  if(uFruit>0.5) lit=paint(vColor.rgb);\n" +
@@ -143,7 +143,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh glassWater, stream, dropMesh;
     private static final float BOARD_WIDTH = RunnerGame.TRACK_WIDTH+.82f;
 
+    private final android.content.res.Resources resources;
+
     RunnerRenderer(RunnerGame game, EventListener eventListener, SkinCatalog.Id playerSkin, android.content.res.Resources resources) {
+        this.resources=resources;
         forkMesh = Mesh.fork(resources.openRawResource(R.raw.fourchette));
         this.game = game;
         this.eventListener = eventListener;
@@ -184,6 +187,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         coin = Mesh.coin(48);
         greenCoin = Mesh.coin(48, true);
         matchaCup = Mesh.takeawayCup();
+        BucketLabel.load(resources);
         fruitBucket = Mesh.fruitBucket();
         miniFruits = new Mesh[]{Mesh.smallFruit(0xF34845),Mesh.smallFruit(0xFFAF19),
                 Mesh.smallFruit(0xE44A98),Mesh.smallFruit(0x94CE36)};
@@ -691,7 +695,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             Matrix.rotateM(playerRoot, 0,
                     (float)Math.sin(elapsed * 2.2f + matcha.phase) * 4f, 0f, 0f, 1f);
             Matrix.translateM(playerRoot, 0, 0f, -.44f, 0f);
-            GLES20.glUniform1f(materialHandle,matcha.bucket?0f:-1f);
+            GLES20.glUniform1f(materialHandle,matcha.bucket?-2f:-1f);
             drawMesh(matcha.bucket?fruitBucket:matchaCup,playerRoot);
             GLES20.glUniform1f(materialHandle,0f);
         }

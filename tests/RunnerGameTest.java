@@ -15,8 +15,8 @@ public final class RunnerGameTest {
         testCoinCollection();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
-        testCoinArcShape();
-        testCoinArcsRequireChargedJump();
+        testPatterns();
+
         testObstacleCollision();
         testJumpClearsObstacle();
         testObstacleKinds();
@@ -107,10 +107,10 @@ public final class RunnerGameTest {
             check(game.getStepCount() == 5, "step count at " + fps);
             game.start();
             clearCourse(game);
-            game.spawnCoinArc(1, -4f);
+            game.placePattern(RunnerGame.Pattern.LONG,1,0,false);
             game.startJumpCharge();
             for (int i = 0; i < fps * 2; i++) game.update(1f / fps);
-            check(game.getCoinCount() == RunnerGame.ARC_COIN_COUNT, "charged arc at " + fps);
+            check(game.getCoinCount() == 8, "charged arc at " + fps);
         }
     }
 
@@ -203,7 +203,7 @@ public final class RunnerGameTest {
                         RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
                 "vector: jump coin is above the grounded body");
         check(!RunnerGame.sphereIntersectsBox(
-                        new RunnerGame.Vec3(0f, RunnerGame.ARC_COIN_MIN_Y, 0f),
+                        new RunnerGame.Vec3(0f, 3.35f, 0f),
                         RunnerGame.COIN_HITBOX_RADIUS, groundedCenter, halfExtents),
                 "vector: arc coin is above the grounded body");
         check(RunnerGame.sphereIntersectsBox(
@@ -228,11 +228,11 @@ public final class RunnerGameTest {
                         RunnerGame.COIN_HITBOX_RADIUS, simplePeakCenter, halfExtents),
                 "vector: simple jump reaches a jump coin");
         check(!RunnerGame.sphereIntersectsBox(
-                        new RunnerGame.Vec3(0f, RunnerGame.ARC_COIN_MIN_Y, 0f),
+                        new RunnerGame.Vec3(0f, 3.35f, 0f),
                         RunnerGame.COIN_HITBOX_RADIUS, simplePeakCenter, halfExtents),
                 "vector: simple jump cannot reach an arc");
         check(RunnerGame.sphereIntersectsBox(
-                        new RunnerGame.Vec3(0f, RunnerGame.ARC_COIN_PEAK_Y, 0f),
+                        new RunnerGame.Vec3(0f, 3.95f, 0f),
                         RunnerGame.COIN_HITBOX_RADIUS, chargedPeakCenter, halfExtents),
                 "vector: charged jump reaches the arc peak");
     }
@@ -260,65 +260,46 @@ public final class RunnerGameTest {
         check(jumping.getCoinCount() == 1, "simple jump collects a high coin");
     }
 
-    private static void testCoinArcShape() {
-        RunnerGame game = new RunnerGame(new Random(41));
-        game.start();
-        clearCourse(game);
-        game.spawnCoinArc(1, -20f);
-        check(game.getCoinItems().size() == RunnerGame.ARC_COIN_COUNT,
-                "arc contains seven coins");
-        for (int index = 0; index < RunnerGame.ARC_COIN_COUNT; index++) {
-            RunnerGame.Coin coin = game.getCoinItems().get(index);
-            float progress = index / (float) (RunnerGame.ARC_COIN_COUNT - 1);
-            float expectedY = RunnerGame.ARC_COIN_MIN_Y
-                    + (RunnerGame.ARC_COIN_PEAK_Y - RunnerGame.ARC_COIN_MIN_Y)
-                    * (float) Math.sin(progress * Math.PI);
-            check(coin.x == RunnerGame.laneX(1), "arc stays on its lane");
-            check(Math.abs(coin.z - (-20f - index * RunnerGame.ARC_COIN_SPACING)) < 0.0001f,
-                    "arc spaces coins along the vector path");
-            check(Math.abs(coin.y - expectedY) < 0.0001f, "arc follows its height curve");
+    private static void testPatterns() {
+        for (RunnerGame.Pattern pattern: RunnerGame.Pattern.values()) {
+            float previous=-1;
+            for (int target:new int[]{10,18,35,65,140}) {
+                RunnerGame g=new RunnerGame(new Random(25+target));
+                g.start();
+                while (g.getSpeed()<target) {
+                    clearCourse(g);
+                    g.update(.05f);
+                }
+                clearCourse(g);
+                check(g.placePattern(pattern,1,0,true),"clear pattern");
+                java.util.List<RunnerGame.Coin> coins=g.getCoinItems();
+                int n=pattern==RunnerGame.Pattern.SHORT?6:pattern==RunnerGame.Pattern.LONG?8:3;
+                check(coins.size()==n,"pattern size");
+                check(coins.get(0).y==RunnerGame.GROUND_COIN_Y &&
+                        coins.get(n-1).y==RunnerGame.GROUND_COIN_Y,"ground endpoints");
+                if(pattern==RunnerGame.Pattern.ACROSS) {
+                    for(int i=0;i<3;i++) check(coins.get(i).x==RunnerGame.laneX(i)
+                            && coins.get(i).z==0,"transverse line");
+                    continue;
+                }
+                float range=-coins.get(n-1).z;
+                check(range>previous,"formation stretches with speed");
+                previous=range;
+                for(int i=1;i<n;i++) check(coins.get(i).z<coins.get(i-1).z,"ordered coins");
+                if(n>3) {
+                    check(g.getObstacles().size()==1,"safe obstacle at apex");
+                    if(n==8) g.startJumpCharge(); else g.jump();
+                }
+                for(int i=0;i<150 && g.getCoinCount()<n;i++) g.update(.01f);
+                check(g.getState()==RunnerGame.State.RUNNING && g.getCoinCount()==n,
+                        "collect "+pattern+" at "+target+" got "+g.getCoinCount());
+            }
         }
-        check(game.getCoinItems().get(0).y == RunnerGame.ARC_COIN_MIN_Y,
-                "arc starts above simple jump reach");
-        check(game.getCoinItems().get(3).y == RunnerGame.ARC_COIN_PEAK_Y,
-                "arc has a high middle peak");
-    }
-
-    private static void testCoinArcsRequireChargedJump() {
-        RunnerGame simple = new RunnerGame(new Random(42));
-        simple.start();
-        clearCourse(simple);
-        simple.spawnCoinArc(1, -4f);
-        simple.jump();
-        for (int index = 0; index < 24; index++) {
-            simple.update(0.05f);
-        }
-        check(simple.getCoinCount() == 0, "simple jump cannot collect the arc");
-
-        RunnerGame shortCharge = new RunnerGame(new Random(43));
-        shortCharge.start();
-        clearCourse(shortCharge);
-        shortCharge.spawnCoinArc(1, -4f);
-        shortCharge.startJumpCharge();
-        for (int index = 0; index < 2; index++) {
-            shortCharge.update(0.05f);
-        }
-        shortCharge.endJumpCharge();
-        for (int index = 0; index < 22; index++) {
-            shortCharge.update(0.05f);
-        }
-        check(shortCharge.getCoinCount() == 0, "short charge cannot collect the arc");
-
-        RunnerGame charged = new RunnerGame(new Random(44));
-        charged.start();
-        clearCourse(charged);
-        charged.spawnCoinArc(1, -4f);
-        charged.startJumpCharge();
-        for (int index = 0; index < 24; index++) {
-            charged.update(0.05f);
-        }
-        check(charged.getCoinCount() == RunnerGame.ARC_COIN_COUNT,
-                "full held jump collects the complete arc");
+        RunnerGame blocked=new RunnerGame(new Random(7));
+        blocked.start();
+        clearCourse(blocked);
+        blocked.getObstacles().add(new RunnerGame.Obstacle(0,-12,1,4.05f,1,RunnerGame.Obstacle.Kind.PEPPER));
+        check(!blocked.placePattern(RunnerGame.Pattern.LONG,1,-7,true),"no lethal arc");
     }
 
     private static void testObstacleCollision() {
@@ -399,9 +380,9 @@ public final class RunnerGameTest {
             game.spawnRow(-100f - row * 8f);
         }
         int coins = game.getCoinItems().size();
-        check(RunnerGame.COIN_DENSITY_DIVISOR == 6, "half as many row coins");
+
         check(coins > 60, "coins remain present");
-        check(coins < rows * .55f, "sparse row coins");
+        check(coins < rows * 1.65f, "sparse row coins");
     }
 
     private static void testThreeLaneChoices() {
@@ -432,6 +413,7 @@ public final class RunnerGameTest {
 
     private static void testWaveTypes() {
         RunnerGame game = new RunnerGame(new Random(17));
+        clearCourse(game);
         RunnerGame.Wave full = null;
         RunnerGame.Wave giant = null;
         for (int index = 0; index < 20; index++) {
@@ -454,6 +436,7 @@ public final class RunnerGameTest {
 
     private static void testWaveSpeeds() {
         RunnerGame game = new RunnerGame(new Random(24));
+        clearCourse(game);
         boolean[] seen = new boolean[RunnerGame.MotionSpeed.values().length];
         for (int index = 0; index < 30; index++) {
             game.spawnWave(-60f);

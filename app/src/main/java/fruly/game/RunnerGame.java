@@ -28,7 +28,6 @@ final class RunnerGame {
 
     static final int LANE_COUNT = 3;
     static final int CENTER_LANE = LANE_COUNT / 2;
-    static final int COIN_DENSITY_DIVISOR = 6;
     static final float LANE_WIDTH = 1.35f;
     static final float TRACK_WIDTH = LANE_COUNT * LANE_WIDTH;
     static final float PLAYER_Z = 0f;
@@ -62,13 +61,9 @@ final class RunnerGame {
     static final float COIN_HITBOX_RADIUS = 0.30f;
     static final float GROUND_COIN_Y = 0.75f;
     static final float JUMP_COIN_Y = 1.95f;
-    static final float JUMP_COIN_HIGH_Y = 2.15f;
-    static final int ARC_COIN_COUNT = 7;
-    static final float ARC_COIN_SPACING = .8f;
-    static final float ARC_COIN_MIN_Y = 3.35f;
-    static final float ARC_COIN_PEAK_Y = 3.95f;
-    static final float ARC_SPAWN_Z = SPAWN_Z - 12f;
-    static final float ARC_SPAWN_INTERVAL = 70f;
+    enum Pattern { TRAIN, ACROSS, SHORT, LONG }
+    private static final float TAP_GRAVITY=20f, HELD_GRAVITY=8f;
+    private static final float ACCELERATION=.008f;
 
     static final class Vec3 {
         final float x;
@@ -286,10 +281,10 @@ final class RunnerGame {
     private float runPhase;
     private float elapsed;
     private float spawnDistance = 8f;
-    private float arcSpawnDistance = 48f;
+    private float nextPattern;
     private float waveTimer = 2.5f;
     private float forkTimer = 9f;
-    private int rowCounter;
+
     private float introTime;
     private float waterX;
     private float waterZ;
@@ -356,19 +351,16 @@ final class RunnerGame {
         runPhase = 0f;
         elapsed = 0f;
         spawnDistance = 8f;
-        arcSpawnDistance = 48f;
+        nextPattern = 14f;
         waveTimer = 2.5f;
         forkTimer = 9f;
-        rowCounter = 0;
+
         introTime = 0f;
         waterX = playerX;
         waterZ = 3.4f;
         glassAngle = 0f;
         crumbTimer = 0.1f;
-        for (int index = 0; index < 6; index++) {
-            spawnRow(-14f - index * 10f);
-        }
-        if (random.nextBoolean()) spawnCoinArc(-26f);
+        for(float z=-14f;z>SPAWN_Z;z-=rowGap(z)) spawnRow(z);
     }
 
     void start() {
@@ -460,7 +452,7 @@ final class RunnerGame {
             speedIncreaseTimer -= SPEED_INCREASE_INTERVAL;
             speedBonus += SPEED_INCREASE_STEP;
         }
-        speed = 10f + distance * 0.008f + speedBonus;
+        speed = 10f + distance * ACCELERATION + speedBonus;
         float traveled = speed * delta;
         distance += traveled;
         stepDistance += traveled;
@@ -482,7 +474,7 @@ final class RunnerGame {
         }
 
         if (playerY > 0f || playerVelocityY > 0f) {
-            float gravity = jumpCharging ? 8f : 20f;
+            float gravity = jumpCharging ? HELD_GRAVITY : TAP_GRAVITY;
             float minimumVelocity = fastFalling ? FAST_FALL_VELOCITY : -22f;
             playerVelocityY = Math.max(minimumVelocity, playerVelocityY - gravity * delta);
             playerY += playerVelocityY * delta;
@@ -537,12 +529,7 @@ final class RunnerGame {
         spawnDistance -= traveled;
         if (spawnDistance <= 0f) {
             spawnRow(SPAWN_Z);
-            spawnDistance = Math.max(7.5f, speed*.82f);
-        }
-        arcSpawnDistance -= traveled;
-        if (arcSpawnDistance <= 0f) {
-            spawnCoinArc(ARC_SPAWN_Z);
-            arcSpawnDistance = ARC_SPAWN_INTERVAL;
+            spawnDistance = rowGap(SPAWN_Z);
         }
         waveTimer -= delta;
         if (waveTimer <= 0f) {
@@ -771,7 +758,7 @@ final class RunnerGame {
         Iterator<Coin> coinIterator = coinItems.iterator();
         while (coinIterator.hasNext()) {
             Coin coin = coinIterator.next();
-            if (coin.z > DESPAWN_Z || coin.z < NEGATIVE_DESPAWN_Z) {
+            if (coin.z > DESPAWN_Z || coin.z < NEGATIVE_DESPAWN_Z - speed*1.6f) {
                 coinIterator.remove();
             }
         }
@@ -785,7 +772,7 @@ final class RunnerGame {
         Iterator<Obstacle> obstacleIterator = obstacles.iterator();
         while (obstacleIterator.hasNext()) {
             Obstacle obstacle = obstacleIterator.next();
-            if (obstacle.z > DESPAWN_Z || obstacle.z < NEGATIVE_DESPAWN_Z) {
+            if (obstacle.z > DESPAWN_Z || obstacle.z < NEGATIVE_DESPAWN_Z - speed*.8f) {
                 obstacleIterator.remove();
             }
         }
@@ -851,7 +838,7 @@ final class RunnerGame {
             }
             if ((attracted && Math.abs(coin.z)<.55f && Math.abs(coin.x-playerX)<.42f
                     && Math.abs(coin.y-playerY-PLAYER_HITBOX_CENTER_Y)<.45f)
-                    || hitsPlayer(coin.x, coin.y, coin.z, COIN_HITBOX_RADIUS)) {
+                    || hitsPlayer(coin.x, coin.y, !attracted && coin.z>=0 && coin.z<=traveled ? 0f : coin.z, COIN_HITBOX_RADIUS)) {
                 iterator.remove();
                 coinCount += coin.value;
                 spawnCoinParticles(coin);
@@ -989,15 +976,33 @@ final class RunnerGame {
         return false;
     }
 
-    void spawnRow(float z) {
-        if (reservedForRecovery(z)) {
-            // A ground reward guides the player out without forcing another jump.
-            if (random.nextBoolean()) addCoin(CENTER_LANE,GROUND_COIN_Y,z);
-            return;
+    private float arrivalSpeed(float z) {
+        return speed + Math.max(0,-z)*ACCELERATION;
+    }
+
+    private float rowGap(float z) {
+        return Math.max(8f,arrivalSpeed(z)*.86f);
+    }
+
+    private boolean nearPattern(float z,float margin) {
+        for (Coin c:coinItems) {
+            if (!c.green && Math.abs(c.z-z)<margin) return true;
         }
+        return false;
+    }
+
+    void spawnRow(float z) {
+        float v=arrivalSpeed(z);
+        if (reservedForRecovery(z) || nearPattern(z,v*.62f)) return;
         for (Wave wave : waves) {
             if (wave.matchaRedirectTime <= 0f
-                    && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < Math.max(5f,speed*.45f)) {
+                    && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < Math.max(5f,v*.45f)) return;
+        }
+        if (distance-z>=nextPattern && z<=-8f) {
+            Pattern pattern=Pattern.values()[random.nextInt(4)];
+            int lane=random.nextInt(LANE_COUNT);
+            if (placePattern(pattern,lane,z,true)) {
+                nextPattern=distance-z+Math.max(28f,v*1.65f);
                 return;
             }
         }
@@ -1030,32 +1035,10 @@ final class RunnerGame {
             obstacles.add(new Obstacle(laneX(lane), z, width, height, depth, kind));
         }
 
-        int freeLaneCount = 0;
-        int lastFreeLane = CENTER_LANE;
-        boolean[] coinPlaced = new boolean[LANE_COUNT];
-        for (int lane = 0; lane < LANE_COUNT; lane++) {
-            if (!blocked[lane]) {
-                freeLaneCount++;
-                lastFreeLane = lane;
-                if (random.nextFloat() < 0.72f / COIN_DENSITY_DIVISOR) {
-                    addCoin(lane, GROUND_COIN_Y, z);
-                    coinPlaced[lane] = true;
-                }
-            }
-        }
-        if (freeLaneCount > 0 && rowCounter % (2 * COIN_DENSITY_DIVISOR) == 0
-                && !coinPlaced[lastFreeLane]) {
-            addCoin(lastFreeLane, GROUND_COIN_Y, z);
-        }
-        if (freeLaneCount > 0 && rowCounter % (3 * COIN_DENSITY_DIVISOR) == 0) {
-            addCoin(lastFreeLane, JUMP_COIN_Y, z - 1.4f);
-            addCoin(lastFreeLane, JUMP_COIN_HIGH_Y, z - 2.8f);
-        }
-        rowCounter++;
     }
 
     void spawnForks(float z) {
-        if (reservedForRecovery(z)) return;
+        if (reservedForRecovery(z) || nearPattern(z,arrivalSpeed(z)*1.20f)) return;
         for (Wave wave : waves) {
             if (wave.matchaRedirectTime<=0 && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < speed*1.35f) {
                 return;
@@ -1123,6 +1106,7 @@ final class RunnerGame {
         // Shift its starting point toward the player or retry later, never erase a row.
         for (float start=z; start<=Math.max(z,-Math.max(30f,speed*1.5f)); start+=.5f) {
             float arrival = -start/motionSpeed.multiplier;
+            if (nearPattern(-arrival,arrivalSpeed(-arrival)*.58f)) continue;
             boolean clear = true;
             for (Obstacle o : obstacles) {
                 float gap = arrival + o.z;
@@ -1144,61 +1128,72 @@ final class RunnerGame {
         coinItems.add(new Coin(laneX(lane), y, z, random.nextFloat() * 6.2831855f));
     }
 
-    void spawnCoinArc(float z) {
-        int firstLane = random.nextInt(LANE_COUNT);
-        for (int offset = 0; offset < LANE_COUNT; offset++) {
-            int lane = (firstLane + offset) % LANE_COUNT;
-            if (isArcLaneClear(lane, z)) {
-                spawnCoinArc(lane, z);
-                return;
+    // Use the same semi-implicit 10 ms steps as the runner, including the
+    // gravity switch on release. The last sample is the first grounded tick.
+    private static float[] jumpProfile(boolean held) {
+        float[] heights=new float[200];
+        float vy=BASE_JUMP_VELOCITY, y=0, charge=0;
+        for(int tick=1;tick<heights.length;tick++) {
+            vy-=(held ? HELD_GRAVITY : TAP_GRAVITY)*(float)STEP_SECONDS;
+            y+=vy*(float)STEP_SECONDS;
+            if (held) {
+                charge+=(float)STEP_SECONDS;
+                held=charge<MAX_JUMP_CHARGE;
             }
+            if (y<=0) return java.util.Arrays.copyOf(heights,tick+1);
+            heights[tick]=y;
         }
+        throw new IllegalStateException("Jump never lands");
     }
 
-    void spawnCoinArc(int lane, float z) {
-        if (lane < 0 || lane >= LANE_COUNT) {
-            throw new IllegalArgumentException("Voie d’arc invalide");
-        }
-        for (int index = 0; index < ARC_COIN_COUNT; index++) {
-            float progress = index / (float) (ARC_COIN_COUNT - 1);
-            float height = ARC_COIN_MIN_Y
-                    + (ARC_COIN_PEAK_Y - ARC_COIN_MIN_Y)
-                    * (float) Math.sin(progress * Math.PI);
-            addCoin(lane, height, z - index * ARC_COIN_SPACING);
-        }
+    private static final float[] SHORT_PATH=jumpProfile(false), LONG_PATH=jumpProfile(true);
+
+    // Advance the same distance-dependent speed law from the takeoff point.
+    private static float travel(float v,int ticks) {
+        return (float)(v*Math.expm1(ticks*Math.log1p(ACCELERATION*STEP_SECONDS))/ACCELERATION);
     }
 
-    private boolean isArcLaneClear(int lane, float z) {
-        float x = laneX(lane);
-        float minimumZ = z - (ARC_COIN_COUNT - 1) * ARC_COIN_SPACING - 1f;
-        float maximumZ = z + 1f;
-        for (Obstacle obstacle : obstacles) {
-            if (obstacle.z >= minimumZ
-                    && obstacle.z <= maximumZ
-                    && Math.abs(obstacle.x - x) < obstacle.width * 0.5f + 0.45f) {
-                return false;
-            }
+    boolean placePattern(Pattern pattern,int lane,float z,boolean withObstacle) {
+        boolean high=pattern==Pattern.LONG, arc=high || pattern==Pattern.SHORT;
+        float[] path=high ? LONG_PATH : SHORT_PATH;
+        int n=arc ? (high?8:6) : 3;
+        float v=arrivalSpeed(z);
+        int ticks=arc ? path.length-1 : pattern==Pattern.TRAIN ? 30 : 0;
+        float end=z-travel(v,ticks);
+        for(Obstacle o:obstacles) {
+            float margin=o.depth*.5f+v*(o.kind==Obstacle.Kind.FORKS?1.35f:.48f);
+            if(o.z>=end-margin && o.z<=z+margin) return false;
         }
-        for (Wave wave : waves) {
-            if (wave.z >= minimumZ - wave.depth
-                    && wave.z <= maximumZ + wave.depth
-                    && wave.coversX(x)) {
-                return false;
-            }
+        for(Wave wave:waves) {
+            float pos=wave.z/wave.motionSpeed.multiplier;
+            if(wave.matchaRedirectTime<=0 && pos>=end-v*.65f && pos<=z+v*.65f) return false;
         }
-        for (Coin coin : coinItems) {
-            if (coin.z >= minimumZ
-                    && coin.z <= maximumZ
-                    && Math.abs(coin.x - x) < 0.01f) {
-                return false;
-            }
+        for(Coin coin:coinItems) {
+            if(coin.z>=end-v*.5f && coin.z<=z+v*.5f) return false;
         }
-        for (MatchaPickup matcha : matchaItems) {
-            if (matcha.z >= minimumZ
-                    && matcha.z <= maximumZ
-                    && Math.abs(matcha.x - x) < 0.01f) {
-                return false;
+        if (arc && withObstacle) {
+            int apex=0;
+            for(int t=1;t<=ticks;t++) if(path[t]>path[apex]) apex=t;
+            float offset=travel(v,apex);
+            Obstacle.Kind kind=high ? (random.nextBoolean()?Obstacle.Kind.SALT:Obstacle.Kind.SALT_LONG)
+                    : (random.nextBoolean()?Obstacle.Kind.GLASS:Obstacle.Kind.PEPPER_CROSS);
+            float w=high?1.12f:kind==Obstacle.Kind.GLASS?1.02f:TRACK_WIDTH;
+            float h=kind==Obstacle.Kind.SALT?2.62f:kind==Obstacle.Kind.SALT_LONG?1.12f:
+                    kind==Obstacle.Kind.GLASS?1.36f:1.08f;
+            float d=kind==Obstacle.Kind.SALT_LONG?3.35f:high?1.12f:kind==Obstacle.Kind.GLASS?1.02f:1.08f;
+            boolean safe=true;
+            for(int t=0;t<=ticks;t++) {
+                if(Math.abs(travel(v,t)-offset)<=d*.5f+.18f+v*.04f && path[t]<h-.15f) {
+                    safe=false;
+                    break;
+                }
             }
+            if(safe) obstacles.add(new Obstacle(kind==Obstacle.Kind.PEPPER_CROSS?0:laneX(lane),
+                    z-offset,w,h,d,kind));
+        }
+        for(int i=0;i<n;i++) {
+            int t=Math.round(i*ticks/(float)(n-1));
+            addCoin(pattern==Pattern.ACROSS?i:lane,GROUND_COIN_Y+(arc?path[t]:0),z-travel(v,t));
         }
         return true;
     }

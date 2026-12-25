@@ -4,6 +4,14 @@ package fruly.game;
 final class CupPrint {
     private CupPrint() {}
     static final String GLSL =
+            "uniform sampler2D uLabel;\n" +
+            "vec3 bucketInk(vec3 c,vec3 p){\n" +
+            "  if(p.y>.65 && p.y<.75 && length(p.xz)>.44) return c*(.92+.08*cos(72.*atan(p.x,p.z)));\n" +
+            "  if(p.z<=0. || p.y<.087 || p.y>.605 || abs(p.x)>.33) return c;\n" +
+            "  vec2 uv=vec2(.5+atan(p.x,p.z)/1.54,(.605-p.y)/.518);\n" +
+            "  if(uv.x<0. || uv.x>1.) return c;\n" +
+            "  return texture2D(uLabel,uv).rgb;\n" +
+            "}\n" +
             "vec3 cupInk(vec3 c,vec3 p){\n" +
             "  if(p.z<0.2 || c.r>0.25 || p.y<0.26 || p.y>0.60) return c;\n" +
             "  vec2 q=vec2(atan(p.x,p.z)*1.91,(p.y-0.43)*6.25);\n" +

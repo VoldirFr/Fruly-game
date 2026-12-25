@@ -41,8 +41,8 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - **Glisser vers le bas en l’air** provoque une descente très rapide au sol. **Glisser vers le bas au sol** déclenche une roulade basse pour passer sous les fourchettes.
 - Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
 - Les pièces dorées alimentent le compte du joueur. Les parcours génèrent environ moitié moins de pièces que dans la v26. Une pièce verte conserve sa valeur de trois pièces.
-- Les pièces basses restent ramassables au sol. Les pièces de saut sont relevées à **1,95/2,15** et chaque skin utilise la même **hitbox 3D réduite**, testée par vecteurs entre le centre de la pièce et le point le plus proche de sa boîte : les anciennes hauteurs `1,20/1,55` ne sont plus ramassables sans sauter.
-- Des **arcs de 7 pièces** apparaissent sur une voie libre, avec une courbe de **3,35 à 3,95** d’altitude. Un saut simple ou une charge courte ne suffit pas : il faut **maintenir le glissement vers le haut** pour suivre toute la courbe et ramasser les sept pièces.
+- Les pièces au sol forment des trains de trois sur une voie ou des lignes de trois sur toute la largeur.
+- Les arcs de six pièces suivent un saut simple et ceux de huit un saut maintenu. La première et la dernière pièce sont au sol. Leur espacement et celui des obstacles dépendent de la vitesse prévue au passage du joueur.
 - La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
 - **Rejouer** masque immédiatement le panneau de fin et relance l’introduction.
@@ -114,13 +114,14 @@ Le déblocage permanent coûte **30 pièces** au laboratoire. Chaque seau ramass
 | v23 | 23 | [Fraise-Runner-v23-debug.apk](apk/runner/Fraise-Runner-v23-debug.apk) |
 | v24 | 24 | [Fraise-Runner-v24-debug.apk](apk/runner/Fraise-Runner-v24-debug.apk) |
 | v25 | 25 | [Fraise-Runner-v25-debug.apk](apk/runner/Fraise-Runner-v25-debug.apk) |
-| **v26 — version courante** | **26** | **[Fraise-Runner-v26-debug.apk](apk/runner/Fraise-Runner-v26-debug.apk)** |
+| v26 | 26 | [Fraise-Runner-v26-debug.apk](apk/runner/Fraise-Runner-v26-debug.apk) |
+| **v27 — version courante** | **27** | **[Fraise-Runner-v27-debug.apk](apk/runner/Fraise-Runner-v27-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v26 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v27 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25** et **v25 → v26** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26** et **v26 → v27** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -156,7 +157,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v26`, elle produit `v27` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v27`, elle produit `v28` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -178,6 +179,12 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v20`, p
 ```
 
 Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+
+### v27
+
+La course aux Früly introduit le seau blanc à anse et étiquette, quatre formations de pièces, les nouveaux obstacles, les zones de récupération après les fourchettes et les changements du Matcha. Le tutoriel se trouve dans les paramètres.
+
+SHA-256 de l’APK `3114ead692163c2c516250acad5e863439e8e9fc0eb477fe6e7d36bc0289df18`
 
 ### v26
 

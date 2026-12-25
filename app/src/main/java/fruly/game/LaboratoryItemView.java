@@ -17,7 +17,7 @@ final class LaboratoryItemView extends GLSurfaceView {
 
     LaboratoryItemView(Context context, boolean bucket) {
         super(context);
-        renderer = new ItemRenderer(bucket);
+        renderer = new ItemRenderer(bucket,context.getResources());
         setEGLContextClientVersion(2);
         setPreserveEGLContextOnPause(true);
         setRenderer(renderer);
@@ -92,7 +92,11 @@ final class LaboratoryItemView extends GLSurfaceView {
         private int viewProjectionHandle;
         private Mesh cup;
         private final boolean bucket;
-        ItemRenderer(boolean bucket) { this.bucket = bucket; }
+        private final android.content.res.Resources resources;
+        ItemRenderer(boolean bucket,android.content.res.Resources resources) {
+            this.bucket=bucket;
+            this.resources=resources;
+        }
 
         void setHostPaused(boolean hostPaused) {
             this.hostPaused = hostPaused;
@@ -104,7 +108,9 @@ final class LaboratoryItemView extends GLSurfaceView {
             GLES20.glClearColor(1f, 1f, 1f, 1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
-            program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
+            program = createProgram(VERTEX_SHADER, bucket
+                    ? FRAGMENT_SHADER.replace("cupInk(vColor","bucketInk(vColor") : FRAGMENT_SHADER);
+            if (bucket) BucketLabel.load(resources);
             positionHandle = GLES20.glGetAttribLocation(program, "aPosition");
             normalHandle = GLES20.glGetAttribLocation(program, "aNormal");
             colorHandle = GLES20.glGetAttribLocation(program, "aColor");
