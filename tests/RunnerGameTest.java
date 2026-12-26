@@ -15,6 +15,8 @@ public final class RunnerGameTest {
         testCoinCollection();
         testLateCourse();
         testHighSpeedCadence();
+        testVegan();
+        testConversions();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
         testPatterns();
@@ -183,8 +185,8 @@ public final class RunnerGameTest {
                 int before=g.getObstacles().size();
                 g.getObstacles().removeIf(o -> o.z>=-4);
                 g.getWaveItems().removeIf(w -> w.z>=-4);
-                if (band==2 || band==5) {
-                    int i=band==2 ? 0 : 1;
+                if (band==0 || band==5) {
+                    int i=band==0 ? 0 : 1;
                     frames[i]++;
                     if (before>g.getObstacles().size()) rows[i]++;
                 }
@@ -192,7 +194,65 @@ public final class RunnerGameTest {
                 if (g.getState()!=RunnerGame.State.RUNNING) throw new AssertionError("course stopped");
             }
         }
+        float rate=rows[1]/(.016f*frames[1]);
+        check(rate>1.85f && rate<2.15f,"two rows/sec at full speed");
         check(rows[1]*frames[0]>1.20f*rows[0]*frames[1],"faster decisions beyond 2500 steps");
+    }
+
+    private static void testVegan() {
+        for(int level=1;level<=3;level++) {
+            RunnerGame g=new RunnerGame(new Random(level));
+            g.setBonusLevels(0,0,level);
+            g.start();
+            clearCourse(g);
+            RunnerGame.MatchaPickup label=new RunnerGame.MatchaPickup(0,.85f,0,0);
+            label.bonus=MatchaProduct.Kind.VEGAN;
+            g.getMatchaItems().add(label);
+            g.update(.01f);
+            int seconds=new int[]{0,7,10,15}[level];
+            check(g.veganSeconds()==seconds,"label duration");
+            g.togglePause(); g.update(.05f); g.togglePause();
+            check(g.veganSeconds()==seconds,"pause preserves label");
+            for(int i=0;i<seconds*20;i++){clearCourse(g);g.update(.05f);}
+            check(g.veganSeconds()==0,"label expires");
+            check(g.getStepCount()==new int[]{0,42,75,127}[level],"fractional score");
+            for(int i=0;i<9;i++) {clearCourse(g);g.update(.01f);}
+            check(g.getStepCount()==new int[]{0,42,75,128}[level],"half step carried forward");
+            g.start();
+            check(g.getStepCount()==0 && g.veganSeconds()==0,"score reset");
+        }
+        RunnerGame g=new RunnerGame(new Random(89));
+        g.start();
+        for(int i=0;i<5000;i++) {clearCourse(g);g.update(.05f);}
+        check(g.getSpeed()==RunnerGame.MAX_SPEED && g.getStepCount()==1250,"five steps/sec at any speed");
+    }
+
+    private static void testConversions() {
+        for (RunnerGame.Obstacle.Kind kind : RunnerGame.Obstacle.Kind.values()) {
+            RunnerGame g=new RunnerGame(new Random(15));
+            g.start(); clearCourse(g);
+            float w=1.12f,h=RunnerGame.SALT_HEIGHT,d=1.12f;
+            int expected=3;
+            switch(kind) {
+                case CROUTON: h=1.36f; expected=2; break;
+                case PEPPER: h=4.05f; expected=5; break;
+                case PEPPER_CROSS: w=RunnerGame.TRACK_WIDTH;h=1.08f; expected=5;break;
+                case SALT_LONG: h=1.12f;d=3.35f;expected=4;break;
+                case FORKS: w=RunnerGame.TRACK_WIDTH;h=2.5f;expected=9;break;
+                default:break;
+            }
+            RunnerGame.Wave wave=new RunnerGame.Wave(0,3,-15f,0);
+            wave.matchaRedirectTime=3;
+            g.getWaveItems().add(wave);
+            g.getObstacles().add(new RunnerGame.Obstacle(0,-15f,w,h,d,kind));
+            g.update(.01f);
+            check(g.getObstacles().isEmpty() && g.getCoinItems().size()==expected,"green layout "+kind);
+            java.util.Set<String> cells=new java.util.HashSet<>();
+            for(RunnerGame.Coin c:g.getCoinItems())
+                check(c.green && cells.add(c.x+"/"+c.y+"/"+c.z),"distinct green coins");
+            g.update(.01f);
+            check(g.getCoinItems().size()==expected,"no duplicate conversion");
+        }
     }
 
     private static void testLateCourse() {
@@ -206,7 +266,7 @@ public final class RunnerGameTest {
                 for(RunnerGame.Obstacle o:g.getObstacles()) {
                     if(o.z>=-6 && o.z<-5) {
                         float at=g.getDistance()-o.z;
-                        if(at>=1500 && at<2500) positions.add(Math.round(at));
+                        if(g.getStepCount()>=750) positions.add(Math.round(at));
                     }
                 }
                 for(RunnerGame.Coin c:g.getCoinItems()) {
@@ -322,7 +382,7 @@ public final class RunnerGameTest {
     private static void testPatterns() {
         for (RunnerGame.Pattern pattern: RunnerGame.Pattern.values()) {
             float previous=-1;
-            for (int target:new int[]{10,18,35,65,140}) {
+            for (int target:new int[]{10,18,35,50,60}) {
                 RunnerGame g=new RunnerGame(new Random(25+target));
                 g.start();
                 while (g.getSpeed()<target) {
@@ -839,11 +899,15 @@ public final class RunnerGameTest {
         check(game.getObstacles().isEmpty(), "redirected wave destroys obstacles");
         check(smokeCount(game)>0, "redirected obstacle smoke");
         int previousSmoke=smokeCount(game);
-        game.getMatchaItems().add(new RunnerGame.MatchaPickup(wave.x,.85f,wave.z,0));
+        for (MatchaProduct.Kind kind:MatchaProduct.Kind.values()) {
+            RunnerGame.MatchaPickup item=new RunnerGame.MatchaPickup(wave.x,.85f,wave.z-1f,0);
+            item.bonus=kind;
+            game.getMatchaItems().add(item);
+        }
         game.getCoinItems().add(new RunnerGame.Coin(wave.x,.75f,wave.z,0));
         game.update(.01f);
-        check(game.getMatchaItems().isEmpty(), "redirect clears pickups");
-        check(smokeCount(game)==previousSmoke+14, "smoke on both pickup and coin conversion");
+        check(game.getMatchaItems().size()==3, "redirect preserves all pickups");
+        check(smokeCount(game)==previousSmoke+7, "only converted coin emits smoke");
         boolean greenDrop = false;
         for (RunnerGame.Coin coin : game.getCoinItems()) {
             if (coin.green && coin.value == RunnerGame.GREEN_COIN_VALUE) {
@@ -887,12 +951,12 @@ public final class RunnerGameTest {
         check(Math.abs(RunnerGame.SALT_HEIGHT-2.358f)<.0001f,"standing salt reduced by ten percent");
         for (int level=1; level<=3; level++) {
             RunnerGame trial = new RunnerGame(new Random(65));
-            trial.setBonusLevels(level,4-level);
+            trial.setBonusLevels(level,4-level,0);
             trial.start();
             clearCourse(trial);
             for (boolean isBucket : new boolean[]{true,false}) {
                 RunnerGame.MatchaPickup pickup = new RunnerGame.MatchaPickup(0,.85f,0,0);
-                pickup.bucket=isBucket;
+                pickup.bonus=isBucket ? MatchaProduct.Kind.BUCKET : MatchaProduct.Kind.MATCHA;
                 trial.getMatchaItems().add(pickup);
             }
             trial.update(.01f);
@@ -904,7 +968,7 @@ public final class RunnerGameTest {
         g.start();
         clearCourse(g);
         RunnerGame.MatchaPickup bucket = new RunnerGame.MatchaPickup(0,.85f,0,0);
-        bucket.bucket=true;
+        bucket.bonus=MatchaProduct.Kind.BUCKET;
         g.getMatchaItems().add(bucket);
         for (int i=0;i<3;i++) g.getCoinItems().add(new RunnerGame.Coin(
                 RunnerGame.laneX(i),3.7f,-5f,0,i==1));
@@ -1060,7 +1124,7 @@ public final class RunnerGameTest {
     private static void testFastCrossing() {
         RunnerGame game = new RunnerGame(new Random(95));
         game.start();
-        while (game.getSpeed()<140f && game.getState()==RunnerGame.State.RUNNING) {
+        while (game.getSpeed()<RunnerGame.MAX_SPEED && game.getState()==RunnerGame.State.RUNNING) {
             clearCourse(game);
             game.update(.05f);
         }

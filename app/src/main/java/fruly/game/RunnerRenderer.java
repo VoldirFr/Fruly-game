@@ -1,5 +1,7 @@
 package fruly.game;
 
+import fruly.game.MatchaProduct.Kind;
+
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
@@ -118,7 +120,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private final Mesh forkMesh;
     private Mesh coin;
     private Mesh greenCoin;
-    private Mesh matchaCup, fruitBucket;
+    private Mesh matchaCup, fruitBucket, veganLabel;
     private Mesh[] miniFruits;
     private int materialHandle;
     private Mesh matchaBubble;
@@ -198,6 +200,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         matchaCup = Mesh.takeawayCup();
         BucketLabel.load(resources);
         fruitBucket = Mesh.fruitBucket();
+        veganLabel = Mesh.veganLabel();
         miniFruits = new Mesh[]{Mesh.smallFruit(0xF34845),Mesh.smallFruit(0xFFAF19),
                 Mesh.smallFruit(0xE44A98),Mesh.smallFruit(0x94CE36)};
         materialHandle = GLES20.glGetUniformLocation(program, "uFruit");
@@ -696,9 +699,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                     (float)Math.sin(elapsed * 1.65f + matcha.phase) * 28f, 0f, 1f, 0f);
             Matrix.rotateM(playerRoot, 0,
                     (float)Math.sin(elapsed * 2.2f + matcha.phase) * 4f, 0f, 0f, 1f);
-            Matrix.translateM(playerRoot, 0, 0f, -.44f, 0f);
-            GLES20.glUniform1f(materialHandle,matcha.bucket?-2f:-1f);
-            drawMesh(matcha.bucket?fruitBucket:matchaCup,playerRoot);
+            Matrix.translateM(playerRoot, 0, 0f, matcha.bonus==Kind.VEGAN ? .12f : -.44f, 0f);
+            boolean vegan=matcha.bonus==Kind.VEGAN, bucket=matcha.bonus==Kind.BUCKET;
+            GLES20.glUniform1f(materialHandle,vegan?0f:bucket?-2f:-1f);
+            drawMesh(vegan?veganLabel:bucket?fruitBucket:matchaCup,playerRoot);
             GLES20.glUniform1f(materialHandle,0f);
         }
     }

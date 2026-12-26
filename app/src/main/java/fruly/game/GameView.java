@@ -1,5 +1,7 @@
 package fruly.game;
 
+import fruly.game.MatchaProduct.Kind;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -42,7 +44,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         this.playerProfile = playerProfile;
         this.hostListener = hostListener;
         game.setStackedFeet(playerProfile.getSelectedSkin()==SkinCatalog.Id.PASSION_FRUIT);
-        game.setBonusLevels(playerProfile.bonusLevel(false), playerProfile.bonusLevel(true));
+        game.setBonusLevels(playerProfile.bonusLevel(Kind.MATCHA), playerProfile.bonusLevel(Kind.BUCKET),
+                playerProfile.bonusLevel(Kind.VEGAN));
         setFocusable(true);
         setKeepScreenOn(true);
         bestSteps = playerProfile.getBestSteps();
@@ -294,7 +297,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         private void drawHud(Canvas canvas) {
             float bucketTime = game.getBucketTime();
             float matchaTime = game.getMatchaEffectTime();
-            float bottom = .205f + (matchaTime>0 ? .035f:0f) + (bucketTime>0 ? .035f:0f);
+            int vegan=game.veganSeconds();
+            float bottom = .205f + (vegan>0 ? .035f:0f) + (matchaTime>0 ? .035f:0f) + (bucketTime>0 ? .035f:0f);
             buttonPaint.setStyle(Paint.Style.FILL);
             buttonPaint.setColor(0xe3134939);
             canvas.drawRoundRect(width*.20f,height*.022f,width*.80f,
@@ -313,8 +317,13 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             if (bucketTime > 0) {
                 drawFitText(canvas,"SEAU  " + (int)Math.ceil(bucketTime) + " s",
-                        width*.5f,height*(bottom-.015f),sp(18),width*.52f,
+                        width*.5f,height*(bottom-.015f-(vegan>0?.035f:0f)),sp(18),width*.52f,
                         0xffffce7b,Paint.Align.CENTER,true,true);
+            }
+            if (vegan>0) {
+                drawFitText(canvas,"VEGAN " + MatchaProduct.multiplier(game.veganLevel()) + "  " + vegan + " s",
+                        width*.5f,height*(bottom-.015f),sp(18),width*.52f,
+                        0xffd5ff78,Paint.Align.CENTER,true,true);
             }
             int waveWarning = game.getWaveWarning();
             if (waveWarning != 0) {

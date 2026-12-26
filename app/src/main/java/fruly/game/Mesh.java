@@ -226,6 +226,34 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh veganLabel() {
+        List<Float> v=new ArrayList<>();
+        addRoundedDiscZ(v,48,.46f,.074f,.023f,0,0xFADA63,0xFADA63,0xC48B30);
+        addRoundedDiscZ(v,48,.407f,.086f,.014f,0,0x12724C,0x12724C,0x194331);
+        for(int side:new int[]{1,-1}) {
+            float z=.095f*side;
+            float[] n={0,0,side};
+            // Ivory V with a lime leaf on its upper branch, on both faces.
+            for(int arm:new int[]{-1,1}) {
+                float x=arm*side;
+                float[] a={-.046f*x,-.23f,z}, b={.046f*x,-.23f,z};
+                float[] c={.25f*x,.174f,z}, d={.146f*x,.174f,z};
+                if(arm>0) addQuad(v,a,b,c,d,n,0xFFF9D1);
+                else addQuad(v,b,a,d,c,n,0xFFF9D1);
+            }
+            float[] mid={.02f*side,.246f,.125f*side};
+            for(int i=0;i<12;i++){
+                double a=i*TWO_PI/12, b=(i+1)*TWO_PI/12;
+                float[] l={side*(.019f+.121f*(float)Math.cos(a)-.036f*(float)Math.sin(a)),
+                        .247f+.062f*(float)Math.cos(a)+.056f*(float)Math.sin(a),z};
+                float[] r={side*(.019f+.121f*(float)Math.cos(b)-.036f*(float)Math.sin(b)),
+                        .247f+.062f*(float)Math.cos(b)+.056f*(float)Math.sin(b),z};
+                addTriangle(v,mid,l,r,n,i<6?0xD6FA6C:0x90D73E);
+            }
+        }
+        return new Mesh(v);
+    }
+
     static Mesh strawberryBody() {
         List<Float> values = new ArrayList<>();
         int segments = 40;

@@ -39,11 +39,11 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - **Maintenir le glissement vers le haut** réduit la gravité pendant la charge et permet un saut environ deux fois plus haut.
 - **Toucher l’écran** reste une alternative pour effectuer un saut simple.
 - **Glisser vers le bas en l’air** provoque une descente très rapide au sol. **Glisser vers le bas au sol** déclenche une roulade basse pour passer sous les fourchettes.
-- Le **score correspond au nombre de pas** parcourus ; le record local conserve le meilleur nombre de pas.
+- Le compteur avance de **5 pas par seconde** de course active, quelle que soit la vitesse. Seul le Label Vegan multiplie les pas.
 - Les pièces dorées alimentent le compte du joueur. Les parcours génèrent environ moitié moins de pièces que dans la v26. Une pièce verte conserve sa valeur de trois pièces.
 - Les pièces au sol forment des trains de trois sur une voie ou des lignes de trois sur toute la largeur.
 - Les arcs de six pièces suivent un saut simple et ceux de huit un saut maintenu. La première et la dernière pièce sont au sol. Leur espacement et celui des obstacles dépendent de la vitesse prévue au passage du joueur.
-- La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance.
+- La vitesse du joueur augmente de **0,05 toutes les 10 secondes**, en plus de la progression liée à la distance, avec un plafond de 60 unités par seconde. La piste atteint en moyenne deux rangées par seconde à pleine vitesse.
 - Utiliser les boutons en haut pour **mettre en pause** ou **couper le son**.
 - **Rejouer** masque immédiatement le panneau de fin et relance l’introduction.
 
@@ -76,7 +76,11 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 
 ## Laboratoire
 
-Le Matcha et le Seau évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+Le Matcha, le Seau et le Label Vegan évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+
+## Label Vegan
+
+Le médaillon vert multiplie les pas par 1,2 pendant 7 s, par 1,5 pendant 10 s ou par 1,7 pendant 15 s. Le jeu conserve les fractions de pas pendant toute la course. Ramasser un nouveau label renouvelle sa durée.
 
 ## Seau de fruit
 
@@ -89,7 +93,7 @@ Chaque seau ramassé attire les pièces des trois voies pendant la durée déblo
 - Le gobelet crème porte un médaillon vert à deux feuilles, un couvercle vert sapin et un liseré pistache.
 - Le ramassage active une jauge de **7 à 15 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Une roulade réussie au centre des fourchettes préserve le bouclier. Une petite bouffée de fumée verte accompagne chaque destruction ou conversion par le Matcha.
-- Au contact d’une vague, le bouclier est consommé. La vague verte repart pendant trois secondes, convertit les obstacles en pièces vertes et rétrécit en ralentissant avant de disparaître.
+- Au contact d’une vague, le bouclier est consommé. La vague verte repart pendant trois secondes, convertit les obstacles en groupes de pièces vertes qui suivent leur forme et épargne tous les bonus. Elle rétrécit en ralentissant avant de disparaître.
 
 ## APK du runner
 
@@ -197,7 +201,7 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 3. Définir `frulyPlayGamesId` avec le numéro de projet des services de jeux dans le fichier utilisateur `~/.gradle/gradle.properties`. Utiliser le build Gradle, qui inclut alors le SDK et le manifeste optionnels.
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
-Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les deux objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les trois objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
 
 ### v29
 

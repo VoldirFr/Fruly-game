@@ -1,5 +1,7 @@
 package fruly.game;
 
+import fruly.game.MatchaProduct.Kind;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -12,6 +14,8 @@ final class PlayerProfile {
     private static final String PLAYER_COINS_KEY = "runner_player_coins";
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
     private static final String BUCKET_OWNED_KEY = "runner_bucket_owned";
+    private static final String VEGAN_LEVEL = "runner_vegan_level";
+    private volatile int veganLevel;
     private volatile int bucketLevel;
     private static final String BUCKET_LEVEL = "runner_bucket_level";
     private static final String MATCHA_LEVEL = "runner_matcha_level";
@@ -39,6 +43,7 @@ final class PlayerProfile {
         if (preferences.contains(BUCKET_OWNED_KEY) || preferences.contains(MATCHA_OWNED_KEY)) {
             preferences.edit().remove(BUCKET_OWNED_KEY).remove(MATCHA_OWNED_KEY).apply();
         }
+        veganLevel = readLevel(VEGAN_LEVEL);
         bucketLevel = readLevel(BUCKET_LEVEL);
         matchaLevel = readLevel(MATCHA_LEVEL);
 
@@ -94,15 +99,22 @@ final class PlayerProfile {
         return Math.max(0, Math.min(MatchaProduct.MAX_LEVEL, preferences.getInt(key, 0)));
     }
 
-    int bonusLevel(boolean bucket) { return bucket ? bucketLevel : matchaLevel; }
+    int bonusLevel(Kind kind) {
+        return kind==Kind.VEGAN ? veganLevel : kind==Kind.BUCKET ? bucketLevel : matchaLevel;
+    }
 
-    synchronized boolean purchaseBonus(boolean bucket) {
-        int level = bonusLevel(bucket);
+    synchronized boolean purchaseBonus(Kind kind) {
+        int level = bonusLevel(kind);
         if (!MatchaProduct.canPurchase(coins, level)) return false;
         coins -= MatchaProduct.cost(level);
-        if (bucket) bucketLevel++; else matchaLevel++;
+        String key;
+        switch (kind) {
+            case VEGAN: veganLevel++; key=VEGAN_LEVEL; break;
+            case BUCKET: bucketLevel++; key=BUCKET_LEVEL; break;
+            default: matchaLevel++; key=MATCHA_LEVEL;
+        }
         preferences.edit().putInt(PLAYER_COINS_KEY, coins)
-                .putInt(bucket ? BUCKET_LEVEL : MATCHA_LEVEL, level + 1).apply();
+                .putInt(key, level + 1).apply();
         return true;
     }
 
@@ -157,7 +169,7 @@ final class PlayerProfile {
     }
 
     synchronized ProgressSave snapshot() {
-        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,skinInventory);
+        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,veganLevel,skinInventory);
     }
 
     synchronized void restore(ProgressSave saved) {
@@ -166,10 +178,11 @@ final class PlayerProfile {
         coins=saved.coins;
         matchaLevel=saved.matchaLevel;
         bucketLevel=saved.bucketLevel;
+        veganLevel=saved.veganLevel;
         skinInventory=new SkinInventory(saved.inventory.getOwnedStorageIds(),saved.inventory.getSelectedStorageId());
         preferences.edit().putString(PSEUDO_KEY,pseudo).putInt(BEST_STEPS_KEY,bestSteps)
                 .putInt(PLAYER_COINS_KEY,coins)
-                .putInt(BUCKET_LEVEL,bucketLevel).putInt(MATCHA_LEVEL,matchaLevel)
+                .putInt(BUCKET_LEVEL,bucketLevel).putInt(MATCHA_LEVEL,matchaLevel).putInt(VEGAN_LEVEL,veganLevel)
                 .putString(SELECTED_SKIN_KEY,skinInventory.getSelectedStorageId())
                 .putStringSet(OWNED_SKINS_KEY,skinInventory.getOwnedStorageIds()).apply();
     }

@@ -145,4 +145,7 @@
     <string name="bonus_time">Durée de %1$d s</string>
     <string name="bonus_next">%1$d s → %2$d s (+%3$d s)</string>
     <string name="bonus_upgrade">Améliorer • %1$d pièces</string>
+    <string name="vegan_name">Label Vegan</string>
+    <string name="vegan_short">Vegan</string>
+    <string name="vegan_description">Ramasse le label pour multiplier tes pas. Les fractions de pas se cumulent. La vitesse de course reste inchangée.</string>
 </resources>

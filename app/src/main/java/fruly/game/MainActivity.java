@@ -1,5 +1,7 @@
 package fruly.game;
 
+import fruly.game.MatchaProduct.Kind;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -264,13 +266,13 @@ public class MainActivity extends Activity {
         homeView = null;
         catalogView = new LaboratoryView(this, playerProfile, new LaboratoryView.Listener() {
             @Override
-            public boolean onPurchaseRequested(boolean bucket) {
-                int level = playerProfile.bonusLevel(bucket);
+            public boolean onPurchaseRequested(Kind kind) {
+                int level = playerProfile.bonusLevel(kind);
                 int price = MatchaProduct.cost(level);
-                if (playerProfile.purchaseBonus(bucket)) {
+                if (playerProfile.purchaseBonus(kind)) {
                     Toast.makeText(
                             MainActivity.this,
-                            getString(R.string.bonus_success, getString(bucket ? R.string.bucket_short : R.string.matcha_short),
+                            getString(R.string.bonus_success, getString(LaboratoryView.shortName(kind)),
                                     MatchaProduct.seconds(level + 1)),
                             Toast.LENGTH_SHORT
                     ).show();

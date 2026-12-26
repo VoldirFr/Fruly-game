@@ -1,5 +1,7 @@
 package fruly.game;
 
+import fruly.game.MatchaProduct.Kind;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -39,7 +41,9 @@ final class RunnerGame {
     static final float CAMERA_LOOK_Y = 0.7f;
     static final float CAMERA_LOOK_Z = -6f;
     static final float DESPAWN_Z = 8f;
-    static final float STEP_DISTANCE = 2f;
+    static final float MAX_SPEED = 60f;
+    // 100 physics ticks per second, 20 ticks per base step, in tenths.
+    private static final int STEP_UNITS = 200;
     static final float BASE_JUMP_VELOCITY = 7.8f;
     static final float MAX_JUMP_CHARGE = 0.45f;
     static final float FAST_FALL_VELOCITY = -32f;
@@ -106,9 +110,9 @@ final class RunnerGame {
         }
     }
 
-    // Both laboratory items use the same lane, lifetime and collection rules.
+    // All laboratory items use the same lane, lifetime and collection rules.
     static final class MatchaPickup {
-        boolean bucket;
+        Kind bonus = Kind.MATCHA;
         final float x;
         final float y;
         final float phase;
@@ -273,7 +277,7 @@ final class RunnerGame {
     private float rollTime;
     private boolean fastFalling;
     private float distance;
-    private float stepDistance;
+    private int stepUnits;
     private float speed = 10f;
     // Simulate in 10 ms ticks, independent of display refresh rate.
     private double pendingSeconds;
@@ -310,7 +314,12 @@ final class RunnerGame {
     private float bucketSpawnTimer;
     private volatile float bucketTime;
 
-    void setBonusLevels(int matcha, int bucket) {
+    private int veganLevel;
+    private float veganTimer;
+    private volatile int veganRemaining;
+
+    void setBonusLevels(int matcha, int bucket, int vegan) {
+        veganLevel = vegan;
         matchaDuration = MatchaProduct.seconds(matcha);
         bucketDuration = MatchaProduct.seconds(bucket);
         setMatchaUnlocked(matcha > 0);
@@ -318,13 +327,15 @@ final class RunnerGame {
     }
 
     void setBucketUnlocked(boolean owned) { bucketUnlocked = owned; }
+    int veganSeconds() { return (veganRemaining+99)/100; }
+    int veganLevel() { return veganLevel; }
     float getBucketTime() { return bucketTime; }
 
     void setMatchaUnlocked(boolean unlocked) {
         matchaUnlocked = unlocked;
         if (!unlocked) {
             Iterator<MatchaPickup> it = matchaItems.iterator();
-            while (it.hasNext()) if (!it.next().bucket) it.remove();
+            while (it.hasNext()) if (it.next().bonus==Kind.MATCHA) it.remove();
             matchaEffectTime = 0f;
         }
     }
@@ -341,6 +352,8 @@ final class RunnerGame {
         safeLane = -1;
         matchaEffectTime = 0f;
         matchaSpawnTimer = 8f;
+        veganTimer = 6f;
+        veganRemaining = 0;
         bucketSpawnTimer = 4f;
         bucketTime = 0f;
         matchaBubbleTimer = 0f;
@@ -354,7 +367,7 @@ final class RunnerGame {
         rollTime = 0f;
         fastFalling = false;
         distance = 0f;
-        stepDistance = 0f;
+        stepUnits = 0;
         speed = 10f;
         pendingSeconds = 0;
         speedBonus = 0f;
@@ -468,12 +481,13 @@ final class RunnerGame {
             speedIncreaseTimer -= SPEED_INCREASE_INTERVAL;
             speedBonus += SPEED_INCREASE_STEP;
         }
-        speed = 10f + distance * ACCELERATION + speedBonus;
+        speed = Math.min(MAX_SPEED, 10f + distance * ACCELERATION + speedBonus);
         float traveled = speed * delta;
         distance += traveled;
-        stepDistance += traveled;
-        while (stepDistance >= STEP_DISTANCE) {
-            stepDistance -= STEP_DISTANCE;
+        stepUnits += veganRemaining > 0 ? MatchaProduct.tenths(veganLevel) : 10;
+        if (veganRemaining > 0) veganRemaining--;
+        if (stepUnits >= STEP_UNITS) {
+            stepUnits -= STEP_UNITS;
             stepCount++;
         }
         runPhase += delta * (6f + speed * 0.4f);
@@ -561,7 +575,7 @@ final class RunnerGame {
                 spawnDistance = forkRecovery(SPAWN_Z);
             } else {
                 float gap = rowGap(SPAWN_Z);
-                float retry = Math.max(.085f, .65f - stepCount*.001f);
+                float retry = Math.max(.085f, .65f - distance*.0005f);
                 spawnDistance += placed ? gap : Math.min(gap,speed*retry);
             }
         }
@@ -580,7 +594,10 @@ final class RunnerGame {
             }
         }
         if (bucketUnlocked && (bucketSpawnTimer -= delta) <= 0f) {
-            bucketSpawnTimer = spawnPickup(SPAWN_Z,true) ? 15f + random.nextFloat()*7f : .55f;
+            bucketSpawnTimer = spawnPickup(SPAWN_Z,Kind.BUCKET) ? 15f + random.nextFloat()*7f : .55f;
+        }
+        if (veganLevel>0 && (veganTimer-=delta)<=0f) {
+            veganTimer = spawnPickup(SPAWN_Z,Kind.VEGAN) ? 15f+random.nextFloat()*7f : .55f;
         }
         updateWaveWarning();
         collectLabPickups(traveled);
@@ -662,6 +679,32 @@ final class RunnerGame {
         ));
     }
 
+    // Approximate the silhouette with coin-sized cells. Crossed forks use
+    // diagonals rather than a solid rectangle, with one shared centre.
+    private void convertObstacle(Obstacle o) {
+        if (o.kind==Obstacle.Kind.FORKS) {
+            for (int i=-2;i<=2;i++) {
+                float x=o.x+i*LANE_WIDTH/2f;
+                greenAt(x,1.56f+i*.51f,o.z);
+                if (i!=0) greenAt(x,1.56f-i*.51f,o.z);
+            }
+            return;
+        }
+        int nx=o.kind==Obstacle.Kind.PEPPER_CROSS ? 2*LANE_COUNT-1 : Math.max(1,Math.round(o.width/.78f));
+        int ny=Math.max(1,Math.round(o.height/.75f));
+        int nz=Math.max(1,Math.round(o.depth/.8f));
+        for (int i=0;i<nx;i++) for (int j=0;j<ny;j++) for (int k=0;k<nz;k++) {
+            float x=o.kind==Obstacle.Kind.PEPPER_CROSS ? (i-2)*LANE_WIDTH*.5f : o.x+((i+.5f)/nx-.5f)*o.width;
+            float y=ny==1 ? GROUND_COIN_Y : (j+.5f)*o.height/ny;
+            float z=o.z+((k+.5f)/nz-.5f)*o.depth;
+            greenAt(x,y,z);
+        }
+    }
+
+    private void greenAt(float x,float y,float z) {
+        coinItems.add(new Coin(x,y,z,random.nextFloat()*6.2831855f,true));
+    }
+
     private void clearRedirectedWaveObstacles() {
         Iterator<Obstacle> iterator = obstacles.iterator();
         while (iterator.hasNext()) {
@@ -670,7 +713,7 @@ final class RunnerGame {
                 if (wave.matchaRedirectTime > 0f
                         && Math.abs(obstacle.z-wave.z) < 1.8f + obstacle.depth*.5f
                         && wave.overlapsX(obstacle.x, obstacle.width)) {
-                    addGreenCoin(obstacle.x, obstacle.z);
+                    convertObstacle(obstacle);
                     smoke(obstacle.x, .68f, obstacle.z);
                     iterator.remove();
                     break;
@@ -714,7 +757,7 @@ final class RunnerGame {
                 continue;
             }
             for (Wave target : waves) {
-                if (target == source || destroyedWaves.contains(target)) {
+                if (target.matchaRedirectTime>0 || destroyedWaves.contains(target)) {
                     continue;
                 }
                 boolean overlapsX = Math.abs(source.x - target.x)
@@ -732,19 +775,6 @@ final class RunnerGame {
         }
         if (!destroyedWaves.isEmpty()) {
             waves.removeAll(destroyedWaves);
-        }
-        Iterator<MatchaPickup> iterator = matchaItems.iterator();
-        while (iterator.hasNext()) {
-            MatchaPickup matcha = iterator.next();
-            for (Wave wave : waves) {
-                if (wave.matchaRedirectTime > 0f
-                        && Math.abs(matcha.z - wave.z) < 2.5f
-                        && wave.coversX(matcha.x)) {
-                    smoke(matcha.x, matcha.y, matcha.z);
-                    iterator.remove();
-                    break;
-                }
-            }
         }
     }
 
@@ -891,7 +921,11 @@ final class RunnerGame {
             boolean verticalHit = Math.abs(playerY + 0.8f - matcha.y) < 0.95f;
             if (horizontalHit && verticalHit) {
                 iterator.remove();
-                if (matcha.bucket) {
+                if (matcha.bonus==Kind.VEGAN) {
+                    veganRemaining = 100*MatchaProduct.seconds(veganLevel);
+                    continue;
+                }
+                if (matcha.bonus==Kind.BUCKET) {
                     bucketTime = bucketDuration;
                     continue;
                 }
@@ -1105,7 +1139,7 @@ final class RunnerGame {
         float v = arrivalSpeed(z);
         // Keep lateral dodges readable without stretching every row like a full jump.
         float normal = Math.max(v*.50f, Math.min(v*.86f, 7.6f+v*.28f));
-        return normal + (v*.345f-normal)*pressure();
+        return normal + (v*.25f-normal)*pressure();
     }
 
     private boolean nearPattern(float z,float margin) {
@@ -1127,7 +1161,7 @@ final class RunnerGame {
             int lane=random.nextInt(LANE_COUNT);
             if (placePattern(pattern,lane,z,true)) {
                 nextPattern=distance-z+Math.max(28f,v*(1.65f+1.05f*pressure()));
-                if (pattern==Pattern.TRAIN && stepCount>=250) {
+                if (pattern==Pattern.TRAIN && distance>=500f) {
                     int side=(lane+1+random.nextInt(LANE_COUNT-1))%LANE_COUNT;
                     obstacles.add(new Obstacle(laneX(side),z,1.02f,1.36f,1.02f,Obstacle.Kind.CROUTON));
                 }
@@ -1208,10 +1242,10 @@ final class RunnerGame {
     }
 
     void spawnMatcha(float z) {
-        if (matchaUnlocked) spawnPickup(z,false);
+        if (matchaUnlocked) spawnPickup(z,Kind.MATCHA);
     }
 
-    private boolean spawnPickup(float z, boolean bucket) {
+    private boolean spawnPickup(float z, Kind bonus) {
         int lane = random.nextInt(LANE_COUNT);
         float x = laneX(lane);
         for (MatchaPickup matcha : matchaItems) {
@@ -1235,7 +1269,7 @@ final class RunnerGame {
                 z,
                 random.nextFloat() * 6.2831855f
         );
-        pickup.bucket = bucket;
+        pickup.bonus = bonus;
         matchaItems.add(pickup);
         return true;
     }
