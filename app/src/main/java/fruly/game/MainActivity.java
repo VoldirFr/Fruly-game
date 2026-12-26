@@ -3,6 +3,7 @@ package fruly.game;
 import fruly.game.MatchaProduct.Kind;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
     private HomeView homeView;
     private CatalogView catalogView;
     private SkinsView skinsView;
+    private Dialog wardrobe;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -222,19 +224,30 @@ public class MainActivity extends Activity {
     }
 
     private void showSkins() {
-        releaseSkins();
-        releaseCatalog();
-        releaseGame();
-        homeView = null;
-        skinsView = new SkinsView(this, playerProfile, new SkinsView.Listener() {
-            @Override
-            public void onBackRequested() {
-                showHome();
-            }
+        if (wardrobe != null || homeView == null) return;
+        Dialog popup = new Dialog(this);
+        popup.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        wardrobe = popup;
+        skinsView = new SkinsView(this, playerProfile, () -> {
+            gameView.refreshSkin();
+            homeView.refresh();
+            popup.dismiss();
         });
-        showScreen(skinsView);
+        popup.setContentView(skinsView);
+        popup.setCanceledOnTouchOutside(true);
+        popup.setOnDismissListener(d -> {
+            if (wardrobe == popup) releaseSkins();
+        });
+        Window window = popup.getWindow();
+        window.setBackgroundDrawableResource(android.R.color.transparent);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(.58f);
+        window.setGravity(Gravity.CENTER);
+        int width = Math.min(dp(420), Math.round(gameView.getWidth()*.90f));
+        int height = Math.min(dp(550), Math.round(gameView.getHeight()*.76f));
+        window.setLayout(width, height);
+        popup.show();
         skinsView.onHostResume();
-        hideSystemUi();
     }
 
     private boolean handleSkinPurchase(SkinCatalog.Id skin) {
@@ -392,6 +405,9 @@ public class MainActivity extends Activity {
     }
 
     private void releaseSkins() {
+        Dialog popup = wardrobe;
+        wardrobe = null;
+        if (popup != null && popup.isShowing()) popup.dismiss();
         if (skinsView != null) {
             skinsView.onHostPause();
             skinsView = null;
@@ -515,6 +531,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        releaseSkins();
         if (updater != null) updater.cancel();
         super.onDestroy();
     }

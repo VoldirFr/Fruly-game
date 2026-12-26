@@ -24,7 +24,11 @@ final class SkinsView extends FrameLayout {
 
     SkinsView(Context context, PlayerProfile profile, Listener listener) {
         super(context);
-        setBackgroundColor(OrchardStyle.CREAM);
+        android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
+        card.setColor(OrchardStyle.CREAM);
+        card.setCornerRadius(dp(26));
+        setBackground(card);
+        setPadding(dp(6),0,dp(6),0);
         carousel = new SkinInventory.Carousel(profile.getOwnedSkins(), profile.getSelectedSkin());
         LinearLayout page = new LinearLayout(context);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -53,7 +57,8 @@ final class SkinsView extends FrameLayout {
         row.setGravity(Gravity.CENTER);
         page.addView(row, new LinearLayout.LayoutParams(-1, -2));
         arrow(row, -1, "‹", R.string.skin_previous);
-        name = label(22);
+        name = label(18);
+        name.setMaxLines(3);
         name.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         name.setPadding(dp(6), 0, dp(6), 0);
         row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -64,6 +69,7 @@ final class SkinsView extends FrameLayout {
         page.addView(position);
         TextView hint = label(14);
         hint.setTypeface(Typeface.DEFAULT);
+        hint.setPadding(dp(12),0,dp(12),0);
         hint.setText(R.string.skins_hint);
         page.addView(hint);
         showCurrent();

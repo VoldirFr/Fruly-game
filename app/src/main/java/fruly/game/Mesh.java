@@ -351,6 +351,14 @@ final class Mesh {
         return roundedBox(40, 24, 0.82f, 0xE82A9A);
     }
 
+    static Mesh floodTile() {
+        List<Float> values = new ArrayList<>();
+        addSmoothGrid(values, 16, 12, (x,z) -> new float[]{
+                -3.75f+7.5f*x/16f, 0f, 8f*z/12f},
+                new int[]{0x18AABA,0x4FD6D8,0x1B9DC8,0x87F2E0},0,0,true);
+        return new Mesh(values);
+    }
+
     static Mesh water() {
         List<Float> values = new ArrayList<>();
         final int xSegments = 36;

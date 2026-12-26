@@ -39,6 +39,7 @@ public final class MeshTest {
         for (int index = 0; index < meshes.length; index++) {
             validateMesh(names[index], meshes[index]);
         }
+        validateMesh("flood tile",Mesh.floodTile());
         testCupPrint();
         testPour();
         validateMesh("fruit bucket",Mesh.fruitBucket());

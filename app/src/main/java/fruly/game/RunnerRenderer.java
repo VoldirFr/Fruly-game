@@ -18,6 +18,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private static final String VERTEX_SHADER = FruitShader.VERTEX +
+            "uniform vec3 uFlood;\n" +
             "uniform mat4 uModel;\n" +
             "uniform mat4 uViewProjection;\n" +
             "uniform mat4 uView;\n" +
@@ -32,6 +33,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying float vRim;\n" +
             "void main() {\n" +
             "  vec4 world = uModel * aPosition;\n" +
+            "  if(uFlood.x>0.) {\n" +
+            "    float d=world.z-uFlood.y;\n" +
+            "    float ripple=.052*sin(world.z*2.9+uFlood.z+world.x*2.6)+.025*sin(world.x*5.-uFlood.z+world.z*1.6);\n" +
+            "    float lip=smoothstep(0.,.85,d);\n" +
+            "    world.y=mix(.018,world.y+uFlood.x*ripple,lip);\n" +
+            "  }\n" +
             "  vTrackZ = world.z;\n" +
             "  gl_Position = uViewProjection * world;\n" +
             "  vec4 viewPosition = uView * world;\n" +
@@ -48,7 +55,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "  vRim = pow(1.0 - max(dot(viewNormal, viewDirection), 0.0), 2.0);\n" +
             "  vLight = 0.60 + 0.40 * diffuse;\n" +
             "  vLocal=aPosition.xyz; vNormal=normal; vFacing=dot(viewNormal,viewDirection);\n" +
-                "  vColor = aColor;\n" +
+            "  vColor = aColor;\n" +
+            "  if(uFlood.x>0.) {\n" +
+            "    float wash=.5+.3*sin(world.x*3.+world.z*1.6+uFlood.z)+.2*cos(world.z*3.1-world.x);\n" +
+            "    vColor.rgb=mix(vec3(.08,.58,.75),vec3(.44,.9,.85),wash);\n" +
+            "  }\n" +
             "}\n";
 
     private static final String FRAGMENT_SHADER =
@@ -84,7 +95,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private final RunnerGame game;
     private final EventListener eventListener;
-    private final SkinCatalog.Id playerSkin;
+    private SkinCatalog.Id playerSkin;
     private final float[] projection = new float[16];
     private final float[] view = new float[16];
     private final float[] kitchenView = new float[16];
@@ -104,6 +115,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private int modelHandle;
     private int viewHandle;
     private int viewProjectionHandle;
+    private int floodHandle;
     private int waterCutHandle;
     private int alphaHandle;
 
@@ -143,7 +155,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh kitchenTile;
     private Mesh kitchenJar;
     private Mesh kitchenBurner;
-    private Mesh water;
+    private Mesh water, floodTile;
     private Mesh incomingWave;
     private Mesh incomingMatchaWave;
     private Mesh waterFoam;
@@ -161,6 +173,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         this.game = game;
         this.eventListener = eventListener;
         this.playerSkin = playerSkin == null ? SkinCatalog.Id.STRAWBERRY : playerSkin;
+    }
+
+    void setPlayerSkin(SkinCatalog.Id selected) {
+        if (playerSkin == selected) return;
+        playerSkin = selected;
+        fruitRenderer = new FruitRenderer(selected, materialHandle);
     }
 
     void setHostPaused(boolean hostPaused) {
@@ -182,6 +200,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         modelHandle = GLES20.glGetUniformLocation(program, "uModel");
         viewHandle = GLES20.glGetUniformLocation(program, "uView");
         viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
+        floodHandle = GLES20.glGetUniformLocation(program, "uFlood");
         waterCutHandle = GLES20.glGetUniformLocation(program, "uWaterCut");
         alphaHandle = GLES20.glGetUniformLocation(program, "uAlpha");
 
@@ -226,6 +245,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         kitchenJar = Mesh.cylinderY(32, 0.16f, 0.42f, 0xA5CCA3);
         kitchenBurner = Mesh.cylinderY(32, 0.16f, 0.03f, 0x4A4A46);
         water = Mesh.water();
+        floodTile = Mesh.floodTile();
         incomingWave = Mesh.tsunami();
         incomingMatchaWave = Mesh.tsunami(true);
         waterFoam = Mesh.sphere(12, 8, 0xE7F7FF);
@@ -571,17 +591,23 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         drawCylinder(kitchenJar, 6.1f, 1.14f, 4f, 1f);
     }
 
+    private static final int PLANKS = 24;
+    private static final float RAIL_WIDTH = .12f;
+
+    private float plankCenter(int index) {
+        return 6f - index * RunnerGame.PLANK_LENGTH + game.getDistance() % RunnerGame.PLANK_LENGTH;
+    }
+
     private void drawTable() {
         float distance = game.getDistance();
-        float offset = distance % RunnerGame.PLANK_LENGTH;
         int baseIndex = (int) Math.floor(distance / RunnerGame.PLANK_LENGTH);
-        for (int index = 0; index < 24; index++) {
-            float z = 6f - index * RunnerGame.PLANK_LENGTH + offset;
+        for (int index = 0; index < PLANKS; index++) {
+            float z = plankCenter(index);
             int plankIndex = baseIndex + index;
             drawCube((plankIndex & 1) == 0 ? woodLight : woodDark,
                     0f, -0.18f, z, BOARD_WIDTH, 0.32f, 3.985f, 0f);
-            drawCube(woodRail, -(BOARD_WIDTH*.5f-.06f), -0.02f, z, 0.12f, 0.18f, 3.98f, 0f);
-            drawCube(woodRail, (BOARD_WIDTH*.5f-.06f), -0.02f, z, 0.12f, 0.18f, 3.98f, 0f);
+            drawCube(woodRail, -((BOARD_WIDTH-RAIL_WIDTH)*.5f), -0.02f, z, RAIL_WIDTH, 0.18f, 3.98f, 0f);
+            drawCube(woodRail, ((BOARD_WIDTH-RAIL_WIDTH)*.5f), -0.02f, z, RAIL_WIDTH, 0.18f, 3.98f, 0f);
             for (int lane = 1; lane < RunnerGame.LANE_COUNT; lane++) {
                 float x = (lane - RunnerGame.LANE_COUNT*.5f) * RunnerGame.LANE_WIDTH;
                 drawCube(laneGroove, x, 0.005f, z, 0.038f, 0.018f, 3.92f, 0f);
@@ -879,30 +905,42 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         if (fraction<=.0001f) return;
         float radius=(float)Math.sqrt(fraction);
         float spread=intro ? radius*(.48f+.52f*CharacterAnimation.smoothStep((t-1.54f)/1.25f)) : 1f;
-        float width=(BOARD_WIDTH-.23f)*spread;
-        float center=intro ? -2.01f*(1-spread) : game.getWaterX()*.13f;
-        float front=GlassPour.Z+(game.getWaterZ()-GlassPour.Z)*spread;
-        // Surface area times mean depth tracks the accumulated liquid.
+        float width=(BOARD_WIDTH-2f*RAIL_WIDTH)*spread;
+        float center=intro ? -2.01f*(1-spread) : 0f;
+        float front=intro ? GlassPour.Z+(game.getWaterZ()-GlassPour.Z)*spread : game.getWaterZ();
         float length=radius*(.29f+.71f*spread);
         float depth=fraction/(spread*length);
         float base=.06f*depth-.025f;
         boolean flooding=state==RunnerGame.State.GAME_OVER;
         float rise=flooding ? game.floodRise() : 0f;
-        if (flooding) {
-            length=Math.max(1f,(10f-front)/8f);
-            base+=.76f*rise;
-            width+=.23f*rise;
-        }
         GLES20.glDepthMask(false);
-        Matrix.setIdentityM(model, 0);
-        Matrix.translateM(model,0,center,base,front);
-        Matrix.scaleM(model,0,width/7.5f,1f+rise,length);
-        drawMesh(water,model,.82f+.15f*rise);
+        if (flooding) {
+            base+=.76f*rise;
+            // Each water patch shares its lateral bounds and Z limits with one plank.
+            // Sample motion in world coordinates so neighbouring edges always coincide.
+            GLES20.glUniform3f(floodHandle,1f,front,elapsed*4.5f);
+            for (int i=0;i<PLANKS;i++) {
+                float middle=plankCenter(i);
+                float end=middle+RunnerGame.PLANK_LENGTH*.5f;
+                if (end<=front) break;
+                float start=Math.max(front,middle-RunnerGame.PLANK_LENGTH*.5f);
+                Matrix.setIdentityM(model,0);
+                Matrix.translateM(model,0,0,base+.025f,start);
+                Matrix.scaleM(model,0,width/7.5f,1f,(end-start)/8f);
+                drawMesh(floodTile,model,.82f+.15f*rise);
+            }
+            GLES20.glUniform3f(floodHandle,0,0,0);
+        } else {
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model,0,center,base,front);
+            Matrix.scaleM(model,0,width/7.5f,1f,length);
+            drawMesh(water,model,.82f);
+        }
         if (rise>0) drawWake(base, rise);
         for(int index=0;index<4;index++) {
             float waveZ=front+(.12f+index*.32f+.1f*(float)Math.sin(elapsed*4f+index*1.4f))*(flooding ? 1f : length);
-            float waveX=center+.09f*spread*(float)Math.sin(elapsed*2.3f+index);
-            drawCubeAlpha(waterFoam,waveX,base+.055f,waveZ,
+            float waveX=center+.022f*index*spread*(float)Math.sin(elapsed*2.3f+index);
+            drawCubeAlpha(waterFoam,waveX,(flooding ? .018f+(base+.037f)*CharacterAnimation.smoothStep((waveZ-front)/.85f) : base+.055f),waveZ,
                     width*(1f-index*.07f),.045f*radius,.09f*radius,
                     (float)Math.sin(elapsed*2f+index)*.08f,.75f);
         }

@@ -136,6 +136,14 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         overlay.post(overlay::invalidate);
     }
 
+    void refreshSkin() {
+        SkinCatalog.Id selected = playerProfile.getSelectedSkin();
+        glView.queueEvent(() -> {
+            game.setStackedFeet(selected==SkinCatalog.Id.PASSION_FRUIT);
+            renderer.setPlayerSkin(selected);
+        });
+    }
+
     void setMenuPreview(boolean menuPreview) {
         overlay.setVisibility(menuPreview ? View.GONE : View.VISIBLE);
         overlay.setEnabled(!menuPreview);

@@ -20,7 +20,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 - La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
 - Sept fruits sont proposés à **1 000 pièces par fruit** selon le record de pas en une partie. Les seuils des fruits restants sont inchangés.
 - Le trio de passion se débloque uniquement par code dans les paramètres. Les joueurs qui le possèdent déjà le conservent.
-- **Mes skins** affiche en grand le fruit équipé. Les flèches parcourent uniquement les personnages possédés. La croix équipe le fruit affiché et enregistre le choix pour les prochaines courses. Le retour Android permet de quitter sans le modifier.
+- **Mes skins** affiche le fruit équipé dans une fenêtre centrée sur l’accueil. Les flèches parcourent uniquement les personnages possédés. La croix équipe le fruit affiché et enregistre le choix pour les prochaines courses. Le retour Android permet de quitter sans le modifier.
 - Les achats déduisent le prix du solde persistant et empêchent tout double achat.
 
 ## Rendu 3D et animation
@@ -132,13 +132,14 @@ Chaque seau ramassé attire les pièces des trois voies pendant la durée déblo
 | v27 | 27 | [Fraise-Runner-v27-debug.apk](apk/runner/Fraise-Runner-v27-debug.apk) |
 | v28 | 28 | [Fraise-Runner-v28-debug.apk](apk/runner/Fraise-Runner-v28-debug.apk) |
 | v29 | 29 | [Fraise-Runner-v29-debug.apk](apk/runner/Fraise-Runner-v29-debug.apk) |
-| **v30 — version courante** | **30** | **[Fraise-Runner-v30-debug.apk](apk/runner/Fraise-Runner-v30-debug.apk)** |
+| v30 | 30 | [Fraise-Runner-v30-debug.apk](apk/runner/Fraise-Runner-v30-debug.apk) |
+| **v31 — version courante** | **31** | **[Fraise-Runner-v31-debug.apk](apk/runner/Fraise-Runner-v31-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v30 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v31 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27**, **v27 → v28**, **v28 → v29** et **v29 → v30** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27**, **v27 → v28**, **v28 → v29**, **v29 → v30** et **v30 → v31** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -174,7 +175,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v30`, elle produit `v31` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v31`, elle produit `v32` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -207,6 +208,12 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les quatre objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v31
+
+- Après une défaite, la surface de l’eau suit les planches de la piste entre les deux bordures. Les ondulations se poursuivent d’une planche à l’autre.
+- Le cintre ouvre une fenêtre au-dessus de l’accueil. Les flèches permettent de parcourir les fruits obtenus. La croix valide la sélection.
+- SHA-256 de l’APK : `02907d564ea4b78db409ce237e790c4991e214ce4f50b3d1560b41f3b4864b47`.
 
 ### v30
 
