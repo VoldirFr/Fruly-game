@@ -148,4 +148,7 @@
     <string name="vegan_name">Label Vegan</string>
     <string name="vegan_short">Vegan</string>
     <string name="vegan_description">Ramasse le label pour multiplier tes pas. Les fractions de pas se cumulent. La vitesse de course reste inchangée.</string>
+    <string name="sugar_name">Label Sans sucre ajouté</string>
+    <string name="sugar_short">Sans sucre</string>
+    <string name="sugar_description">Seuls les croûtons et les poivrières couchées restent sur la piste. Un saut simple suffit. Les vagues de Matcha continuent leur course.</string>
 </resources>

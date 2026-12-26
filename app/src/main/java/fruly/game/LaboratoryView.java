@@ -20,15 +20,16 @@ final class LaboratoryView extends CatalogView {
     }
 
     static int shortName(Kind kind) {
+        if (kind==Kind.NO_SUGAR) return R.string.sugar_short;
         return kind==Kind.VEGAN ? R.string.vegan_short : kind==Kind.BUCKET ? R.string.bucket_short : R.string.matcha_short;
     }
 
     private void addBonus(Context context, PlayerProfile profile, Listener listener, Kind kind) {
-        boolean bucket=kind==Kind.BUCKET, vegan=kind==Kind.VEGAN;
-        addProduct(new Product(context.getString(vegan ? R.string.vegan_name : bucket ? R.string.bucket_name : R.string.matcha_name),
+        boolean bucket=kind==Kind.BUCKET, vegan=kind==Kind.VEGAN, sugar=kind==Kind.NO_SUGAR;
+        addProduct(new Product(context.getString(sugar ? R.string.sugar_name : vegan ? R.string.vegan_name : bucket ? R.string.bucket_name : R.string.matcha_name),
                 shortName(kind),
-                vegan ? R.string.vegan_description : bucket ? R.string.bucket_description : R.string.matcha_description,
-                MatchaProduct.cost(0), bucket ? OrchardStyle.BERRY : 0xff22704c) {
+                sugar ? R.string.sugar_description : vegan ? R.string.vegan_description : bucket ? R.string.bucket_description : R.string.matcha_description,
+                MatchaProduct.cost(0), sugar ? 0xff116780 : bucket ? OrchardStyle.BERRY : 0xff22704c) {
             private int level() { return profile.bonusLevel(kind); }
             @Override int price() { return MatchaProduct.cost(level()); }
             @Override GLSurfaceView preview(Context ctx) { return new LaboratoryItemView(ctx, kind); }

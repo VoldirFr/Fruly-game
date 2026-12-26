@@ -15,6 +15,8 @@ final class PlayerProfile {
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
     private static final String BUCKET_OWNED_KEY = "runner_bucket_owned";
     private static final String VEGAN_LEVEL = "runner_vegan_level";
+    private static final String SUGAR_LEVEL = "runner_no_sugar_level";
+    private volatile int sugarLevel;
     private volatile int veganLevel;
     private volatile int bucketLevel;
     private static final String BUCKET_LEVEL = "runner_bucket_level";
@@ -43,6 +45,7 @@ final class PlayerProfile {
         if (preferences.contains(BUCKET_OWNED_KEY) || preferences.contains(MATCHA_OWNED_KEY)) {
             preferences.edit().remove(BUCKET_OWNED_KEY).remove(MATCHA_OWNED_KEY).apply();
         }
+        sugarLevel = readLevel(SUGAR_LEVEL);
         veganLevel = readLevel(VEGAN_LEVEL);
         bucketLevel = readLevel(BUCKET_LEVEL);
         matchaLevel = readLevel(MATCHA_LEVEL);
@@ -100,6 +103,7 @@ final class PlayerProfile {
     }
 
     int bonusLevel(Kind kind) {
+        if (kind==Kind.NO_SUGAR) return sugarLevel;
         return kind==Kind.VEGAN ? veganLevel : kind==Kind.BUCKET ? bucketLevel : matchaLevel;
     }
 
@@ -109,6 +113,7 @@ final class PlayerProfile {
         coins -= MatchaProduct.cost(level);
         String key;
         switch (kind) {
+            case NO_SUGAR: sugarLevel++; key=SUGAR_LEVEL; break;
             case VEGAN: veganLevel++; key=VEGAN_LEVEL; break;
             case BUCKET: bucketLevel++; key=BUCKET_LEVEL; break;
             default: matchaLevel++; key=MATCHA_LEVEL;
@@ -169,7 +174,7 @@ final class PlayerProfile {
     }
 
     synchronized ProgressSave snapshot() {
-        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,veganLevel,skinInventory);
+        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,veganLevel,sugarLevel,skinInventory);
     }
 
     synchronized void restore(ProgressSave saved) {
@@ -178,11 +183,13 @@ final class PlayerProfile {
         coins=saved.coins;
         matchaLevel=saved.matchaLevel;
         bucketLevel=saved.bucketLevel;
+        sugarLevel=saved.sugarLevel;
         veganLevel=saved.veganLevel;
         skinInventory=new SkinInventory(saved.inventory.getOwnedStorageIds(),saved.inventory.getSelectedStorageId());
         preferences.edit().putString(PSEUDO_KEY,pseudo).putInt(BEST_STEPS_KEY,bestSteps)
                 .putInt(PLAYER_COINS_KEY,coins)
                 .putInt(BUCKET_LEVEL,bucketLevel).putInt(MATCHA_LEVEL,matchaLevel).putInt(VEGAN_LEVEL,veganLevel)
+                .putInt(SUGAR_LEVEL,sugarLevel)
                 .putString(SELECTED_SKIN_KEY,skinInventory.getSelectedStorageId())
                 .putStringSet(OWNED_SKINS_KEY,skinInventory.getOwnedStorageIds()).apply();
     }

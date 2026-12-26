@@ -93,10 +93,11 @@ final class LaboratoryItemView extends GLSurfaceView {
         private int modelHandle;
         private int viewProjectionHandle;
         private Mesh cup;
-        private final boolean bucket, vegan;
+        private final boolean bucket, vegan, sugar;
         private final android.content.res.Resources resources;
         ItemRenderer(Kind kind,android.content.res.Resources resources) {
             this.bucket=kind==Kind.BUCKET;
+            sugar=kind==Kind.NO_SUGAR;
             vegan=kind==Kind.VEGAN;
             this.resources=resources;
         }
@@ -111,7 +112,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             GLES20.glClearColor(1f, 1f, 1f, 1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
-            program = createProgram(VERTEX_SHADER, vegan ? FRAGMENT_SHADER.replace("cupInk(vColor.rgb,vLocal)", "vColor.rgb") : bucket
+            program = createProgram(VERTEX_SHADER, (vegan || sugar) ? FRAGMENT_SHADER.replace("cupInk(vColor.rgb,vLocal)", "vColor.rgb") : bucket
                     ? FRAGMENT_SHADER.replace("cupInk(vColor","bucketInk(vColor") : FRAGMENT_SHADER);
             if (bucket) BucketLabel.load(resources);
             positionHandle = GLES20.glGetAttribLocation(program, "aPosition");
@@ -119,7 +120,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             colorHandle = GLES20.glGetAttribLocation(program, "aColor");
             modelHandle = GLES20.glGetUniformLocation(program, "uModel");
             viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
-            cup = vegan ? Mesh.veganLabel() : bucket ? Mesh.fruitBucket() : Mesh.takeawayCup();
+            cup = sugar ? Mesh.noSugarLabel() : vegan ? Mesh.veganLabel() : bucket ? Mesh.fruitBucket() : Mesh.takeawayCup();
             lastFrameNanos = 0L;
         }
 
@@ -165,7 +166,7 @@ final class LaboratoryItemView extends GLSurfaceView {
             Matrix.rotateM(model, 0, LaboratoryState.TILT_Z_DEGREES
                     + (float) Math.sin(elapsed * 1.2f) * 2f, 0f, 0f, 1f);
             Matrix.scaleM(model, 0, 1.15f, 1.15f, 1.15f);
-            Matrix.translateM(model, 0, 0f, vegan ? 0f : bucket ? -.55f : -.46f, 0f);
+            Matrix.translateM(model, 0, 0f, (vegan || sugar) ? 0f : bucket ? -.55f : -.46f, 0f);
             drawMesh(cup, model);
 
         }

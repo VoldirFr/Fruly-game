@@ -16,6 +16,7 @@ public final class RunnerGameTest {
         testLateCourse();
         testHighSpeedCadence();
         testVegan();
+        testNoSugar();
         testConversions();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
@@ -199,10 +200,50 @@ public final class RunnerGameTest {
         check(rows[1]*frames[0]>1.20f*rows[0]*frames[1],"faster decisions beyond 2500 steps");
     }
 
+    private static void testNoSugar() {
+        for(int level=1;level<=3;level++) {
+            RunnerGame g=new RunnerGame(new Random(level));
+            g.setBonusLevels(0,0,0,level);
+            g.start(); clearCourse(g);
+            RunnerGame.MatchaPickup badge=new RunnerGame.MatchaPickup(0,.85f,0,0);
+            badge.bonus=MatchaProduct.Kind.NO_SUGAR;
+            g.getMatchaItems().add(badge);
+            g.getObstacles().add(new RunnerGame.Obstacle(0,0,1,4,1,RunnerGame.Obstacle.Kind.PEPPER));
+            g.getObstacles().add(new RunnerGame.Obstacle(0,-25,4,2,1,RunnerGame.Obstacle.Kind.FORKS));
+            g.getWaveItems().add(new RunnerGame.Wave(0,2,-6,0));
+            RunnerGame.Wave green=new RunnerGame.Wave(0,3,-40,0);
+            green.matchaRedirectTime=3;
+            g.getWaveItems().add(green);
+            g.update(.01f);
+            int seconds=MatchaProduct.seconds(level);
+            check(g.getState()==RunnerGame.State.RUNNING && g.getObstacles().isEmpty(),"instant protection");
+            check(g.getWaveItems().size()==1 && g.getWaveItems().contains(green),"preserve matcha");
+            g.togglePause(); g.update(.05f); g.togglePause();
+            check(g.sugarSeconds()==seconds,"timer pauses");
+            clearCourse(g);
+            g.spawnForks(-30); g.spawnWave(-50);
+            check(g.getObstacles().isEmpty() && g.getWaveItems().isEmpty(),"no forks or waves");
+            int count=0;
+            for(int i=1;i<seconds*100;i++) {
+                g.update(.01f);
+                for(RunnerGame.Obstacle o:g.getObstacles()) {
+                    if(o.kind!=RunnerGame.Obstacle.Kind.CROUTON && o.kind!=RunnerGame.Obstacle.Kind.PEPPER_CROSS)
+                        throw new AssertionError("unexpected ground obstacle");
+                    count++;
+                }
+                g.getObstacles().removeIf(o->o.z>-4);
+                if(!g.getWaveItems().isEmpty()) throw new AssertionError("wave during label");
+            }
+            check(count>0 && g.sugarSeconds()==1,"low obstacles while active");
+            g.update(.01f); clearCourse(g); g.spawnForks(-30);
+            check(g.sugarSeconds()==0 && g.getObstacles().size()==1,"fork returns on expiry");
+        }
+    }
+
     private static void testVegan() {
         for(int level=1;level<=3;level++) {
             RunnerGame g=new RunnerGame(new Random(level));
-            g.setBonusLevels(0,0,level);
+            g.setBonusLevels(0,0,level,0);
             g.start();
             clearCourse(g);
             RunnerGame.MatchaPickup label=new RunnerGame.MatchaPickup(0,.85f,0,0);
@@ -906,7 +947,7 @@ public final class RunnerGameTest {
         }
         game.getCoinItems().add(new RunnerGame.Coin(wave.x,.75f,wave.z,0));
         game.update(.01f);
-        check(game.getMatchaItems().size()==3, "redirect preserves all pickups");
+        check(game.getMatchaItems().size()==4, "redirect preserves all pickups");
         check(smokeCount(game)==previousSmoke+7, "only converted coin emits smoke");
         boolean greenDrop = false;
         for (RunnerGame.Coin coin : game.getCoinItems()) {
@@ -951,7 +992,7 @@ public final class RunnerGameTest {
         check(Math.abs(RunnerGame.SALT_HEIGHT-2.358f)<.0001f,"standing salt reduced by ten percent");
         for (int level=1; level<=3; level++) {
             RunnerGame trial = new RunnerGame(new Random(65));
-            trial.setBonusLevels(level,4-level,0);
+            trial.setBonusLevels(level,4-level,0,0);
             trial.start();
             clearCourse(trial);
             for (boolean isBucket : new boolean[]{true,false}) {

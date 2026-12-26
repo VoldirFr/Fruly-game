@@ -314,11 +314,17 @@ final class RunnerGame {
     private float bucketSpawnTimer;
     private volatile float bucketTime;
 
+    private int sugarLevel;
+    private float sugarTimer;
+    private volatile int sugarRemaining;
+    int sugarSeconds() { return (sugarRemaining+99)/100; }
+
     private int veganLevel;
     private float veganTimer;
     private volatile int veganRemaining;
 
-    void setBonusLevels(int matcha, int bucket, int vegan) {
+    void setBonusLevels(int matcha, int bucket, int vegan, int sugar) {
+        sugarLevel = sugar;
         veganLevel = vegan;
         matchaDuration = MatchaProduct.seconds(matcha);
         bucketDuration = MatchaProduct.seconds(bucket);
@@ -352,6 +358,8 @@ final class RunnerGame {
         safeLane = -1;
         matchaEffectTime = 0f;
         matchaSpawnTimer = 8f;
+        sugarTimer = 10f;
+        sugarRemaining = 0;
         veganTimer = 6f;
         veganRemaining = 0;
         bucketSpawnTimer = 4f;
@@ -486,6 +494,7 @@ final class RunnerGame {
         distance += traveled;
         stepUnits += veganRemaining > 0 ? MatchaProduct.tenths(veganLevel) : 10;
         if (veganRemaining > 0) veganRemaining--;
+        if (sugarRemaining > 0) sugarRemaining--;
         if (stepUnits >= STEP_UNITS) {
             stepUnits -= STEP_UNITS;
             stepCount++;
@@ -560,7 +569,7 @@ final class RunnerGame {
         if (spawnDistance <= 0f) {
             int rowsBefore = obstacles.size(), coinsBefore = coinItems.size();
             boolean forkPlaced = false;
-            if (forkTimer <= delta) {
+            if (sugarRemaining==0 && forkTimer <= delta) {
                 spawnForks(SPAWN_Z);
                 forkPlaced = obstacles.size()>rowsBefore;
                 if (forkPlaced) forkTimer = 12f + random.nextFloat()*8f;
@@ -579,13 +588,13 @@ final class RunnerGame {
                 spawnDistance += placed ? gap : Math.min(gap,speed*retry);
             }
         }
-        waveTimer -= delta;
+        if (sugarRemaining==0) waveTimer -= delta;
         if (waveTimer <= 0f) {
             int before = waves.size();
             spawnWave(WAVE_SPAWN_Z);
             waveTimer = waves.size()==before ? .32f : 7f + random.nextFloat() * 5f;
         }
-        forkTimer -= delta;
+        if (sugarRemaining==0) forkTimer -= delta;
         if (matchaUnlocked) {
             matchaSpawnTimer -= delta;
             if (matchaSpawnTimer <= 0f) {
@@ -599,8 +608,11 @@ final class RunnerGame {
         if (veganLevel>0 && (veganTimer-=delta)<=0f) {
             veganTimer = spawnPickup(SPAWN_Z,Kind.VEGAN) ? 15f+random.nextFloat()*7f : .55f;
         }
-        updateWaveWarning();
+        if (sugarLevel>0 && (sugarTimer-=delta)<=0f) {
+            sugarTimer = spawnPickup(SPAWN_Z,Kind.NO_SUGAR) ? 15f+random.nextFloat()*7f : .55f;
+        }
         collectLabPickups(traveled);
+        updateWaveWarning();
         collectCoins(traveled);
         checkObstacleCollisions(traveled);
         if (state == State.RUNNING) {
@@ -921,6 +933,10 @@ final class RunnerGame {
             boolean verticalHit = Math.abs(playerY + 0.8f - matcha.y) < 0.95f;
             if (horizontalHit && verticalHit) {
                 iterator.remove();
+                if (matcha.bonus==Kind.NO_SUGAR) {
+                    if (sugarLevel>0) activateNoSugar();
+                    continue;
+                }
                 if (matcha.bonus==Kind.VEGAN) {
                     veganRemaining = 100*MatchaProduct.seconds(veganLevel);
                     continue;
@@ -933,6 +949,22 @@ final class RunnerGame {
                 matchaBubbleTimer = 0f;
                 spawnMatchaBurst(matcha.x, matcha.y, matcha.z, 18);
             }
+        }
+    }
+
+    private void activateNoSugar() {
+        sugarRemaining = 100*MatchaProduct.seconds(sugarLevel);
+        for (Iterator<Wave> it=waves.iterator();it.hasNext();) {
+            if (it.next().matchaRedirectTime<=0) it.remove();
+        }
+        // Keep only low rows with enough space to land and jump again.
+        float gap = speed*.95f;
+        float last = Float.POSITIVE_INFINITY;
+        for (Iterator<Obstacle> it=obstacles.iterator();it.hasNext();) {
+            Obstacle o=it.next();
+            if ((o.kind!=Obstacle.Kind.CROUTON && o.kind!=Obstacle.Kind.PEPPER_CROSS)
+                    || o.z>-.52f*speed || (o.z!=last && last-o.z<gap)) it.remove();
+            else last=o.z;
         }
     }
 
@@ -1152,12 +1184,16 @@ final class RunnerGame {
     void spawnRow(float z) {
         float v=arrivalSpeed(z);
         if (reservedForRecovery(z) || nearPattern(z,v*.43f)) return;
+        if (sugarRemaining>0) {
+            for (Obstacle o:obstacles) if (Math.abs(o.z-z)<v*.95f) return;
+        }
         for (Wave wave : waves) {
             if (wave.matchaRedirectTime <= 0f
                     && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < Math.max(5f,v*.45f)) return;
         }
         if (distance-z>=nextPattern && z<=-8f) {
             Pattern pattern=Pattern.values()[random.nextInt(4)];
+            if (sugarRemaining>0 && pattern==Pattern.LONG) pattern=Pattern.SHORT;
             int lane=random.nextInt(LANE_COUNT);
             if (placePattern(pattern,lane,z,true)) {
                 nextPattern=distance-z+Math.max(28f,v*(1.65f+1.05f*pressure()));
@@ -1167,6 +1203,11 @@ final class RunnerGame {
                 }
             }
             // If the previous row is too close, leave room and retry the pattern.
+            return;
+        }
+        if (sugarRemaining>0) {
+            if (random.nextBoolean()) obstacles.add(new Obstacle(0,z,TRACK_WIDTH,1.08f,1.08f,Obstacle.Kind.PEPPER_CROSS));
+            else obstacles.add(new Obstacle(laneX(random.nextInt(LANE_COUNT)),z,1.02f,1.36f,1.02f,Obstacle.Kind.CROUTON));
             return;
         }
         boolean[] blocked = new boolean[LANE_COUNT];
@@ -1217,6 +1258,7 @@ final class RunnerGame {
     }
 
     void spawnForks(float z) {
+        if (sugarRemaining>0) return;
         if (reservedForRecovery(z) || nearPattern(z,arrivalSpeed(z)*1.20f)) return;
         for (Wave wave : waves) {
             if (wave.matchaRedirectTime<=0 && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < speed*1.35f) {
@@ -1275,6 +1317,7 @@ final class RunnerGame {
     }
 
     void spawnWave(float z) {
+        if (sugarRemaining>0) return;
         boolean fullWidth = random.nextBoolean();
         int laneCount = fullWidth ? LANE_COUNT : LANE_COUNT - 1;
         int firstLane = fullWidth ? 0 : random.nextInt(LANE_COUNT - laneCount + 1);

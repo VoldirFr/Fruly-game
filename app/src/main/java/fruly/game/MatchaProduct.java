@@ -2,7 +2,7 @@ package fruly.game;
 
 /** Shared progression for all laboratory pickups. Level zero is locked. */
 final class MatchaProduct {
-    enum Kind { MATCHA, BUCKET, VEGAN }
+    enum Kind { MATCHA, BUCKET, VEGAN, NO_SUGAR }
     private static final int[] TENTHS = {10,12,15,17};
     static int tenths(int level) { return TENTHS[level]; }
     static String multiplier(int level) { return "×1," + (tenths(level)-10); }

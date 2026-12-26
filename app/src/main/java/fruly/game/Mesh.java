@@ -226,6 +226,26 @@ final class Mesh {
         return new Mesh(values);
     }
 
+    static Mesh noSugarLabel() {
+        List<Float> v=new ArrayList<>();
+        addRoundedDiscZ(v,48,.46f,.074f,.023f,0,0x93F7FE,0x93F7FE,0x116487);
+        addRoundedDiscZ(v,48,.407f,.086f,.014f,0,0x145884,0x145884,0x133E62);
+        // Three facets of a sugar cube and a raised coral slash on each face.
+        for(int side:new int[]{1,-1}) {
+            float[] n={0,0,side};
+            float z=.095f*side, x=.208f*side;
+            float[] a={0,.244f,z}, b={-x,.124f,z}, c={0,.005f,z}, d={x,.124f,z};
+            float[] e={-x,-.122f,z}, f={0,-.24f,z}, g={x,-.122f,z};
+            addQuad(v,a,b,c,d,n,0xFFFFFF);
+            addQuad(v,b,e,f,c,n,0xBFE6FA);
+            addQuad(v,c,f,g,d,n,0x7AC7EF);
+            z=.106f*side;
+            addQuad(v,new float[]{-.315f*side,-.242f,z},new float[]{-.242f*side,-.315f,z},
+                    new float[]{.315f*side,.242f,z},new float[]{.242f*side,.315f,z},n,0xFF5862);
+        }
+        return new Mesh(v);
+    }
+
     static Mesh veganLabel() {
         List<Float> v=new ArrayList<>();
         addRoundedDiscZ(v,48,.46f,.074f,.023f,0,0xFADA63,0xFADA63,0xC48B30);

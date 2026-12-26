@@ -42,6 +42,7 @@ public final class MeshTest {
         testCupPrint();
         testPour();
         validateMesh("fruit bucket",Mesh.fruitBucket());
+        validateMesh("no sugar label",Mesh.noSugarLabel());
         validateMesh("vegan label",Mesh.veganLabel());
         validateMesh("magnet fruit",Mesh.smallFruit(0xE45534));
         validateMesh("crouton",Mesh.crouton(7));

@@ -76,7 +76,11 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 
 ## Laboratoire
 
-Le Matcha, le Seau et le Label Vegan évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+Le Matcha, le Seau, le Label Vegan et le Label Sans sucre ajouté évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+
+## Label Sans sucre ajouté
+
+Le médaillon bleu au sucre barré garde les croûtons et les poivrières couchées en travers, avec le temps de retomber entre deux sauts. Il retire les autres dangers déjà présents et préserve les vagues de Matcha. Le compteur affiche le temps restant.
 
 ## Label Vegan
 
@@ -127,13 +131,14 @@ Chaque seau ramassé attire les pièces des trois voies pendant la durée déblo
 | v26 | 26 | [Fraise-Runner-v26-debug.apk](apk/runner/Fraise-Runner-v26-debug.apk) |
 | v27 | 27 | [Fraise-Runner-v27-debug.apk](apk/runner/Fraise-Runner-v27-debug.apk) |
 | v28 | 28 | [Fraise-Runner-v28-debug.apk](apk/runner/Fraise-Runner-v28-debug.apk) |
-| **v29 — version courante** | **29** | **[Fraise-Runner-v29-debug.apk](apk/runner/Fraise-Runner-v29-debug.apk)** |
+| v29 | 29 | [Fraise-Runner-v29-debug.apk](apk/runner/Fraise-Runner-v29-debug.apk) |
+| **v30 — version courante** | **30** | **[Fraise-Runner-v30-debug.apk](apk/runner/Fraise-Runner-v30-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v29 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v30 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27**, **v27 → v28** et **v28 → v29** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27**, **v27 → v28**, **v28 → v29** et **v29 → v30** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -169,7 +174,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v29`, elle produit `v30` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v30`, elle produit `v31` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -201,7 +206,15 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 3. Définir `frulyPlayGamesId` avec le numéro de projet des services de jeux dans le fichier utilisateur `~/.gradle/gradle.properties`. Utiliser le build Gradle, qui inclut alors le SDK et le manifeste optionnels.
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
-Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les trois objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les quatre objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v30
+
+- Nouveaux labels Vegan et Sans sucre ajouté. Les achats de la v29 sont conservés.
+- Cadence fixe de 5 pas par seconde hors bonus, environ deux rangées par seconde à pleine vitesse, flottaison du fruit avant le bilan.
+- Les vagues de Matcha préservent les bonus et transforment les obstacles en formations de pièces vertes.
+- L’installateur attend la confirmation Android et affiche les interruptions pour les futures mises à jour.
+- SHA-256 de l’APK : `872f715595be3bb71257769ebc3e62492aa187555ae17e15cb3da9f10156b894`.
 
 ### v29
 

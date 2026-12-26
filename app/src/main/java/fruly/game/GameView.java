@@ -45,7 +45,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         this.hostListener = hostListener;
         game.setStackedFeet(playerProfile.getSelectedSkin()==SkinCatalog.Id.PASSION_FRUIT);
         game.setBonusLevels(playerProfile.bonusLevel(Kind.MATCHA), playerProfile.bonusLevel(Kind.BUCKET),
-                playerProfile.bonusLevel(Kind.VEGAN));
+                playerProfile.bonusLevel(Kind.VEGAN), playerProfile.bonusLevel(Kind.NO_SUGAR));
         setFocusable(true);
         setKeepScreenOn(true);
         bestSteps = playerProfile.getBestSteps();
@@ -298,7 +298,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             float bucketTime = game.getBucketTime();
             float matchaTime = game.getMatchaEffectTime();
             int vegan=game.veganSeconds();
-            float bottom = .205f + (vegan>0 ? .035f:0f) + (matchaTime>0 ? .035f:0f) + (bucketTime>0 ? .035f:0f);
+            int sugar=game.sugarSeconds();
+            float bottom = .205f + (sugar>0?.035f:0f) + (vegan>0 ? .035f:0f) + (matchaTime>0 ? .035f:0f) + (bucketTime>0 ? .035f:0f);
             buttonPaint.setStyle(Paint.Style.FILL);
             buttonPaint.setColor(0xe3134939);
             canvas.drawRoundRect(width*.20f,height*.022f,width*.80f,
@@ -317,13 +318,17 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             }
             if (bucketTime > 0) {
                 drawFitText(canvas,"SEAU  " + (int)Math.ceil(bucketTime) + " s",
-                        width*.5f,height*(bottom-.015f-(vegan>0?.035f:0f)),sp(18),width*.52f,
+                        width*.5f,height*(bottom-.015f-(vegan>0?.035f:0f)-(sugar>0?.035f:0f)),sp(18),width*.52f,
                         0xffffce7b,Paint.Align.CENTER,true,true);
             }
             if (vegan>0) {
                 drawFitText(canvas,"VEGAN " + MatchaProduct.multiplier(game.veganLevel()) + "  " + vegan + " s",
-                        width*.5f,height*(bottom-.015f),sp(18),width*.52f,
+                        width*.5f,height*(bottom-.015f-(sugar>0?.035f:0f)),sp(18),width*.52f,
                         0xffd5ff78,Paint.Align.CENTER,true,true);
+            }
+            if (sugar>0) {
+                drawFitText(canvas,"SANS SUCRE  " + sugar + " s",width*.5f,height*(bottom-.015f),
+                        sp(18),width*.52f,0xff99ecff,Paint.Align.CENTER,true,true);
             }
             int waveWarning = game.getWaveWarning();
             if (waveWarning != 0) {
