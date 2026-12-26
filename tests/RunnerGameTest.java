@@ -46,6 +46,7 @@ public final class RunnerGameTest {
         testRecovery();
         testBucket();
         testShakerJumps();
+        testFootClearance();
         testGreenCoinValue();
         testFastFallAndRoll();
         testForkObstacles();
@@ -871,6 +872,29 @@ public final class RunnerGameTest {
         check(g.getBucketTime()==0,"reset");
     }
 
+    private static void testFootClearance() {
+        for(boolean stack:new boolean[]{false,true}) {
+            for(int start:new int[]{25,40,52,75}) {
+                for(int held:new int[]{0,12,45}) {
+                    RunnerGame g=new RunnerGame(new Random(65));
+                    g.setStackedFeet(stack);
+                    g.start();
+                    clearCourse(g);
+                    g.getObstacles().add(new RunnerGame.Obstacle(0,-start*.1f,1.12f,1.12f,
+                            3.35f,RunnerGame.Obstacle.Kind.SALT_LONG));
+                    if(held==0) g.jump(); else g.startJumpCharge();
+                    for(int i=0;i<120;i++) {
+                        if(i==held) g.endJumpCharge();
+                        g.update(.01f);
+                    }
+                    boolean clears=start==40 || (start==52 && held>=12) || (start==75 && held==45);
+                    check((g.getState()==RunnerGame.State.RUNNING)==clears,
+                            "foot clearance, stack="+stack+" start="+start+" held="+held);
+                }
+            }
+        }
+    }
+
     private static void testShakerJumps() {
         for (RunnerGame.Obstacle.Kind kind : RunnerGame.Obstacle.Kind.values()) {
             if (kind==RunnerGame.Obstacle.Kind.FORKS || kind==RunnerGame.Obstacle.Kind.CROUTON) continue;
@@ -884,7 +908,8 @@ public final class RunnerGameTest {
                         kind==RunnerGame.Obstacle.Kind.SALT_LONG?3.35f:1.08f,kind));
                 if(charge==1) g.startJumpCharge(); else g.jump();
                 for(int i=0;i<80;i++) g.update(.01f);
-                boolean success=kind==RunnerGame.Obstacle.Kind.PEPPER_CROSS ||
+                boolean success=kind==RunnerGame.Obstacle.Kind.SALT_LONG ||
+                        kind==RunnerGame.Obstacle.Kind.PEPPER_CROSS ||
                         (kind!=RunnerGame.Obstacle.Kind.PEPPER && charge==1);
                 check((g.getState()==RunnerGame.State.RUNNING)==success,"shaker "+kind+" charge "+charge);
             }

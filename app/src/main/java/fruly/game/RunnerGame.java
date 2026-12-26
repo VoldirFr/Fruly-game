@@ -885,14 +885,81 @@ final class RunnerGame {
         }
     }
 
+    private final RunnerPose pose=new RunnerPose();
+    private boolean stackedFeet;
+    void setStackedFeet(boolean stacked) { stackedFeet=stacked; }
+
+    // Sample the lower hemisphere at the sole, heel, toe and sides.
+    // Arms, decorative crumbs and surface trim do not trigger a loss.
+    private static final float[] SOLE={0,-1,0, 0,-.8f,.6f, 0,-.8f,-.6f,
+            .6f,-.8f,0, -.6f,-.8f,0, 0,-.436f,.9f, 0,-.436f,-.9f};
+
+    private boolean touchesModel(Obstacle o,float traveled) {
+        float roll=isRolling()?1f-rollTime/ROLL_DURATION:0;
+        pose.update(runPhase,playerY,playerVelocityY,jumpChargeTime/MAX_JUMP_CHARGE,roll,true);
+        pose.orient(speed,playerVelocityY,targetX-playerX);
+        for(int side=-1;side<=1;side+=2) {
+            pose.foot(side,runPhase,stackedFeet,true);
+            for(int i=0;i<SOLE.length;i+=3) {
+                pose.point(pose.leg+SOLE[i]*pose.footWidth*.5f,
+                        .125f+pose.lift+SOLE[i+1]*RunnerPose.FOOT_HEIGHT*.5f,
+                        pose.footZ+.065f+SOLE[i+2]*RunnerPose.FOOT_DEPTH*.5f);
+                if (contact(o,traveled)) return true;
+            }
+        }
+        // Keep a small common core for side impacts and for a tucked roll.
+        for(int side=-1;side<=1;side++) {
+            pose.point(.25f*side,.60f,0);
+            if(contact(o,traveled)) return true;
+        }
+        return false;
+    }
+
+    private boolean contact(Obstacle o,float traveled) {
+        float x=playerX+pose.x-o.x, y=playerY+pose.y;
+        if(y>o.height || Math.abs(x)>o.width*.5f+.06f) return false;
+        // Test the swept interval, including fast crossings between simulation ticks.
+        float lo=pose.z-o.z, hi=lo+traveled, half=o.depth*.5f;
+        if(lo>half+.05f || hi< -half-.05f) return false;
+        float z=clamp(0,lo,hi);
+        boolean pepper=o.kind==Obstacle.Kind.PEPPER || o.kind==Obstacle.Kind.PEPPER_CROSS;
+        float r;
+        switch(o.kind) {
+            case SALT_LONG:
+                // The neck faces the approaching player. Use the circular section
+                // under each foot rather than the top of a full-length box.
+                float from=Math.max(-half,lo), to=Math.min(half,hi);
+                if(from>to) return false;
+                float above=Math.max(0,y-o.height*.5f);
+                for(float a=from;;a=Math.min(to,a+.06f)) {
+                    r=o.height*ShakerShape.radius(false,.5f+a/o.depth)-.016f;
+                    if(x*x+above*above<r*r) return true;
+                    if(a>=to) return false;
+                }
+            case PEPPER_CROSS:
+                r=o.height*ShakerShape.radius(true,.5f+x/o.width)-.016f;
+                float dy=Math.max(0,y-o.height*.5f);
+                return r>0 && z*z+dy*dy<r*r;
+            case CROUTON:
+                float angle=o.x==0f?-.08726646f:.08726646f;
+                float u=.9961947f*x-(float)Math.sin(angle)*z;
+                float w=.9961947f*z+(float)Math.sin(angle)*x;
+                return Math.abs(u)<o.width*.48f && Math.abs(w)<o.depth*.47f && y<o.height-.03f;
+            default:
+                r=ShakerShape.radius(pepper,Math.max(0,y/o.height));
+                return x*x/(o.width*o.width)+z*z/(o.depth*o.depth)<r*r;
+        }
+    }
+
     private void checkObstacleCollisions(float traveled) {
         Iterator<Obstacle> iterator = obstacles.iterator();
         while (iterator.hasNext()) {
             Obstacle obstacle = iterator.next();
             float offset = Math.abs(obstacle.x - playerX);
-            float reach = obstacle.kind==Obstacle.Kind.FORKS ? .55f : obstacle.depth*.5f + .18f;
+            boolean fork=obstacle.kind==Obstacle.Kind.FORKS;
+            float reach=fork?.55f:obstacle.depth*.5f+1.25f;
             if (obstacle.rolledUnder || !reachesPlayer(obstacle.z-traveled, obstacle.z, reach)
-                    || offset >= obstacle.width*.5f + .28f) continue;
+                    || offset >= obstacle.width*.5f + (fork?.28f:.70f)) continue;
 
             // Resolve evasions before spending the single-use shield.
             if (obstacle.kind == Obstacle.Kind.FORKS) {
@@ -900,8 +967,7 @@ final class RunnerGame {
                     obstacle.rolledUnder = true;
                     continue;
                 }
-            } else if (playerY >= obstacle.height - .15f
-                    && (obstacle.kind != Obstacle.Kind.SALT_LONG || jumpChargeTime >= .16f)) {
+            } else if (!touchesModel(obstacle,traveled)) {
                 continue;
             }
             if (matchaEffectTime <= 0f) {

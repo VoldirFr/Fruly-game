@@ -538,8 +538,7 @@ final class Mesh {
     static Mesh shaker(boolean pepper) {
         List<Float> values=new ArrayList<>();
         int ceramic=pepper ? 0x6C4234 : 0xFFF4D9;
-        cupBand(values,ceramic,0,.39f, .04f,.47f, .16f,.50f, .50f,.46f,
-                .77f,pepper?.32f:.43f, .94f,.38f, 1f,.42f);
+        cupBand(values,ceramic,ShakerShape.profile(pepper));
         cupBand(values,pepper?0xF5C265:0x398763,.13f,.50f,.17f,.504f,.20f,.5f);
         cupBand(values,0xF3CC81,.95f,.399f,.99f,.426f);
         return new Mesh(values);

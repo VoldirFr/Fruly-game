@@ -15,6 +15,7 @@ BUILD_DIR="$ROOT/build/mesh-tests"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 javac -cp "$ANDROID_JAR" -d "$BUILD_DIR" \
+    "$ROOT/app/src/main/java/fruly/game/ShakerShape.java" \
     "$ROOT/app/src/main/java/fruly/game/CharacterAnimation.java" \
     "$ROOT/app/src/main/java/fruly/game/SkinCatalog.java" \
     "$ROOT/app/src/main/java/fruly/game/FruitBody.java" \

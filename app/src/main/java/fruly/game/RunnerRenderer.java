@@ -617,7 +617,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             if (along) Matrix.rotateM(playerRoot,0,90,1,0,0);
             if (across) Matrix.rotateM(playerRoot,0,-90,0,0,1);
             Matrix.translateM(playerRoot,0,0,-length*.5f,0);
-            float neck = length * (pepper ? .78f : .82f);
+            float neck = length * ShakerShape.neck(pepper);
             shakerPart(pepper?pepperBody:saltBody,0,0,0,diameter,neck,diameter);
             shakerPart(pepper?pepperCap:saltCap,0,neck,0,diameter*.92f,
                     length-neck-(pepper?length*.06f:0),diameter*.92f);
@@ -735,7 +735,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.rotateM(playerRoot, 0,
                 (game.getTargetX() - game.getPlayerX()) * -10f * (1f-clearance), 0f, 0f, 1f);
         float lean = running
-                ? -4f - Math.min(10f, game.getSpeed() * 0.25f) + game.getPlayerVelocityY() * 0.18f
+                ? RunnerPose.lean(game.getSpeed(),game.getPlayerVelocityY())
                 : -2f;
         Matrix.rotateM(playerRoot, 0, lean * (1f - CharacterAnimation.tuck(roll)), 1f, 0f, 0f);
 

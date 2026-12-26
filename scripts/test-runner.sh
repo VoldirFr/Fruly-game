@@ -6,6 +6,9 @@ BUILD_DIR="$ROOT/build/runner-tests"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 javac -d "$BUILD_DIR" \
+    "$ROOT/app/src/main/java/fruly/game/CharacterAnimation.java" \
+    "$ROOT/app/src/main/java/fruly/game/RunnerPose.java" \
+    "$ROOT/app/src/main/java/fruly/game/ShakerShape.java" \
     "$ROOT/app/src/main/java/fruly/game/RunnerGame.java" \
     "$ROOT/tests/RunnerGameTest.java"
 java -ea -cp "$BUILD_DIR" fruly.game.RunnerGameTest

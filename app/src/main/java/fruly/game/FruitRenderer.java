@@ -8,6 +8,7 @@ import java.util.List;
 final class FruitRenderer {
     private final SkinCatalog.Id skin;
     private final FruitBody body;
+    private final RunnerPose pose=new RunnerPose();
     private final Mesh flesh, seed, accent;
     private final Mesh ink = ball(0x261733), smile = ball(0x481330);
     private final Mesh white = ball(0xfff9df), light = ball(0xffffff);
@@ -128,25 +129,14 @@ final class FruitRenderer {
         this.phase = Float.isNaN(runPhase) || Float.isInfinite(runPhase) ? 0f : runPhase;
         this.lookX = Math.max(-1f, Math.min(1f, lookX));
         this.running = running;
-        jump = CharacterAnimation.jumpPose(height);
-        high = CharacterAnimation.highPose(chargeFraction);
-        descent = CharacterAnimation.smoothStep((2f-verticalVelocity)/9f);
-        tuck = CharacterAnimation.tuck(rollProgress);
-        stride = (running ? 1f : 0f) * (1f-jump) * (1f-tuck);
-        float bounce = running ? .058f*stride*CharacterAnimation.bounce(phase)
-                : .022f*CharacterAnimation.idleSway(phase);
-        float squash = 1f + (CharacterAnimation.squash(phase)-1f)*(running ? stride : .33f)
-                + jump * (.035f + high*.09f - descent*.085f);
-        Matrix.setIdentityM(animationLocal, 0);
-        // Compress in world height and turn around the torso, never around the toes.
-        float angle = CharacterAnimation.rollDegrees(rollProgress);
-        float vertical = Math.abs((float)Math.cos(Math.toRadians(angle)));
-        float pivot = .87f - .42f*tuck;
-        Matrix.translateM(animationLocal,0,0,bounce+pivot-.13f*tuck*(1-vertical),0);
-        Matrix.scaleM(animationLocal,0,1f-.06f*tuck,squash*(1f-.45f*tuck),1f-.17f*tuck);
-        Matrix.rotateM(animationLocal,0,angle+jump*(descent*22f-11f),1,0,0);
-        Matrix.rotateM(animationLocal,0,3f*stride*CharacterAnimation.swing(phase,0),0,0,1);
-        Matrix.translateM(animationLocal,0,0,-.87f,0);
+        pose.update(phase,height,verticalVelocity,chargeFraction,rollProgress,running);
+        jump=pose.jump; high=pose.high; descent=pose.descent; tuck=pose.tuck; stride=pose.stride;
+        Matrix.setIdentityM(animationLocal,0);
+        Matrix.translateM(animationLocal,0,0,pose.dy,0);
+        Matrix.scaleM(animationLocal,0,pose.sx,pose.sy,pose.sz);
+        Matrix.rotateM(animationLocal,0,pose.tilt,1,0,0);
+        Matrix.rotateM(animationLocal,0,pose.twist,0,0,1);
+        Matrix.translateM(animationLocal,0,0,-RunnerPose.PIVOT,0);
         Matrix.multiplyMM(animatedRoot, 0, rootMatrix, 0, animationLocal, 0);
         this.rootMatrix = animatedRoot;
         if (skin==SkinCatalog.Id.PASSION_FRUIT) {
@@ -288,17 +278,14 @@ final class FruitRenderer {
         for(int side=-1;side<=1;side+=2) {
             // Opposite arm and leg swing. The planted foot stays low on the return stroke.
             float swing=side*CharacterAnimation.swing(phase,0);
-            float leg=(stack?.145f:.208f)*side;
-            float footZ=swing*(running?.33f*stride:.035f)
-                    + jump*side*(.275f-.16f*high)*(1f-.7f*descent)+.23f*tuck;
-            float lift=.20f*stride*Math.max(0,side*(float)Math.cos(phase))
-                    + jump*(.18f+.086f*side+.105f*high)*(1f-.65f*descent)+.39f*tuck;
+            pose.foot(side,phase,stack,running);
+            float leg=pose.leg, lift=pose.lift, footZ=pose.footZ;
             float foot=.125f+lift;
             float knee=.30f+lift*.68f;
             float kneeZ=.08f+footZ*.58f+.16f*jump+.18f*tuck;
             drawSegment(cord,leg*.8f,.48f,0,leg,knee,kneeZ,.093f);
             drawSegment(cord,leg,knee,kneeZ,leg,foot,footZ,.083f);
-            drawLocalMesh(accent,leg,foot,footZ+.065f,stack?.217f:.265f,.215f,.344f,0);
+            drawLocalMesh(accent,leg,foot,footZ+.065f,pose.footWidth,RunnerPose.FOOT_HEIGHT,RunnerPose.FOOT_DEPTH,0);
             // Spread for balance, then reach overhead as the held jump gains height.
             float hand=side*(x+.138f+jump*(.19f-.29f*high+.08f*descent)-.13f*tuck);
             float elbow=side*(x+.107f+.10f*jump-.02f*tuck);
