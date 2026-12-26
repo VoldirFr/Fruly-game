@@ -7,6 +7,7 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 javac -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/CharacterAnimation.java" \
+    "$ROOT/app/src/main/java/fruly/game/TipMotion.java" \
     "$ROOT/app/src/main/java/fruly/game/RunnerPose.java" \
     "$ROOT/app/src/main/java/fruly/game/ShakerShape.java" \
     "$ROOT/app/src/main/java/fruly/game/MatchaProduct.java" \

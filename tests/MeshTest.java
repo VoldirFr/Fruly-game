@@ -122,6 +122,31 @@ public final class MeshTest {
     private static void testPour() throws Exception {
         GlassPour pour = new GlassPour();
         GlassPour.Flow flow = new GlassPour.Flow(pour);
+        GlassPour.Jet jet=new GlassPour.Jet();
+        int flowing=0;
+        for(int tick=110;tick<=225;tick++) {
+            float t=tick*.01f;
+            pour.pose(TipMotion.angle(t));
+            check(Math.abs(pour.z-GlassPour.SCALE*.27f*pour.cos-
+                    (GlassPour.Z-GlassPour.SCALE*.27f))<.0001f,"pivot stays planted");
+            Mesh stream=jet.update(flow,pour,t);
+            if(stream!=null) {
+                flowing++;
+                validateMesh("pouring sheet",stream);
+                FloatBuffer data=buffer(stream);
+                boolean onTrack=true;
+                for(int i=0;i<count(stream);i++) {
+                    onTrack &= Math.abs(data.get(i*10))<2.31f && data.get(i*10+1)>0 &&
+                            data.get(i*10+2)>1.7f && data.get(i*10+2)<GlassPour.Z;
+                }
+                check(onTrack,"water stream on the centre lane behind the fruit");
+            }
+            if(jet.impact>0) check(jet.landingZ>=2.2f && jet.landingZ<3.6f,"splash on board");
+        }
+        check(flowing>55,"sustained pour");
+        pour.pose(TipMotion.REST);
+        check(Math.abs(pour.y+GlassPour.SCALE*(.85f*pour.cos-.35f*pour.sin)-.018f)<.001f,
+                "outer lip settles on table");
         float previous=0;
         for(int i=100;i<=230;i++) {
             float landed=flow.landed(i*.01f);
@@ -153,7 +178,7 @@ public final class MeshTest {
             check(level,"horizontal free surface");
             if(pour.remaining<1f) {
                 check(Math.abs(pour.y+GlassPour.SCALE*pour.level-pour.lipY)<.001f,"water touches lip");
-                check(Math.abs(pour.lipX-pour.drift())<2.1f,"jet hits table");
+                check(pour.lipZ-pour.drift()>2.19f && pour.lipZ-pour.drift()<GlassPour.Z,"jet hits table");
             }
         }
     }

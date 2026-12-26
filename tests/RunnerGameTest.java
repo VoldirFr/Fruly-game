@@ -827,7 +827,7 @@ public final class RunnerGameTest {
             game.updateIntro(0.05f);
         }
         check(game.getState() == RunnerGame.State.RUNNING, "intro hands over to running");
-        check(game.getGlassAngle() == 105f, "glass tip angle is capped");
+        check(game.getGlassAngle() == TipMotion.REST, "glass tip angle is capped");
         check(game.getWaterZ() <= 2.3f, "water follows behind the strawberry");
         check(game.getIntroTime() >= 4.6f, "intro has a readable duration");
         check(game.getStepCount() == 0, "intro does not increment step score");

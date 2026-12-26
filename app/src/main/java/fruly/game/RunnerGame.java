@@ -440,8 +440,7 @@ final class RunnerGame {
         introTime += delta;
         elapsed += delta;
         runPhase += delta * 5f;
-        float tip = clamp((introTime-.55f)/1.95f,0f,1f);
-        glassAngle = 105f*tip*tip*(3f-2f*tip);
+        glassAngle = TipMotion.angle(introTime);
         if (introTime > 1.4f) {
             waterZ = Math.max(2.2f, 3.4f - (introTime - 1.4f) * 0.8f);
         }

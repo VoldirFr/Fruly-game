@@ -38,7 +38,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "    float d=world.z-uFlood.y;\n" +
             "    float ripple=.052*sin(world.z*2.9+uFlood.z+world.x*2.6)+.025*sin(world.x*5.-uFlood.z+world.z*1.6);\n" +
             "    float lip=smoothstep(0.,.85,d);\n" +
-            "    world.y=mix(.018,world.y+uFlood.x*ripple,lip);\n" +
+            "    world.y=mix(.018,max(.012,world.y+uFlood.x*ripple),lip);\n" +
             "  }\n" +
             "  vTrackZ = world.z;\n" +
             "  gl_Position = uViewProjection * world;\n" +
@@ -56,7 +56,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "  vRim = pow(1.0 - max(dot(viewNormal, viewDirection), 0.0), 2.0);\n" +
             "  vLight = 0.60 + 0.40 * diffuse;\n" +
             "  vLocal=aPosition.xyz; vNormal=normal; vFacing=dot(viewNormal,viewDirection);\n" +
-            "  if(uFruit < -3.5) vLocal=viewPosition.xyz*viewNormalMatrix;\n" +
+            "  if(uFruit < -3.5 && uFruit > -4.5) vLocal=viewPosition.xyz*viewNormalMatrix;\n" +
             "  vColor = aColor;\n" +
             "  if(uFlood.x>0.) {\n" +
             "    float wash=.5+.3*sin(world.x*3.+world.z*1.6+uFlood.z)+.2*cos(world.z*3.1-world.x);\n" +
@@ -66,6 +66,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private static final String FRAGMENT_SHADER =
             "precision mediump float;\n" + FruitShader.FRAGMENT + CupPrint.GLSL +
+            "uniform float uTime, uEdge;\n" +
             "uniform float uWaterCut;\n" +
             "uniform float uAlpha;\n" +
             "varying vec4 vColor;\n" +
@@ -76,6 +77,31 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying float vRim;\n" +
             "void main() {\n" +
             "  if (vTrackZ >= uWaterCut) discard;\n" +
+            "  if(uFruit < -6.5) {\n" +
+            "    float d=max(0.,vTrackZ-uEdge);\n" +
+            "    float x=vLocal.x;\n" +
+            "    float curl=.06*sin(3.2*x+uTime*4.)+.037*sin(x*6.-3.*uTime);\n" +
+            "    float lip=d-.10-curl;\n" +
+            "    float light=sin(x*3.+d*4.+uTime*3.)+.55*cos(x*5.-d*3.+uTime*2.);\n" +
+            "    float glint=smoothstep(1.28,1.52,light);\n" +
+            "    vec3 c=mix(vec3(.015,.51,.79),vec3(.18,.86,.86),.56+.25*light);\n" +
+            "    float froth=1.-smoothstep(.0,.105,abs(lip));\n" +
+            "    froth+=.66*(1.-smoothstep(.01,.048,abs(lip-.22-.06*light)))*smoothstep(-.4,.48,light);\n" +
+            "    c=mix(c,vec3(.86,1.,1.),min(1.,froth+.5*glint));\n" +
+            "    gl_FragColor=vec4(c,uAlpha*smoothstep(-.1,.005,lip));return;\n" +
+            "  }\n" +
+            "  if(uFruit < -4.5) {\n" +
+            "    float edge=pow(1.-clamp(abs(vFacing),0.,1.),2.);\n" +
+            "    float shine=smoothstep(.957,.995,abs(sin(vNormal.x*5.+vNormal.z*2.)));\n" +
+            "    if(uFruit < -5.5) {\n" +
+            "      float rim=step(.845,vLocal.y)+1.-smoothstep(.0,.019,vLocal.y);\n" +
+            "      gl_FragColor=vec4(.74,.95,1.,uAlpha*(.032+.21*edge+.092*shine+.41*rim));return;\n" +
+            "    }\n" +
+            "    float wave=.5+.5*sin(vLocal.y*15.+uTime*4.+vLocal.z*6.);\n" +
+            "    vec3 c=mix(vec3(.015,.46,.76),vec3(.15,.83,.94),.34+.23*wave+.39*vNormal.y);\n" +
+            "    c=mix(c,vec3(.82,1.,1.),min(1.,edge*.6+shine*.31+step(.98,vNormal.y)*.45));\n" +
+            "    gl_FragColor=vec4(c,uAlpha*(.64+.32*edge));return;\n" +
+            "  }\n" +
             "  if(uFruit < -3.5) {\n" +
             "    float t=smoothstep(-.06,.55,normalize(vLocal).y);\n" +
             "    gl_FragColor=vec4(mix(vec3(1.,.927,.745),vec3(.306,.74,.925),t),1.); return;\n" +
@@ -153,7 +179,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh waterFoam;
     private Mesh matchaFoam;
     private Mesh glass;
-    private Mesh stream, dropMesh;
+    private Mesh orange, dropMesh;
+    private int timeHandle,edgeHandle;
     private Mesh[] croutons;
     private static final float BOARD_WIDTH = RunnerGame.TRACK_WIDTH+.82f;
 
@@ -237,7 +264,13 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         waterFoam = Mesh.sphere(12, 8, 0xE7F7FF);
         matchaFoam = Mesh.sphere(12, 8, 0xC9F7D4);
         glass = Mesh.glass();
-        stream = Mesh.cylinderY(14,.5f,1f,0x45C9EF);
+        Mesh.Batch citrus=new Mesh.Batch();
+        citrus.oval(0,0,0,1.4f,1.33f,1.41f,0xFF8814);
+        citrus.disc(0,.61f,0,.063f,.19f,0x7C4D24);
+        citrus.oval(.26f,.75f,0,.61f,.15f,.31f,0x66BF33);
+        orange=citrus.build();
+        timeHandle=GLES20.glGetUniformLocation(program,"uTime");
+        edgeHandle=GLES20.glGetUniformLocation(program,"uEdge");
         dropMesh = Mesh.sphere(12,8,0x54CDEB);
         croutons = new Mesh[]{Mesh.crouton(7),Mesh.crouton(31)};
         lastFrameNanos = 0L;
@@ -282,6 +315,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             return;
         }
         GLES20.glUseProgram(program);
+        GLES20.glUniform1f(timeHandle,elapsed);
         updateCamera();
         setViewUniforms(view, viewProjection);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
@@ -681,14 +715,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         float radius=(float)Math.sqrt(fraction);
         float spread=intro ? radius*(.48f+.52f*CharacterAnimation.smoothStep((t-1.54f)/1.25f)) : 1f;
         float width=(BOARD_WIDTH-2f*RAIL_WIDTH)*spread;
-        float center=intro ? -2.01f*(1-spread) : 0f;
-        float front=intro ? GlassPour.Z+(game.getWaterZ()-GlassPour.Z)*spread : game.getWaterZ();
+        float center=0;
+        float front=intro ? 3.04f+(game.getWaterZ()-3.04f)*spread : game.getWaterZ();
         float length=radius*(.29f+.71f*spread);
         float depth=fraction/(spread*length);
         float base=.06f*depth-.025f;
         boolean flooding=state==RunnerGame.State.GAME_OVER;
         float rise=flooding ? game.floodRise() : 0f;
         GLES20.glDepthMask(false);
+        GLES20.glUniform1f(edgeHandle,front);
+        GLES20.glUniform1f(materialHandle,-7);
         if (flooding) {
             base+=.76f*rise;
             // Each water patch shares its lateral bounds and Z limits with one plank.
@@ -709,16 +745,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             Matrix.setIdentityM(model, 0);
             Matrix.translateM(model,0,center,base,front);
             Matrix.scaleM(model,0,width/7.5f,1f,length);
-            drawMesh(water,model,.82f);
+            GLES20.glUniform3f(floodHandle,.58f*radius,front,elapsed*4.5f);
+            drawMesh(water,model,.85f);
+            GLES20.glUniform3f(floodHandle,0,0,0);
         }
+        GLES20.glUniform1f(materialHandle,0);
         if (rise>0) drawWake(base, rise);
-        for(int index=0;index<4;index++) {
-            float waveZ=front+(.12f+index*.32f+.1f*(float)Math.sin(elapsed*4f+index*1.4f))*(flooding ? 1f : length);
-            float waveX=center+.022f*index*spread*(float)Math.sin(elapsed*2.3f+index);
-            drawCubeAlpha(waterFoam,waveX,(flooding ? .018f+(base+.037f)*CharacterAnimation.smoothStep((waveZ-front)/.85f) : base+.055f),waveZ,
-                    width*(1f-index*.07f),.045f*radius,.09f*radius,
-                    (float)Math.sin(elapsed*2f+index)*.08f,.75f);
-        }
         GLES20.glDepthMask(true);
     }
 
@@ -738,64 +770,66 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private final GlassPour pour = new GlassPour();
     private final GlassPour.Flow flow = new GlassPour.Flow(pour);
 
+    private final GlassPour.Jet jet=new GlassPour.Jet();
+
     private void drawGlass() {
         if (game.getState()!=RunnerGame.State.INTRO) return;
         float t=game.getIntroTime();
         if (t>3.15f) return;
         pour.pose(game.getGlassAngle());
-        float z=GlassPour.Z+Math.max(0,t-2.2f)*4f;
+        float slide=Math.max(0,t-2.2f)*4f;
         float scale=GlassPour.SCALE;
         float fade=1-CharacterAnimation.smoothStep((t-2.45f)/.70f);
+        drawOrange(t);
         GLES20.glDepthMask(false);
-        drawCubeAlpha(playerShadow, .55f, .012f, z, 2.45f+pour.sin, .02f, 2.1f, 0, .22f*fade);
+        drawCubeAlpha(playerShadow,0,.012f,pour.z+slide-1.83f*pour.sin,
+                2.68f,.02f,2.38f+1.6f*pour.sin,0,.26f*fade);
         Matrix.setIdentityM(playerRoot,0);
-        Matrix.translateM(playerRoot,0,pour.x,pour.y,z);
+        Matrix.translateM(playerRoot,0,0,pour.y,pour.z+slide);
+        // Map the local tilt plane onto the track: local -X becomes world -Z.
+        Matrix.rotateM(playerRoot,0,-90,0,1,0);
         Matrix.rotateM(playerRoot,0,game.getGlassAngle(),0,0,1);
         Matrix.scaleM(playerRoot,0,scale,scale,scale);
         Mesh liquid=pour.liquid();
-        if(liquid!=null) drawMesh(liquid,playerRoot,.78f);
-        drawMesh(glass,playerRoot,.21f*fade);
+        GLES20.glUniform1f(materialHandle,-5);
+        if(liquid!=null) drawMesh(liquid,playerRoot,.81f);
+        GLES20.glUniform1f(materialHandle,-6);
+        drawMesh(glass,playerRoot,fade);
+        GLES20.glUniform1f(materialHandle,0);
         drawPourStream(t);
         GLES20.glDepthMask(true);
     }
 
+    private void drawOrange(float t) {
+        float dt=t-TipMotion.HIT;
+        if(dt>1.1f) return;
+        // A fruit falls from the side, strikes the rear rim and bounces off.
+        float x=1.57f+(dt<0?-5.7f:2.9f)*dt;
+        float z=GlassPour.Z+1.48f+(dt<0?-2.8f:.74f)*dt;
+        float y=3.48f+(dt<0?-9f:2.1f)*dt-9f*dt*dt;
+        Matrix.setIdentityM(model,0);
+        Matrix.translateM(model,0,x,y,z);
+        Matrix.rotateM(model,0,23f-208f*dt,0,0,1);
+        drawMesh(orange,model);
+    }
+
     private void drawPourStream(float time) {
         if(time<GlassPour.Flow.BEGIN || time>2.25f) return;
-        float impact=0f, landingX=0f;
-        for(int i=1;i<GlassPour.Flow.COUNT;i++) {
-            if(flow.amount[i]<=0f) continue;
-            float age=time-GlassPour.Flow.BEGIN-i*GlassPour.Flow.DT;
-            float flight=flow.flight[i];
-            if(age>flight && age<flight+.095f) {
-                impact+=flow.amount[i];
-                landingX+=flow.amount[i]*(flow.x[i]-flow.drift[i]);
-            }
-            if(age>=flight || age<=-GlassPour.Flow.DT || flight<=0f) continue;
-            float u=Math.max(0,age)/flight;
-            float v=Math.min(1,(age+GlassPour.Flow.DT)/flow.flight[i-1]);
-            float x=flow.x[i]-flow.drift[i]*u;
-            float y=flow.y[i]-(flow.y[i]-.055f)*u*u;
-            if(age<0) { x=pour.lipX; y=pour.lipY; }
-            float nextX=flow.x[i-1]-flow.drift[i-1]*v;
-            float nextY=flow.y[i-1]-(flow.y[i-1]-.055f)*v*v;
-            float dx=x-nextX, dy=y-nextY;
-            float len=(float)Math.hypot(dx,dy);
-            float width=Math.min(.57f,(float)Math.sqrt(.91f*flow.amount[i]/Math.max(.055f,len)));
+        Mesh sheet=jet.update(flow,pour,time);
+        if(sheet!=null) {
+            GLES20.glUniform1f(materialHandle,-5);
             Matrix.setIdentityM(model,0);
-            Matrix.translateM(model,0,nextX,nextY,GlassPour.Z);
-            Matrix.rotateM(model,0,-(float)Math.toDegrees(Math.atan2(dx,dy)),0,0,1);
-            Matrix.scaleM(model,0,width,len+.024f,width);
-            drawMesh(stream,model,.87f);
+            drawMesh(sheet,model,.87f);
+            GLES20.glUniform1f(materialHandle,0);
         }
-        if(impact<=0) return;
-        float x=landingX/impact;
-        float energy=Math.min(1f,impact*6f);
-        for(int i=0;i<14;i++) {
+        if(jet.impact<=0) return;
+        float energy=Math.min(1f,jet.impact*6f);
+        for(int i=0;i<24;i++) {
             float u=(time*2.9f+i*.38197f)%1f;
-            float r=.13f+.42f*u, size=(.105f-.06f*u)*energy;
+            float r=.19f+.75f*u, size=(.148f-.087f*u)*energy;
             drawCubeAlpha(i%3==0?waterFoam:dropMesh,
-                    x+r*(float)Math.sin(i*2.4),.065f+1.1f*u*(1-u)*energy,
-                    GlassPour.Z+r*(float)Math.cos(i*2.4),size,1.3f*size,size,0,.92f);
+                    r*(float)Math.sin(i*2.4),.09f+1.9f*u*(1-u)*energy,
+                    jet.landingZ+r*(float)Math.cos(i*2.4),size,1.52f*size,size,0,.92f);
         }
     }
 

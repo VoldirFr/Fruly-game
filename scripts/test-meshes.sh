@@ -17,6 +17,7 @@ mkdir -p "$BUILD_DIR"
 javac -cp "$ANDROID_JAR" -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/ShakerShape.java" \
     "$ROOT/app/src/main/java/fruly/game/CharacterAnimation.java" \
+    "$ROOT/app/src/main/java/fruly/game/TipMotion.java" \
     "$ROOT/app/src/main/java/fruly/game/SkinCatalog.java" \
     "$ROOT/app/src/main/java/fruly/game/FruitBody.java" \
     "$ROOT/app/src/main/java/fruly/game/ArmMesh.java" \

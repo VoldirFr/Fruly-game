@@ -68,7 +68,7 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 - Les plans de travail latéraux accueillent un évier à deux bacs, une plaque à quatre foyers avec sa hotte, une planche de légumes et six seaux Früly empilés sur trois niveaux. Les meubles hauts laissent des ouvertures pour la hotte, le robinet et la pyramide.
 - La caméra contourne le fruit en restant dans l’allée centrale. Les tests contrôlent le dégagement par rapport aux meubles et aux luminaires toutes les 10 ms pendant l’introduction.
 - L’introduction, la course et la défaite partagent la même vue pour la cuisine et la piste. La caméra suit légèrement les changements de voie et conserve le cadrage de course (y = 4,2 et z = 9,4).
-- Le verre bascule avec une surface libre horizontale. Le volume retenu dépend de son inclinaison. Le jet suit une trajectoire balistique et la nappe grandit à mesure que le liquide atteint la table.
+- Une orange heurte le verre, qui pivote vers la piste autour du bord de sa base. Son inclinaison finale correspond au contact des deux bords avec la table. Le niveau reste horizontal. Le jet continu suit les volumes quittant le bord du verre et la nappe grandit au rythme des impacts.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
 - Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** des paramètres.
 

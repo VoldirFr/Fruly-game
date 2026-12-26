@@ -7,16 +7,16 @@ final class GlassPour {
     private static final float INITIAL = (float)(Math.PI*.567/3 *
             (.24*.24 + .24*(.24+.567*SLOPE) + Math.pow(.24+.567*SLOPE,2)));
     float remaining;
-    static final float Z = 3.35f;
-    float sin, cos, x, y, lipX, lipY, level;
+    static final float Z = 7.3f;
+    float sin, cos, z, y, lipZ, lipY, level;
 
     void pose(float degrees) {
         sin = (float)Math.sin(Math.toRadians(degrees));
         cos = (float)Math.cos(Math.toRadians(degrees));
         // Roll on the lower rim until the outer lip touches the table.
-        x = .84f + 1.37f*sin;
+        z = Z - SCALE*.27f*(1-cos);
         y = .018f + SCALE*Math.max(.27f*sin, .35f*sin-.85f*cos);
-        lipX = x - SCALE*(.32f*cos + .85f*sin);
+        lipZ = z - SCALE*(.32f*cos + .85f*sin);
         lipY = y + SCALE*(.85f*cos - .32f*sin);
         float rim = .85f*cos-.32f*sin;
         float capacity = volume(rim);
@@ -62,16 +62,15 @@ final class GlassPour {
     static final class Flow {
         static final int COUNT=96;
         static final float DT=.01f, BEGIN=1.12f;
-        final float[] amount=new float[COUNT], x=new float[COUNT], y=new float[COUNT];
+        final float[] amount=new float[COUNT], z=new float[COUNT], y=new float[COUNT];
         final float[] drift=new float[COUNT], flight=new float[COUNT];
 
         Flow(GlassPour glass) {
             float previous=1f;
             for(int i=0;i<COUNT;i++) {
                 float t=BEGIN+i*DT;
-                float u=(t-.55f)/1.95f;
-                glass.pose(105f*u*u*(3-2*u));
-                x[i]=glass.lipX;
+                glass.pose(TipMotion.angle(t));
+                z[i]=glass.lipZ;
                 y[i]=glass.lipY;
                 drift[i]=glass.drift();
                 flight[i]=(float)Math.sqrt(Math.max(0,y[i]-.055f)/40f);
@@ -91,8 +90,81 @@ final class GlassPour {
 
     }
 
+    // Adjacent cross sections share their vertices. A single ribbon of moving
+    // water replaces the stack of independently oriented cylinders.
+    static final class Jet {
+        static final int SIDES=12;
+        private final float[][] rings=new float[Flow.COUNT+1][6];
+        private final float[] data=new float[Flow.COUNT*SIDES*6*10];
+        private final Mesh mesh=new Mesh(data);
+        private int index;
+        float impact, landingZ;
+
+        Mesh update(Flow flow,GlassPour glass,float time) {
+            impact=landingZ=0;
+            int n=0;
+            for(int i=Flow.COUNT-1;i>=1;i--) {
+                float age=time-Flow.BEGIN-i*Flow.DT;
+                if(flow.amount[i]<=0 || age< -Flow.DT) continue;
+                float flight=flow.flight[i];
+                if(age>=flight && age<flight+.12f) {
+                    impact+=flow.amount[i];
+                    landingZ+=flow.amount[i]*(flow.z[i]-flow.drift[i]);
+                }
+                if(age>=flight) continue;
+                float u=Math.max(0,age/flight);
+                float y=age<0?glass.lipY:flow.y[i]-(flow.y[i]-.055f)*u*u;
+                float z=age<0?glass.lipZ:flow.z[i]-flow.drift[i]*u;
+                section(n++,y,z,flow.amount[i],u);
+                if(i==1 || flow.amount[i-1]<=0 || age+Flow.DT>=flow.flight[i-1]) {
+                    float v=Math.min(1,(age+Flow.DT)/Math.max(.001f,flow.flight[i-1]));
+                    section(n++,flow.y[i-1]-(flow.y[i-1]-.055f)*v*v,
+                            flow.z[i-1]-flow.drift[i-1]*v,flow.amount[i],v);
+                    break;
+                }
+            }
+            if(impact>0) landingZ/=impact;
+            if(n<2) return null;
+            for(int i=0;i<n;i++) {
+                float[] a=rings[Math.max(0,i-1)], b=rings[Math.min(n-1,i+1)], r=rings[i];
+                float dy=b[0]-a[0],dz=b[1]-a[1],len=(float)Math.hypot(dy,dz);
+                float step=len/(i>0 && i<n-1?2:1);
+                // Area proportional to volume per unit length, wider at the lip.
+                float radius=Math.min(.39f,(float)Math.sqrt(r[2]*INITIAL*SCALE*SCALE*SCALE/
+                        (Math.PI*Math.max(.024f,step))));
+                float aspect=1.65f-.62f*r[3];
+                r[2]=radius*aspect;
+                r[3]=radius/aspect;
+                // The newest ring may coincide with the lip on an exact sample tick.
+                r[4]=len>1e-6f?dz/len:0; r[5]=len>1e-6f?-dy/len:1;
+            }
+            index=0;
+            for(int i=1;i<n;i++) for(int j=0;j<SIDES;j++) {
+                vertex(i-1,j);vertex(i,j);vertex(i,j+1);
+                vertex(i-1,j);vertex(i,j+1);vertex(i-1,j+1);
+            }
+            // Collapse unused triangles without leaving invalid normals.
+            for(int k=index;k<data.length;k+=10) System.arraycopy(data,0,data,k,10);
+            mesh.updateVertices(data);
+            return mesh;
+        }
+        private void section(int i,float y,float z,float amount,float u) {
+            float[] r=rings[i];
+            r[0]=y; r[1]=z; r[2]=amount; r[3]=u;
+        }
+        private void vertex(int i,int j) {
+            double a=2*Math.PI*j/SIDES;
+            float[] r=rings[i];
+            float c=(float)Math.cos(a),s=(float)Math.sin(a);
+            data[index++]=c*r[2]; data[index++]=Math.max(.028f,r[0]+s*r[3]*r[4]);
+            data[index++]=r[1]+s*r[3]*r[5];
+            data[index++]=c; data[index++]=s*r[4]; data[index++]=s*r[5];
+            data[index++]=.14f;data[index++]=.78f;data[index++]=.94f;data[index++]=1;
+        }
+    }
+
     float drift() {
-        return Math.max(0, Math.min(.39f*lipY,lipX+2.01f));
+        return Math.max(0, Math.min(.42f*lipY,lipZ-2.22f));
     }
 
     // Sample the submerged part of the inner wall. The upper ring stays level
