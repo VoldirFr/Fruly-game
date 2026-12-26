@@ -155,6 +155,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh kitchenTile;
     private Mesh kitchenJar;
     private Mesh kitchenBurner;
+    private Mesh sink, hob, board, stackedBucket, counterSlab;
+    private final IntroCamera introCamera = new IntroCamera();
     private Mesh water, floodTile;
     private Mesh incomingWave;
     private Mesh incomingMatchaWave;
@@ -231,6 +233,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         particlePink = Mesh.sphere(12, 8, 0xF3A0A8);
         fruitRenderer = new FruitRenderer(playerSkin, materialHandle);
         playerShadow = Mesh.sphere(20, 12, 0x203B3A);
+        sink = Kitchen.sink();
+        hob = Kitchen.stove();
+        board = Kitchen.vegetables();
+        stackedBucket = Mesh.fruitBucket(false);
+        counterSlab = Mesh.cube(0xFFC875);
         kitchenFloor = Mesh.cube(0x92BBA7);
         kitchenWall = Mesh.cube(0xFFECC6);
         kitchenCeiling = Mesh.cube(0x6BA78A);
@@ -361,31 +368,9 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void updateIntroCamera() {
-        float time = Math.max(0f, Math.min(1f, (game.getIntroTime() - 1.95f) / 2.35f));
-        float eased = time * time * (3f - 2f * time);
-        float startAngle = (float) Math.atan2(3.45f, -6.8f);
-        float angle = startAngle * (1f - eased);
-        float radius = 7.63f + (RunnerGame.CAMERA_Z - 7.63f) * eased;
-        float centerX = game.getPlayerX() * 0.32f;
-        float cameraX = centerX + (float) Math.sin(angle) * radius;
-        float cameraZ = RunnerGame.PLAYER_Z + (float) Math.cos(angle) * radius;
-        float cameraY = 2.85f + (RunnerGame.CAMERA_Y - 2.85f) * eased;
-        float lookX = 0.05f + (centerX * 0.70f - 0.05f) * eased;
-        float lookY = 1.62f + (RunnerGame.CAMERA_LOOK_Y - 1.62f) * eased;
-        float lookZ = 2f + (RunnerGame.CAMERA_LOOK_Z - 2f) * eased;
-        Matrix.setLookAtM(
-                view,
-                0,
-                cameraX,
-                cameraY,
-                cameraZ,
-                lookX,
-                lookY,
-                lookZ,
-                0f,
-                1f,
-                0f
-        );
+        introCamera.update(game.getIntroTime(),game.getPlayerX());
+        Matrix.setLookAtM(view,0,introCamera.x,introCamera.y,introCamera.z,
+                introCamera.lookX,introCamera.lookY,introCamera.lookZ,0f,1f,0f);
         Matrix.multiplyMM(viewProjection, 0, projection, 0, view, 0);
     }
 
@@ -425,10 +410,22 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         }
         drawKitchenCabinets();
         drawKitchenBackdrop();
+        drawCube(sink,6.25f,1.14f,Kitchen.SINK_Z,1,1,1,0);
+        drawCube(hob,-6.25f,1.14f,Kitchen.STOVE_Z,1,1,1,0);
+        drawCube(board,-6.18f,1.14f,-8.7f,1,1,1,0);
+        GLES20.glUniform1f(materialHandle,-2f);
+        for (int tier=0;tier<3;tier++) {
+            for (int i=0;i<3-tier;i++) {
+                float j=i-(2-tier)*.5f;
+                drawCube(tier==2?fruitBucket:stackedBucket,
+                        6.16f+.41f*j,1.14f+tier*.824f,Kitchen.STACK_Z+.88f*j,1,1,1,-65f);
+            }
+        }
+        GLES20.glUniform1f(materialHandle,0f);
         // Rounded herb planters on the side counters, outside the playable lanes.
         for(int side=-1;side<=1;side+=2) {
-            for(int i=0;i<4;i++) {
-                float x=side*5.58f, z=-5.4f-i*9f+side*2;
+            for(int i=0;i<3;i++) {
+                float x=side*5.58f, z=-22f-i*9f+side*2;
                 drawCylinder(saltBody,x,1.14f,z,.58f,.52f,.58f);
                 drawCylinder(pepperBody,x,1.62f,z,.44f,.05f,.44f);
                 for(int leaf=-1;leaf<=1;leaf++) {
@@ -484,22 +481,32 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 0.18f, 0.18f, KITCHEN_DEPTH, 0f);
     }
 
+    private void counterSection(float x,float start,float end) {
+        drawCube(counterSlab,x,1.05f,(start+end)*.5f,2.5f,.18f,end-start,0);
+    }
+
+    private void upperSection(int side,float start,float end) {
+        float middle=(start+end)*.5f;
+        drawCube(kitchenCabinet,side*6.45f,3.25f,middle,1.8f,1.5f,end-start,0);
+        drawCube(kitchenCounterEdge,side*5.52f,2.48f,middle,.10f,.10f,end-start,0);
+    }
+
     private void drawKitchenCabinets() {
         for (int side = -1; side <= 1; side += 2) {
             float baseX = side * 6.25f;
-            float upperX = side * 6.45f;
             drawCube(kitchenDark, baseX, 0.08f, KITCHEN_CENTER_Z,
                     2.3f, 0.16f, KITCHEN_DEPTH, 0f);
             drawCube(kitchenCabinet, baseX, 0.45f, KITCHEN_CENTER_Z,
                     2.3f, 1.1f, KITCHEN_DEPTH, 0f);
-            drawCube(kitchenCounter, baseX, 1.05f, KITCHEN_CENTER_Z,
-                    2.5f, 0.18f, KITCHEN_DEPTH, 0f);
+            if (side>0) {
+                counterSection(baseX,KITCHEN_BACK_Z,Kitchen.SINK_Z-Kitchen.SINK_HALF);
+                counterSection(baseX,Kitchen.SINK_Z+Kitchen.SINK_HALF,KITCHEN_FRONT_Z);
+            } else counterSection(baseX,KITCHEN_BACK_Z,KITCHEN_FRONT_Z);
             drawCube(kitchenCounterEdge, side * 5f, 1.16f, KITCHEN_CENTER_Z,
-                    0.10f, 0.10f, KITCHEN_DEPTH, 0f);
-            drawCube(kitchenCabinet, upperX, 3.25f, KITCHEN_CENTER_Z,
-                    1.8f, 1.5f, KITCHEN_DEPTH, 0f);
-            drawCube(kitchenCounterEdge, side * 5.52f, 2.48f, KITCHEN_CENTER_Z,
-                    0.10f, 0.10f, KITCHEN_DEPTH, 0f);
+                    .10f,.10f,KITCHEN_DEPTH,0f);
+            // Leave an open bay for the extractor, tap and stack.
+            upperSection(side,KITCHEN_BACK_Z,-17f);
+            upperSection(side,side>0?-7f:-13f,KITCHEN_FRONT_Z);
         }
         for (int end = 0; end < 2; end++) {
             float wallZ = end == 0 ? KITCHEN_BACK_Z : KITCHEN_FRONT_Z;
@@ -528,6 +535,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                         0.06f, 0.78f, 2.8f, 0f);
                 drawCube(kitchenMetal, side * 4.99f, 0.65f, doorZ + 0.8f,
                         0.06f, 0.06f, 0.35f, 0f);
+                if (doorZ>-18f && doorZ<(side>0?-6f:-12f)) continue;
                 drawCube(doorMesh, side * 5.52f, 3.25f, doorZ,
                         0.06f, 1.15f, 2.8f, 0f);
                 drawCube(kitchenMetal, side * 5.43f, 3.15f, doorZ + 0.8f,
@@ -586,8 +594,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         drawCylinder(kitchenJar, -1.2f, 1.23f, KITCHEN_BACK_Z + 1f, 1f);
         drawCylinder(kitchenJar, 1.2f, 1.23f, KITCHEN_BACK_Z + 1f, 1f);
         drawCylinder(kitchenJar, -6.1f, 1.14f, -32f, 1f);
-        drawCylinder(kitchenJar, 6.1f, 1.14f, -20f, 1f);
-        drawCylinder(kitchenJar, -6.1f, 1.14f, -8f, 1f);
         drawCylinder(kitchenJar, 6.1f, 1.14f, 4f, 1f);
     }
 

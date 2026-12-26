@@ -64,8 +64,8 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 ## Cuisine, poursuite et intro
 
 - Le bois utilise une palette neutre et universelle, avec des tons clairs peu saturés.
-- Une **grande cuisine fixe, immobile et colorée** sert de fond : sol bleu, murs jaunes, placards turquoise et terracotta, plans dorés, carrelage corail, bocaux colorés, fenêtre, réfrigérateur, cuisinière, foyers et hotte. Elle n’est plus régénérée avec la distance et utilise son propre repère caméra ; seule la table et les éléments du jeu défilent.
-- Le **plan de travail forme un anneau continu** sur les côtés et au fond. Des placards bas avec portes et poignées soutiennent les plans, et des placards hauts continus sont installés au-dessus. Les murs, le plafond et les poteaux des quatre coins se rejoignent sans modules isolés.
+- Les plans de travail latéraux accueillent un évier à deux bacs, une plaque à quatre foyers avec sa hotte, une planche de légumes et six seaux Früly empilés sur trois niveaux. Les meubles hauts laissent des ouvertures pour la hotte, le robinet et la pyramide.
+- La caméra contourne le fruit en restant dans l’allée centrale. Les tests contrôlent le dégagement par rapport aux meubles et aux luminaires toutes les 10 ms pendant l’introduction.
 - Le brouillard utilise maintenant la **distance monde** et reste léger uniquement au loin. Le fond bleu-vert et le plafond évitent l’ancien rendu blanc et pâle qui touchait toute la scène.
 - Dès le clic sur **Jouer**, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
 - Le verre bascule avec une surface libre horizontale. Le volume retenu dépend de son inclinaison. Le jet suit une trajectoire balistique et la nappe grandit à mesure que le liquide atteint la table.

@@ -8,6 +8,7 @@ public final class RunnerGameTest {
     public static void main(String[] args) {
         testLanes();
         testCameraPlacement();
+        testIntroClearance();
         testJumpAndLanding();
         testRefreshRates();
         testChargedJumpHigher();
@@ -74,6 +75,25 @@ public final class RunnerGameTest {
         check(game.getTargetLane() == 2, "right boundary");
         check(RunnerGame.laneX(0) == -1.35f, "outer left lane position");
         check(RunnerGame.laneX(2) == 1.35f, "outer right lane position");
+    }
+
+    private static void testIntroClearance() {
+        IntroCamera camera = new IntroCamera();
+        for (int lane=0;lane<RunnerGame.LANE_COUNT;lane++) {
+            float x=RunnerGame.laneX(lane);
+            float maxX=0,maxY=0,shortest=Float.MAX_VALUE;
+            for (int tick=0;tick<=460;tick++) {
+                camera.update(tick*.01f,x);
+                maxX=Math.max(maxX, Math.abs(camera.x));
+                maxY=Math.max(maxY, camera.y);
+                shortest=Math.min(shortest,(float)Math.hypot(camera.x-camera.lookX,camera.z-camera.lookZ));
+            }
+            check(maxX+.25f<5.4f, "near plane clears upper cupboards");
+            check(maxY+.25f<5.18f, "camera clears ceiling lights");
+            check(shortest>3f, "continuous viewing direction during orbit");
+            check(Math.abs(camera.x-x*.32f)<.001f && camera.y==RunnerGame.CAMERA_Y &&
+                    Math.abs(camera.z-RunnerGame.CAMERA_Z)<.001f, "orbit ends at gameplay camera");
+        }
     }
 
     private static void testCameraPlacement() {

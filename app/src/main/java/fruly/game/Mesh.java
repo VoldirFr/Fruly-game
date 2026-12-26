@@ -621,7 +621,23 @@ final class Mesh {
         return new Mesh(v);
     }
 
-    static Mesh fruitBucket() {
+    static final class Batch {
+        private final List<Float> parts=new ArrayList<>();
+        void box(float x,float y,float z,float w,float h,float d,int color) {
+            place(parts,cube(color),x,y,z,w,h,d);
+        }
+        void oval(float x,float y,float z,float w,float h,float d,int color) {
+            place(parts,sphere(12,8,color),x,y,z,w,h,d);
+        }
+        void disc(float x,float y,float z,float r,float h,int color) {
+            place(parts,roundedCylinderY(20,r,h,0f,color),x,y,z,1,1,1);
+        }
+        Mesh build() { return new Mesh(parts); }
+    }
+
+    static Mesh fruitBucket() { return fruitBucket(true); }
+
+    static Mesh fruitBucket(boolean raisedHandle) {
         List<Float> v=new ArrayList<>();
         cupBand(v,0xFFFAF1,0,.32f,.015f,.345f,.055f,.35f,.655f,.402f);
         cupBand(v,0xE2DAD6,.638f,.402f,.66f,.421f);
@@ -632,6 +648,10 @@ final class Mesh {
         Mesh pin=sphere(12,8,0xE9E1DE);
         for(int side=-1;side<=1;side+=2)
             place(v,pin,side*.415f,.64f,0,.089f,.095f,.095f);
+        if (!raisedHandle) {
+            place(v,roundedCylinderY(32,.406f,.019f,0f,0xFFFDF6),0,.805f,0,1,1,1);
+            return new Mesh(v);
+        }
         for(int i=0;i<40;i++) {
             float a=PI*i/40,b=PI*(i+1)/40;
             for(int edge=0;edge<4;edge++) {
