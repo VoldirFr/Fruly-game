@@ -33,13 +33,13 @@
     <string name="registration_error">Utilise entre 1 et 20 caractères.</string>
     <string name="shop_title">BOUTIQUE</string>
     <string name="laboratory_title">LABORATOIRE</string>
-    <string name="laboratory_hint">Touche un objet pour découvrir son effet.</string>
+    <string name="laboratory_hint">Touche un bonus pour le débloquer ou améliorer sa durée.</string>
     <string name="bucket_name">Seau de fruit</string>
     <string name="bucket_short">Seau</string>
     <string name="bucket_success">Seau de fruit débloqué !</string>
-    <string name="bucket_description">Ramasse le seau sur la piste. Pendant 10 secondes, les pièces deviennent des fruits et sont attirées vers toi sur les trois voies, même en hauteur.</string>
+    <string name="bucket_description">Le seau transforme les pièces en fruits et les attire sur les trois voies, même en hauteur.</string>
     <string name="matcha_name">Gobelet de Matcha</string>
-    <string name="matcha_description">Le Matcha absorbe un choc ou repousse une vague pendant trois secondes. Une esquive réussie conserve la protection.</string>
+    <string name="matcha_description">Le Matcha absorbe un choc ou repousse une vague. La protection prend fin dès qu’elle est utilisée.</string>
     <string name="matcha_buy">Acheter</string>
     <string name="matcha_improve">Améliorer</string>
     <string name="matcha_unlocked">Objet débloqué : il peut parfois apparaître en jeu.</string>
@@ -134,4 +134,10 @@
     </plurals>
     <string name="play_backup">Sauvegarde Google Play Jeux</string>
     <string name="play_backup_local">Cette version conserve ta progression sur cet appareil. La sauvegarde en ligne doit encore être activée par le développeur. Désinstaller le jeu efface la progression locale.</string>
+    <string name="bonus_success">%1$s • Durée de %2$d s</string>
+    <string name="bonus_max">MAX</string>
+    <string name="bonus_complete">Durée maximale atteinte</string>
+    <string name="bonus_time">Durée de %1$d s</string>
+    <string name="bonus_next">%1$d s → %2$d s (+%3$d s)</string>
+    <string name="bonus_upgrade">Améliorer • %1$d pièces</string>
 </resources>

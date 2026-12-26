@@ -46,7 +46,9 @@ final class RunnerGame {
     static final float ROLL_DURATION = 0.65f;
     static final float SPEED_INCREASE_INTERVAL = 10f;
     static final float SPEED_INCREASE_STEP = 0.05f;
-    static final float MATCHA_EFFECT_DURATION = 10f;
+    static final float SALT_HEIGHT = 2.62f * .90f;
+    private float matchaDuration = MatchaProduct.seconds(1);
+    private float bucketDuration = MatchaProduct.seconds(1);
     static final float MATCHA_WAVE_DURATION = 3f;
     static final float MATCHA_WAVE_SPEED_MULTIPLIER = 1.2f;
     static final int GREEN_COIN_VALUE = 3;
@@ -304,7 +306,12 @@ final class RunnerGame {
     private float bucketSpawnTimer;
     private volatile float bucketTime;
 
-    static final float BUCKET_DURATION = 10f;
+    void setBonusLevels(int matcha, int bucket) {
+        matchaDuration = MatchaProduct.seconds(matcha);
+        bucketDuration = MatchaProduct.seconds(bucket);
+        setMatchaUnlocked(matcha > 0);
+        setBucketUnlocked(bucket > 0);
+    }
 
     void setBucketUnlocked(boolean owned) { bucketUnlocked = owned; }
     float getBucketTime() { return bucketTime; }
@@ -581,6 +588,7 @@ final class RunnerGame {
             return;
         }
         matchaEffectTime = Math.max(0f, matchaEffectTime - delta);
+        if (matchaEffectTime < .0005f) matchaEffectTime = 0f;
         matchaBubbleTimer -= delta;
         while (matchaBubbleTimer <= 0f && matchaEffectTime > 0f) {
             spawnMatchaBubble();
@@ -875,10 +883,10 @@ final class RunnerGame {
             if (horizontalHit && verticalHit) {
                 iterator.remove();
                 if (matcha.bucket) {
-                    bucketTime = BUCKET_DURATION;
+                    bucketTime = bucketDuration;
                     continue;
                 }
-                matchaEffectTime = MATCHA_EFFECT_DURATION;
+                matchaEffectTime = matchaDuration;
                 matchaBubbleTimer = 0f;
                 spawnMatchaBurst(matcha.x, matcha.y, matcha.z, 18);
             }
@@ -1114,7 +1122,7 @@ final class RunnerGame {
             float width = 1.02f, height = 1.36f, depth = 1.02f;
             switch (kind) {
                 case PEPPER: height = 4.05f; width = depth = 1.08f; break;
-                case SALT: height = 2.62f; width = depth = 1.12f; break;
+                case SALT: height = SALT_HEIGHT; width = depth = 1.12f; break;
                 case SALT_LONG:
                     height = width = 1.12f;
                     depth = 3.35f;
@@ -1267,7 +1275,7 @@ final class RunnerGame {
             Obstacle.Kind kind=high ? (random.nextBoolean()?Obstacle.Kind.SALT:Obstacle.Kind.SALT_LONG)
                     : (random.nextBoolean()?Obstacle.Kind.CROUTON:Obstacle.Kind.PEPPER_CROSS);
             float w=high?1.12f:kind==Obstacle.Kind.CROUTON?1.02f:TRACK_WIDTH;
-            float h=kind==Obstacle.Kind.SALT?2.62f:kind==Obstacle.Kind.SALT_LONG?1.12f:
+            float h=kind==Obstacle.Kind.SALT?SALT_HEIGHT:kind==Obstacle.Kind.SALT_LONG?1.12f:
                     kind==Obstacle.Kind.CROUTON?1.36f:1.08f;
             float d=kind==Obstacle.Kind.SALT_LONG?3.35f:high?1.12f:kind==Obstacle.Kind.CROUTON?1.02f:1.08f;
             boolean safe=true;

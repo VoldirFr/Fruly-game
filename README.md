@@ -74,16 +74,20 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 
 La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface mate et irrégulière, des pores, des zones pâles, des akènes jaune pâle et des miettes rouges/roses. Cet aspect sec, poreux et friable suit l’apparence réelle des fraises lyophilisées plutôt que l’aspect brillant d’une fraise fraîche.
 
+## Laboratoire
+
+Le Matcha et le Seau évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+
 ## Seau de fruit
 
-Le déblocage permanent coûte **30 pièces** au laboratoire. Chaque seau ramassé attire les pièces des trois voies pendant **10 secondes** de jeu. Les pièces prennent temporairement la forme de fruits. Les bonus du seau et du Matcha fonctionnent ensemble.
+Chaque seau ramassé attire les pièces des trois voies pendant la durée débloquée. Les pièces prennent temporairement la forme de fruits. Les bonus du seau et du Matcha fonctionnent ensemble.
 
 ## Gobelet de Matcha
 
-- Dans le **Laboratoire**, le **Gobelet de Matcha** coûte **30 pièces** et protège le joueur en course.
-- Après l’achat, l’objet est sauvegardé dans le profil, la fiche indique **Possédé**, et le gobelet peut parfois apparaître dans une voie libre.
+- Dans le **Laboratoire**, le **Gobelet de Matcha** protège le joueur en course.
+- Après l’achat, l’objet est sauvegardé dans le profil, la fiche indique le prochain palier ou **MAX**, et le gobelet peut parfois apparaître dans une voie libre.
 - Le gobelet crème porte un médaillon vert à deux feuilles, un couvercle vert sapin et un liseré pistache.
-- Le ramassage active une jauge de **10 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
+- Le ramassage active une jauge de **7 à 15 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Une roulade réussie au centre des fourchettes préserve le bouclier. Une petite bouffée de fumée verte accompagne chaque destruction ou conversion par le Matcha.
 - Au contact d’une vague, le bouclier est consommé. La vague verte repart pendant trois secondes, convertit les obstacles en pièces vertes et rétrécit en ralentissant avant de disparaître.
 
@@ -118,13 +122,14 @@ Le déblocage permanent coûte **30 pièces** au laboratoire. Chaque seau ramass
 | v25 | 25 | [Fraise-Runner-v25-debug.apk](apk/runner/Fraise-Runner-v25-debug.apk) |
 | v26 | 26 | [Fraise-Runner-v26-debug.apk](apk/runner/Fraise-Runner-v26-debug.apk) |
 | v27 | 27 | [Fraise-Runner-v27-debug.apk](apk/runner/Fraise-Runner-v27-debug.apk) |
-| **v28 — version courante** | **28** | **[Fraise-Runner-v28-debug.apk](apk/runner/Fraise-Runner-v28-debug.apk)** |
+| v28 | 28 | [Fraise-Runner-v28-debug.apk](apk/runner/Fraise-Runner-v28-debug.apk) |
+| **v29 — version courante** | **29** | **[Fraise-Runner-v29-debug.apk](apk/runner/Fraise-Runner-v29-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v28 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v29 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27** et **v27 → v28** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27**, **v27 → v28** et **v28 → v29** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -160,7 +165,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v28`, elle produit `v29` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v29`, elle produit `v30` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -193,6 +198,13 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les deux objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v29
+
+- Les anciens achats du laboratoire sont remis à zéro une seule fois sans remboursement. Pièces, fruits, pseudo et record sont conservés.
+- Chaque bonus dispose de deux améliorations de durée. La protection du Matcha se consomme toujours au premier choc.
+- Les salières debout et leurs zones de collision sont 10 % moins hautes. L’eau qui poursuit le joueur masque les obstacles et leurs ombres à mesure qu’elle les recouvre.
+- SHA-256 de l’APK : `df1c89fee45e89602c546b18fa9aed553675979fba4ee55b2bb89cd5c513476c`.
 
 ### v28
 

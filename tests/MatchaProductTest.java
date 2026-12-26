@@ -4,11 +4,15 @@ public final class MatchaProductTest {
     private static int checks;
 
     public static void main(String[] args) {
-        check(MatchaProduct.COST == 30, "matcha costs 30 coins");
-        check(MatchaProduct.canPurchase(30, false), "exact price can be purchased");
-        check(MatchaProduct.canPurchase(31, false), "larger balance can be purchased");
-        check(!MatchaProduct.canPurchase(29, false), "insufficient balance rejected");
-        check(!MatchaProduct.canPurchase(30, true), "owned product cannot be repurchased");
+        int[] costs = {300, 300, 750};
+        int[] seconds = {7, 10, 15};
+        for (int i=0; i<3; i++) {
+            check(MatchaProduct.cost(i)==costs[i], "price");
+            check(MatchaProduct.canPurchase(costs[i],i), "exact balance");
+            check(!MatchaProduct.canPurchase(costs[i]-1,i), "insufficient coins");
+            check(MatchaProduct.seconds(i+1)==seconds[i], "duration");
+        }
+        check(!MatchaProduct.canPurchase(9999,3), "maximum reached");
         System.out.println("MatchaProductTest: " + checks + " checks passed");
     }
 

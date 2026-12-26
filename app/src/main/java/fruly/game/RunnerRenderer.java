@@ -24,12 +24,15 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "attribute vec4 aColor;\n" +
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
+            "varying mediump float vTrackZ;\n" +
             "varying float vDepth;\n" +
             "varying float vSpecular;\n" +
             "varying float vRim;\n" +
             "void main() {\n" +
-            "  gl_Position = uViewProjection * uModel * aPosition;\n" +
-            "  vec4 viewPosition = uView * uModel * aPosition;\n" +
+            "  vec4 world = uModel * aPosition;\n" +
+            "  vTrackZ = world.z;\n" +
+            "  gl_Position = uViewProjection * world;\n" +
+            "  vec4 viewPosition = uView * world;\n" +
             "  vDepth = max(0.0, -viewPosition.z);\n" +
             "  mat3 normalMatrix = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz);\n" +
             "  vec3 normal = normalize(normalMatrix * aNormal);\n" +
@@ -48,13 +51,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private static final String FRAGMENT_SHADER =
             "precision mediump float;\n" + FruitShader.FRAGMENT + CupPrint.GLSL +
+            "uniform float uWaterCut;\n" +
             "uniform float uAlpha;\n" +
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
+            "varying mediump float vTrackZ;\n" +
             "varying float vDepth;\n" +
             "varying float vSpecular;\n" +
             "varying float vRim;\n" +
             "void main() {\n" +
+            "  if (vTrackZ >= uWaterCut) discard;\n" +
             "  float fog = smoothstep(45.0, 120.0, vDepth);\n" +
             "  vec3 lit = (uFruit < -1.5 ? bucketInk(vColor.rgb,vLocal) : uFruit < -0.5 ? cupInk(vColor.rgb,vLocal) : vColor.rgb) * (vLight + vSpecular * 0.16);\n" +
             "  lit += vec3(vSpecular * 0.035 + vRim * 0.025);\n" +
@@ -96,6 +102,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private int modelHandle;
     private int viewHandle;
     private int viewProjectionHandle;
+    private int waterCutHandle;
     private int alphaHandle;
 
     private Mesh woodLight;
@@ -173,6 +180,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         modelHandle = GLES20.glGetUniformLocation(program, "uModel");
         viewHandle = GLES20.glGetUniformLocation(program, "uView");
         viewProjectionHandle = GLES20.glGetUniformLocation(program, "uViewProjection");
+        waterCutHandle = GLES20.glGetUniformLocation(program, "uWaterCut");
         alphaHandle = GLES20.glGetUniformLocation(program, "uAlpha");
 
         woodLight = Mesh.cube(0xF0CF95);
@@ -268,12 +276,18 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         setViewUniforms(view, viewProjection);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDepthMask(true);
+        GLES20.glUniform1f(waterCutHandle, 1024f);
         drawKitchen();
         // Keep the near track independent of the distant scenery projection.
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT);
         drawTable();
+        // Clip only obstacle geometry and its shadows at the trailing waterline.
+        // A long shaker can still extend into the playable part of the track.
+        if (game.getState()!=RunnerGame.State.READY && game.getState()!=RunnerGame.State.INTRO)
+            GLES20.glUniform1f(waterCutHandle, game.getWaterZ());
         drawContactShadows();
         drawObstacles();
+        GLES20.glUniform1f(waterCutHandle, 1024f);
         drawMatchaPickups();
         drawCoins();
         drawPlayer();

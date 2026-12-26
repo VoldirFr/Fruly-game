@@ -42,8 +42,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         this.playerProfile = playerProfile;
         this.hostListener = hostListener;
         game.setStackedFeet(playerProfile.getSelectedSkin()==SkinCatalog.Id.PASSION_FRUIT);
-        game.setBucketUnlocked(playerProfile.isBucketOwned());
-        game.setMatchaUnlocked(playerProfile.isMatchaOwned());
+        game.setBonusLevels(playerProfile.bonusLevel(false), playerProfile.bonusLevel(true));
         setFocusable(true);
         setKeepScreenOn(true);
         bestSteps = playerProfile.getBestSteps();

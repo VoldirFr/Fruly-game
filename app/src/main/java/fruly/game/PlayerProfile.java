@@ -12,8 +12,9 @@ final class PlayerProfile {
     private static final String PLAYER_COINS_KEY = "runner_player_coins";
     private static final String SOUND_ENABLED_KEY = "runner_sound_enabled";
     private static final String BUCKET_OWNED_KEY = "runner_bucket_owned";
-    private volatile boolean bucketOwned;
-    static final int BUCKET_COST = 30;
+    private volatile int bucketLevel;
+    private static final String BUCKET_LEVEL = "runner_bucket_level";
+    private static final String MATCHA_LEVEL = "runner_matcha_level";
     private static final String MATCHA_OWNED_KEY = "runner_matcha_owned";
     private static final String OWNED_SKINS_KEY = "runner_owned_skins";
     private static final String SELECTED_SKIN_KEY = "runner_selected_skin";
@@ -24,7 +25,7 @@ final class PlayerProfile {
     private volatile int bestSteps;
     private volatile int coins;
     private volatile boolean soundEnabled;
-    private volatile boolean matchaOwned;
+    private volatile int matchaLevel;
 
     PlayerProfile(Context context) {
         preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
@@ -34,8 +35,13 @@ final class PlayerProfile {
         bestSteps = preferences.getInt(BEST_STEPS_KEY, 0);
         coins = preferences.getInt(PLAYER_COINS_KEY, 0);
         soundEnabled = preferences.getBoolean(SOUND_ENABLED_KEY, true);
-        bucketOwned = preferences.getBoolean(BUCKET_OWNED_KEY,false);
-        matchaOwned = preferences.getBoolean(MATCHA_OWNED_KEY, false);
+        // v29: retire only the old lab flags, never clear later purchases on startup.
+        if (preferences.contains(BUCKET_OWNED_KEY) || preferences.contains(MATCHA_OWNED_KEY)) {
+            preferences.edit().remove(BUCKET_OWNED_KEY).remove(MATCHA_OWNED_KEY).apply();
+        }
+        bucketLevel = readLevel(BUCKET_LEVEL);
+        matchaLevel = readLevel(MATCHA_LEVEL);
+
         skinInventory = new SkinInventory(
                 preferences.getStringSet(OWNED_SKINS_KEY, null),
                 preferences.getString(SELECTED_SKIN_KEY, null)
@@ -84,30 +90,19 @@ final class PlayerProfile {
         preferences.edit().putInt(PLAYER_COINS_KEY, coins).apply();
     }
 
-    boolean isBucketOwned() { return bucketOwned; }
-
-    synchronized boolean purchaseBucket() {
-        if (bucketOwned || coins < BUCKET_COST) return false;
-        coins -= BUCKET_COST;
-        bucketOwned = true;
-        preferences.edit().putInt(PLAYER_COINS_KEY,coins).putBoolean(BUCKET_OWNED_KEY,true).apply();
-        return true;
+    private int readLevel(String key) {
+        return Math.max(0, Math.min(MatchaProduct.MAX_LEVEL, preferences.getInt(key, 0)));
     }
 
-    boolean isMatchaOwned() {
-        return matchaOwned;
-    }
+    int bonusLevel(boolean bucket) { return bucket ? bucketLevel : matchaLevel; }
 
-    synchronized boolean purchaseMatcha() {
-        if (!MatchaProduct.canPurchase(coins, matchaOwned)) {
-            return false;
-        }
-        coins -= MatchaProduct.COST;
-        matchaOwned = true;
-        preferences.edit()
-                .putInt(PLAYER_COINS_KEY, coins)
-                .putBoolean(MATCHA_OWNED_KEY, true)
-                .apply();
+    synchronized boolean purchaseBonus(boolean bucket) {
+        int level = bonusLevel(bucket);
+        if (!MatchaProduct.canPurchase(coins, level)) return false;
+        coins -= MatchaProduct.cost(level);
+        if (bucket) bucketLevel++; else matchaLevel++;
+        preferences.edit().putInt(PLAYER_COINS_KEY, coins)
+                .putInt(bucket ? BUCKET_LEVEL : MATCHA_LEVEL, level + 1).apply();
         return true;
     }
 
@@ -162,19 +157,19 @@ final class PlayerProfile {
     }
 
     synchronized ProgressSave snapshot() {
-        return new ProgressSave(pseudo,bestSteps,coins,bucketOwned,matchaOwned,skinInventory);
+        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,skinInventory);
     }
 
     synchronized void restore(ProgressSave saved) {
         pseudo=saved.name;
         bestSteps=saved.steps;
         coins=saved.coins;
-        matchaOwned=saved.matcha;
-        bucketOwned=saved.bucket;
+        matchaLevel=saved.matchaLevel;
+        bucketLevel=saved.bucketLevel;
         skinInventory=new SkinInventory(saved.inventory.getOwnedStorageIds(),saved.inventory.getSelectedStorageId());
         preferences.edit().putString(PSEUDO_KEY,pseudo).putInt(BEST_STEPS_KEY,bestSteps)
-                .putInt(PLAYER_COINS_KEY,coins).putBoolean(BUCKET_OWNED_KEY,bucketOwned)
-                .putBoolean(MATCHA_OWNED_KEY,matchaOwned)
+                .putInt(PLAYER_COINS_KEY,coins)
+                .putInt(BUCKET_LEVEL,bucketLevel).putInt(MATCHA_LEVEL,matchaLevel)
                 .putString(SELECTED_SKIN_KEY,skinInventory.getSelectedStorageId())
                 .putStringSet(OWNED_SKINS_KEY,skinInventory.getOwnedStorageIds()).apply();
     }

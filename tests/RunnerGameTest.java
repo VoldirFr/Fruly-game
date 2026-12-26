@@ -720,8 +720,8 @@ public final class RunnerGameTest {
         }
         check(game.getState() == RunnerGame.State.RUNNING, "speed test remains running");
         check(Math.abs(game.getSpeedBonus() - RunnerGame.SPEED_INCREASE_STEP) < 0.0001f,
-                "speed increases by 0.05 after ten seconds");
-        check(game.getSpeedIncreaseTimer() < 0.1f, "speed timer restarts after ten seconds");
+                "speed increases by 0.05 after seven seconds");
+        check(game.getSpeedIncreaseTimer() < 0.1f, "speed timer restarts after seven seconds");
     }
 
     private static void testMatchaUnlockAndCollection() {
@@ -740,7 +740,7 @@ public final class RunnerGameTest {
                 game.getPlayerX(), 0.85f, 0.1f, 0f));
         game.update(0.01f);
         check(game.getMatchaItems().isEmpty(), "matcha pickup is collected");
-        check(game.getMatchaEffectTime() > 9.9f, "matcha starts ten second effect");
+        check(game.getMatchaEffectTime() == 7f, "matcha starts seven second effect");
         boolean greenParticle = false;
         for (RunnerGame.Particle particle : game.getParticles()) {
             if (particle.color == RunnerGame.MATCHA_GREEN) {
@@ -748,11 +748,11 @@ public final class RunnerGameTest {
             }
         }
         check(greenParticle, "matcha creates green bubbles");
-        for (int index = 0; index < 201; index++) {
+        for (int index = 0; index < 140; index++) {
             clearCourse(game);
             game.update(0.05f);
         }
-        check(game.getMatchaEffectTime() == 0f, "matcha effect expires after ten seconds");
+        check(game.getMatchaEffectTime() == 0f, "matcha effect expires after seven seconds");
     }
 
     private static void testMatchaDestroysFixedObstacle() {
@@ -844,6 +844,21 @@ public final class RunnerGameTest {
     }
 
     private static void testBucket() {
+        check(Math.abs(RunnerGame.SALT_HEIGHT-2.358f)<.0001f,"standing salt reduced by ten percent");
+        for (int level=1; level<=3; level++) {
+            RunnerGame trial = new RunnerGame(new Random(65));
+            trial.setBonusLevels(level,4-level);
+            trial.start();
+            clearCourse(trial);
+            for (boolean isBucket : new boolean[]{true,false}) {
+                RunnerGame.MatchaPickup pickup = new RunnerGame.MatchaPickup(0,.85f,0,0);
+                pickup.bucket=isBucket;
+                trial.getMatchaItems().add(pickup);
+            }
+            trial.update(.01f);
+            check(trial.getMatchaEffectTime()==MatchaProduct.seconds(level),"matcha level");
+            check(trial.getBucketTime()==MatchaProduct.seconds(4-level),"bucket level");
+        }
         RunnerGame g = new RunnerGame(new Random(11));
         g.setBucketUnlocked(true);
         g.start();
@@ -854,15 +869,15 @@ public final class RunnerGameTest {
         for (int i=0;i<3;i++) g.getCoinItems().add(new RunnerGame.Coin(
                 RunnerGame.laneX(i),3.7f,-5f,0,i==1));
         g.update(.01f);
-        check(g.getBucketTime()==10f && g.getMatchaEffectTime()==0f,"independent bucket");
+        check(g.getBucketTime()==7f && g.getMatchaEffectTime()==0f,"independent bucket");
         g.togglePause();
         g.update(.05f);
-        check(g.getBucketTime()==10f,"pause freezes attraction");
+        check(g.getBucketTime()==7f,"pause freezes attraction");
         g.togglePause();
         for(int i=0;i<20;i++) g.update(.01f);
         check(g.getCoinCount()==5,"pull all lanes and preserve green bonus");
-        for(int i=0;i<979;i++) { clearCourse(g); g.update(.01f); }
-        check(g.getBucketTime()>0 && g.getBucketTime()<.011f,"active just before ten seconds");
+        for(int i=0;i<679;i++) { clearCourse(g); g.update(.01f); }
+        check(g.getBucketTime()>0 && g.getBucketTime()<.011f,"active just before seven seconds");
         g.update(.01f);
         check(g.getBucketTime()==0,"exact expiry");
         g.getCoinItems().add(new RunnerGame.Coin(RunnerGame.laneX(0),.75f,-1,0));
@@ -903,7 +918,7 @@ public final class RunnerGameTest {
                 g.start();
                 clearCourse(g);
                 float h=kind==RunnerGame.Obstacle.Kind.PEPPER?4.05f:
-                        kind==RunnerGame.Obstacle.Kind.SALT?2.62f:1.12f;
+                        kind==RunnerGame.Obstacle.Kind.SALT?RunnerGame.SALT_HEIGHT:1.12f;
                 g.getObstacles().add(new RunnerGame.Obstacle(0,charge==1?-6f:-4f,1.08f,h,
                         kind==RunnerGame.Obstacle.Kind.SALT_LONG?3.35f:1.08f,kind));
                 if(charge==1) g.startJumpCharge(); else g.jump();

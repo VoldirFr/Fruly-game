@@ -6,18 +6,18 @@ import java.util.Set;
 
 /** Versioned, data-only snapshot. Audio and other device preferences stay local. */
 final class ProgressSave {
-    private static final int MAGIC=0x46524C01;
+    private static final int LEGACY=0x46524C01, MAGIC=0x46524C02;
     final String name;
     final int steps,coins;
-    final boolean bucket,matcha;
+    final int bucketLevel,matchaLevel;
     final SkinInventory inventory;
 
-    ProgressSave(String name,int steps,int coins,boolean bucket,boolean matcha,SkinInventory skins) {
+    ProgressSave(String name,int steps,int coins,int bucket,int matcha,SkinInventory skins) {
         this.name=name;
         this.steps=steps;
         this.coins=coins;
-        this.bucket=bucket;
-        this.matcha=matcha;
+        bucketLevel=bucket;
+        matchaLevel=matcha;
         inventory=new SkinInventory(skins.getOwnedStorageIds(),skins.getSelectedStorageId());
     }
 
@@ -28,8 +28,8 @@ final class ProgressSave {
             out.writeUTF(name);
             out.writeInt(steps);
             out.writeInt(coins);
-            out.writeBoolean(bucket);
-            out.writeBoolean(matcha);
+            out.writeByte(bucketLevel);
+            out.writeByte(matchaLevel);
             out.writeUTF(inventory.getSelectedStorageId());
             Set<String> owned=inventory.getOwnedStorageIds();
             out.writeInt(owned.size());
@@ -41,13 +41,18 @@ final class ProgressSave {
     static ProgressSave decode(byte[] bytes) throws IOException {
         if(bytes==null || bytes.length>4096) throw new IOException("Invalid snapshot size");
         try(DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes))) {
-            if(in.readInt()!=MAGIC) throw new IOException("Unknown snapshot format");
+            int format=in.readInt();
+            if(format!=MAGIC && format!=LEGACY) throw new IOException("Unknown snapshot format");
             String name=PlayerName.normalize(in.readUTF());
             int steps=in.readInt(), coins=in.readInt();
             int bucket=in.readUnsignedByte(), matcha=in.readUnsignedByte();
+            if(format==LEGACY) {
+                if(bucket>1 || matcha>1) throw new IOException("Invalid legacy level");
+                bucket=matcha=0; // v29 resets pre-upgrade laboratory purchases.
+            }
             String selected=in.readUTF();
             int count=in.readInt();
-            if(name==null || steps<0 || coins<0 || bucket>1 || matcha>1 ||
+            if(name==null || steps<0 || coins<0 || bucket>MatchaProduct.MAX_LEVEL || matcha>MatchaProduct.MAX_LEVEL ||
                     count<1 || count>SkinCatalog.Id.values().length) throw new IOException("Invalid profile");
             Set<String> ids=new LinkedHashSet<>();
             for(int i=0;i<count;i++) {
@@ -56,7 +61,7 @@ final class ProgressSave {
             }
             if(in.available()!=0 || !ids.contains(selected) || !ids.contains(SkinCatalog.Id.STRAWBERRY.storageId))
                 throw new IOException("Invalid inventory");
-            return new ProgressSave(name,steps,coins,bucket==1,matcha==1,new SkinInventory(ids,selected));
+            return new ProgressSave(name,steps,coins,bucket,matcha,new SkinInventory(ids,selected));
         }
     }
 

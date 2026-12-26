@@ -53,6 +53,12 @@ abstract class CatalogView extends LinearLayout {
         }
 
         abstract GLSurfaceView preview(Context context);
+        int price() { return price; }
+        String details(Context context) { return context.getString(description); }
+        String action(Context context) {
+            return context.getResources().getQuantityString(R.plurals.skin_buy_price_plural, price(), price());
+        }
+        int badgeLabel() { return R.string.skin_owned; }
         abstract boolean owned();
         abstract boolean purchase();
         String requirement() { return null; }
@@ -149,13 +155,13 @@ abstract class CatalogView extends LinearLayout {
         for (Product item : products) {
             boolean owned = item.owned();
             String requirement = item.requirement();
-            String value = owned ? getContext().getString(R.string.skin_owned)
-                    : Integer.toString(item.price);
+            String value = owned ? getContext().getString(item.badgeLabel())
+                    : Integer.toString(item.price());
             item.badge.setText(value);
             item.badge.setTextColor(owned ? 0xff226949 : GOLD);
             item.badge.setCompoundDrawablesWithIntrinsicBounds(owned ? 0 :
                     requirement == null ? R.drawable.ic_coin : R.drawable.ic_lock, 0, 0, 0);
-            item.tile.setContentDescription(item.name + ", " + (owned ? value : coins(item.price))
+            item.tile.setContentDescription(item.name + ", " + (owned ? value : coins(item.price()))
                     + (owned || requirement == null ? "" : ", " + requirement));
         }
     }
@@ -176,22 +182,21 @@ abstract class CatalogView extends LinearLayout {
         panel.addView(label(item.name, 21, item.color), MATCH_PARENT, WRAP_CONTENT);
         largePreview = item.preview(getContext());
         panel.addView(largePreview, MATCH_PARENT, dp(132));
-        TextView description = label(getContext().getString(item.description), 16, INK);
+        TextView description = label(item.details(getContext()), 16, INK);
         description.setTypeface(Typeface.DEFAULT);
         description.setPadding(0,dp(8),0,dp(8));
         panel.addView(description, MATCH_PARENT, WRAP_CONTENT);
 
         boolean owned = item.owned();
         String requirement = item.requirement();
-        int missing = item.price - profile.getCoins();
+        int missing = item.price() - profile.getCoins();
         String status = owned ? getContext().getString(item.ownedLabel()) : requirement;
         if (!owned && requirement == null && missing > 0) {
             status = getResources().getQuantityString(R.plurals.coins_missing, missing, missing);
         }
         if (status != null) panel.addView(label(status, 15, INK), MATCH_PARENT, WRAP_CONTENT);
-        String action = owned ? getContext().getString(R.string.skin_owned)
-                : getResources().getQuantityString(R.plurals.skin_buy_price_plural,
-                        item.price, item.price);
+        String action = owned ? getContext().getString(item.badgeLabel())
+                : item.action(getContext());
         boolean available = !owned && requirement == null && missing <= 0;
         Button buy = button(action, available ? item.color : 0xff766c63, Color.WHITE);
         buy.setEnabled(available);

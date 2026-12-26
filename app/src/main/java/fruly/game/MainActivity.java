@@ -263,11 +263,13 @@ public class MainActivity extends Activity {
         catalogView = new LaboratoryView(this, playerProfile, new LaboratoryView.Listener() {
             @Override
             public boolean onPurchaseRequested(boolean bucket) {
-                int price = bucket ? PlayerProfile.BUCKET_COST : MatchaProduct.COST;
-                if (bucket ? playerProfile.purchaseBucket() : playerProfile.purchaseMatcha()) {
+                int level = playerProfile.bonusLevel(bucket);
+                int price = MatchaProduct.cost(level);
+                if (playerProfile.purchaseBonus(bucket)) {
                     Toast.makeText(
                             MainActivity.this,
-                            bucket ? R.string.bucket_success : R.string.matcha_purchase_success,
+                            getString(R.string.bonus_success, getString(bucket ? R.string.bucket_short : R.string.matcha_short),
+                                    MatchaProduct.seconds(level + 1)),
                             Toast.LENGTH_SHORT
                     ).show();
                     return true;
