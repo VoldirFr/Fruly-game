@@ -22,10 +22,11 @@ public final class ProgressSaveTest {
         for (SkinCatalog.Id skin:SkinCatalog.Id.values()) {
             inventory.unlock(skin);
             inventory.select(skin);
-            byte[] data=new ProgressSave("Früly",851,781,3,1,2,3,inventory).encode();
+            byte[] data=new ProgressSave("Früly",851,781,3,1,2,3,1,3,inventory).encode();
             ProgressSave loaded=ProgressSave.decode(data);
             check(loaded.name.equals("Früly") && loaded.steps==851 && loaded.coins==781);
             check(loaded.bucketLevel==3 && loaded.matchaLevel==1 && loaded.veganLevel==2 && loaded.sugarLevel==3);
+            check(loaded.freezeLevel==1 && loaded.flightLevel==3);
             check(loaded.inventory.getSelectedSkin()==skin);
             check(loaded.inventory.getOwnedSkins().equals(inventory.getOwnedSkins()));
             rejects(Arrays.copyOf(data,data.length-1));
@@ -35,6 +36,11 @@ public final class ProgressSaveTest {
         }
         rejects(new ProgressSave("A",1,-1,0,0,2,3,inventory).encode());
         byte[] old=new ProgressSave("Test",1,500,0,1,2,3,inventory).encode();
+        System.arraycopy(old,24,old,22,old.length-24);
+        old=Arrays.copyOf(old,old.length-2);
+        old[3]=4;
+        ProgressSave fourth=ProgressSave.decode(old);
+        check(fourth.freezeLevel==0 && fourth.flightLevel==0 && fourth.sugarLevel==3);
         System.arraycopy(old,22,old,21,old.length-22);
         old=Arrays.copyOf(old,old.length-1);
         old[3]=3;

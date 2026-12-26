@@ -16,6 +16,8 @@ final class PlayerProfile {
     private static final String BUCKET_OWNED_KEY = "runner_bucket_owned";
     private static final String VEGAN_LEVEL = "runner_vegan_level";
     private static final String SUGAR_LEVEL = "runner_no_sugar_level";
+    private static final String FREEZE_LEVEL="runner_freeze_level", FLIGHT_LEVEL="runner_flight_level";
+    private volatile int freezeLevel,flightLevel;
     private volatile int sugarLevel;
     private volatile int veganLevel;
     private volatile int bucketLevel;
@@ -45,6 +47,8 @@ final class PlayerProfile {
         if (preferences.contains(BUCKET_OWNED_KEY) || preferences.contains(MATCHA_OWNED_KEY)) {
             preferences.edit().remove(BUCKET_OWNED_KEY).remove(MATCHA_OWNED_KEY).apply();
         }
+        freezeLevel=readLevel(FREEZE_LEVEL);
+        flightLevel=readLevel(FLIGHT_LEVEL);
         sugarLevel = readLevel(SUGAR_LEVEL);
         veganLevel = readLevel(VEGAN_LEVEL);
         bucketLevel = readLevel(BUCKET_LEVEL);
@@ -103,6 +107,8 @@ final class PlayerProfile {
     }
 
     int bonusLevel(Kind kind) {
+        if (kind==Kind.FREEZE) return freezeLevel;
+        if (kind==Kind.FLIGHT) return flightLevel;
         if (kind==Kind.NO_SUGAR) return sugarLevel;
         return kind==Kind.VEGAN ? veganLevel : kind==Kind.BUCKET ? bucketLevel : matchaLevel;
     }
@@ -113,6 +119,8 @@ final class PlayerProfile {
         coins -= MatchaProduct.cost(level);
         String key;
         switch (kind) {
+            case FREEZE: freezeLevel++; key=FREEZE_LEVEL; break;
+            case FLIGHT: flightLevel++; key=FLIGHT_LEVEL; break;
             case NO_SUGAR: sugarLevel++; key=SUGAR_LEVEL; break;
             case VEGAN: veganLevel++; key=VEGAN_LEVEL; break;
             case BUCKET: bucketLevel++; key=BUCKET_LEVEL; break;
@@ -174,7 +182,7 @@ final class PlayerProfile {
     }
 
     synchronized ProgressSave snapshot() {
-        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,veganLevel,sugarLevel,skinInventory);
+        return new ProgressSave(pseudo,bestSteps,coins,bucketLevel,matchaLevel,veganLevel,sugarLevel,freezeLevel,flightLevel,skinInventory);
     }
 
     synchronized void restore(ProgressSave saved) {
@@ -183,13 +191,15 @@ final class PlayerProfile {
         coins=saved.coins;
         matchaLevel=saved.matchaLevel;
         bucketLevel=saved.bucketLevel;
+        freezeLevel=saved.freezeLevel;
+        flightLevel=saved.flightLevel;
         sugarLevel=saved.sugarLevel;
         veganLevel=saved.veganLevel;
         skinInventory=new SkinInventory(saved.inventory.getOwnedStorageIds(),saved.inventory.getSelectedStorageId());
         preferences.edit().putString(PSEUDO_KEY,pseudo).putInt(BEST_STEPS_KEY,bestSteps)
                 .putInt(PLAYER_COINS_KEY,coins)
                 .putInt(BUCKET_LEVEL,bucketLevel).putInt(MATCHA_LEVEL,matchaLevel).putInt(VEGAN_LEVEL,veganLevel)
-                .putInt(SUGAR_LEVEL,sugarLevel)
+                .putInt(SUGAR_LEVEL,sugarLevel).putInt(FREEZE_LEVEL,freezeLevel).putInt(FLIGHT_LEVEL,flightLevel)
                 .putString(SELECTED_SKIN_KEY,skinInventory.getSelectedStorageId())
                 .putStringSet(OWNED_SKINS_KEY,skinInventory.getOwnedStorageIds()).apply();
     }

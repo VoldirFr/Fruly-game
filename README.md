@@ -66,7 +66,10 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 - Le grille-pain éjecte une tartine vers la cible. Un saut simple ou un changement de voie suffit.
 - Le robinet ferme la voie indiquée avec un jet. Il faut changer de voie, même avec un saut haut.
 - Le rouleau traverse les trois voies. Un saut simple permet de le franchir. Le générateur réserve la réception.
-- Les annonces dépendent du temps restant jusqu’à la collision. Les appareils latéraux sont décoratifs. Le Matcha protège contre les trois dangers et le label Sans sucre ajouté les retire pendant son effet.
+- Trois couteaux pendent au-dessus de la piste. Un ou deux tombent pointe en bas sur les voies marquées. Laisse-toi guider par le marquage et choisis une voie libre.
+- Le batteur couvre les trois voies. Fais une roulade sous les fouets sur la voie de ton choix.
+- La pile d’assiettes est trop haute pour un saut chargé. Change de voie.
+- Les annonces dépendent du temps restant jusqu’à la collision. Les appareils latéraux sont décoratifs. Le Matcha protège contre les six dangers et le label Sans sucre ajouté les retire pendant son effet.
 
 ## Cuisine, poursuite et intro
 
@@ -83,7 +86,12 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 
 ## Laboratoire
 
-Le Matcha, le Seau, le Label Vegan et le Label Sans sucre ajouté évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+Les six bonus évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+
+## Surgélation et Sublimation du fruit
+
+- La **Surgélation** teinte le fruit en bleu givré. Chaque choc projette l’obstacle sur le suivant, même sur une autre voie. Les deux éclatent en cristaux à l’impact. Si le Matcha est actif, il absorbe le premier choc. La Surgélation continue jusqu’à la fin de son compte à rebours.
+- La **Sublimation** permet de suivre des chemins de pièces dans les airs en changeant de voie. En fin de vol, un des cinq autres bonus apparaît sur une voie tirée au sort. Le ramasser active son niveau actuel ou, si le bonus est verrouillé, le niveau 1 pour cette utilisation. La piste est dégagée à l’atterrissage.
 
 ## Label Sans sucre ajouté
 
@@ -214,7 +222,14 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 3. Définir `frulyPlayGamesId` avec le numéro de projet des services de jeux dans le fichier utilisateur `~/.gradle/gradle.properties`. Utiliser le build Gradle, qui inclut alors le SDK et le manifeste optionnels.
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
-Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les quatre objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les six objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v32
+
+- Porte-couteaux, batteur et pile d’assiettes, avec avertissements adaptés à la vitesse.
+- Surgélation et Sublimation au laboratoire. Les sauvegardes antérieures conservent leurs achats.
+- Nouvelle cuisine sous verrière et animation du verre au départ.
+- SHA-256 de l’APK `4d3ed617d541add5ffa319161546b9067006d2855dbf92ee380abc9bb445e0db`.
 
 ### v31
 

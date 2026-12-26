@@ -90,4 +90,99 @@ final class KitchenHazards {
         m.disc(0,0,.31f,.107f,.01f,CREAM);
         return m.build();
     }
+
+    static Mesh badge(MatchaProduct.Kind kind) {
+        if(kind==MatchaProduct.Kind.VEGAN) return Mesh.veganLabel();
+        if(kind==MatchaProduct.Kind.NO_SUGAR) return Mesh.noSugarLabel();
+        Mesh.Batch m=new Mesh.Batch();
+        boolean snow=kind==MatchaProduct.Kind.FREEZE;
+        m.oval(0,0,0,.98f,.98f,.27f,snow?0x1354AC:0x7128AA);
+        m.oval(0,0,0,.86f,.86f,.31f,snow?0x14B9F1:0xCD65EB);
+        for(int s:new int[]{-1,1}) {
+            float z=s*.164f;
+            if(snow) {
+                for(int i=0;i<6;i++) {
+                    double a=i*Math.PI/3;
+                    float x=(float)Math.sin(a),y=(float)Math.cos(a);
+                    m.tube(0xF5FFFF,.033f,6,0,0,z,x*.396f,y*.396f,z);
+                    for(int t:new int[]{-1,1}) m.tube(0xE2FFFF,.023f,6,
+                            .22f*x,.22f*y,z,.30f*x+.082f*t*y,.30f*y-.082f*t*x,z);
+                }
+            } else {
+                for(int t:new int[]{-1,1}) for(int i=0;i<3;i++)
+                    m.oval(t*(.35f-.052f*i),.12f-.115f*i,z,.59f-.11f*i,.14f,.10f,0xFFFAE3);
+                m.oval(0,0,z,.38f,.46f,.19f,GOLD);
+                m.tube(0xFFFFFF,.036f,7,-.093f,-.04f,z*1.6f,0,.09f,z*1.6f,.093f,-.04f,z*1.6f);
+            }
+        }
+        return m.build();
+    }
+
+    static Mesh rack() {
+        Mesh.Batch m=new Mesh.Batch();
+        for(int s:new int[]{-1,1}) {
+            m.box(2.56f*s,3.98f,0,.18f,8.52f,.28f,PINE);
+            m.disc(2.56f*s,-.30f,0,.29f,.42f,GOLD);
+        }
+        m.slab(0,7.53f,0,5.46f,.72f,.38f,.12f,0xAC5A2A);
+        m.box(0,7.52f,.21f,5.2f,.25f,.07f,INK);
+        for(int i=-1;i<=1;i++) m.box(i*1.35f,7.56f,.265f,.65f,.4f,.12f,GOLD);
+        return m.build();
+    }
+
+    static Mesh knife() {
+        Mesh.Batch m=new Mesh.Batch();
+        // Tip at local Y=0, broad steel spine, ground bevel and brass rivets.
+        for(int s:new int[]{-1,1}) {
+            float z=s*.087f;
+            m.face(new float[]{-.08f,0,0},new float[]{.49f,.69f,z},
+                    new float[]{.49f,2.95f,z},new float[]{-.33f,2.95f,z},0x9CC8DC);
+            m.face(new float[]{-.08f,0,0},new float[]{-.33f,2.95f,z},
+                    new float[]{-.54f,2.95f,0},new float[]{-.54f,.79f,0},0xF6FCFF);
+            m.face(new float[]{-.34f,1.38f,z*1.04f},new float[]{.49f,1.91f,z*1.04f},
+                    new float[]{.49f,2.19f,z*1.04f},new float[]{-.34f,1.66f,z*1.04f},0xDAF6FF);
+        }
+        m.box(.455f,1.826f,0,.07f,2.26f,.17f,STEEL);
+        m.slab(0,2.96f,0,1.11f,.15f,.34f,.06f,GOLD);
+        m.slab(0,3.53f,0,.43f,1.07f,.31f,.07f,RED);
+        m.slab(0,4.06f,0,.49f,.12f,.34f,.07f,INK);
+        for(int i=0;i<3;i++) m.oval(0,3.22f+.31f*i,.152f,.095f,.095f,.048f,CREAM);
+        return m.build();
+    }
+
+    static Mesh mixer() {
+        Mesh.Batch m=new Mesh.Batch();
+        m.slab(0,3.98f,0,4.62f,1.34f,1.19f,.32f,RED);
+        m.slab(0,3.39f,0,4.64f,.19f,1.22f,.33f,STEEL);
+        m.slab(0,4.62f,0,4.41f,.16f,1.14f,.32f,CREAM);
+        m.tube(PINE,.13f,9,-1.23f,4.7f,0,-1.06f,5.19f,0,1.06f,5.19f,0,1.23f,4.7f,0);
+        for(int i=-1;i<=1;i++) {
+            float x=i*1.35f;
+            m.disc(x,2.69f,0,.096f,.68f,STEEL);
+            m.disc(x,3.12f,0,.26f,.22f,INK);
+            m.tube(CREAM,.082f,6,x-.32f,4.17f,.61f,x,3.84f,.61f,x+.32f,4.17f,.61f);
+        }
+        return m.build();
+    }
+
+    static Mesh whisk() {
+        Mesh.Batch m=new Mesh.Batch();
+        for(int i=0;i<4;i++) {
+            float x=.54f*(float)Math.cos(i*Math.PI/4),z=.54f*(float)Math.sin(i*Math.PI/4);
+            m.tube(i%2==0?STEEL:CREAM,.053f,6,0,2.82f,0,x,2.27f,z,x,1.55f,z,
+                    .64f*x,1.28f,.64f*z,0,1.19f,0,-.64f*x,1.28f,-.64f*z,-x,1.55f,-z,-x,2.27f,-z,0,2.82f,0);
+        }
+        return m.build();
+    }
+
+    static Mesh plates() {
+        Mesh.Batch m=new Mesh.Batch();
+        for(int i=0;i<17;i++) {
+            float y=i*.24f, x=.027f*(float)Math.sin(i*1.6f);
+            m.disc(x,y,0,.445f,.14f,0xD4DBDE);
+            m.disc(x,y+.135f,0,.555f,.062f,i%3==0?PINE:0x477ABC);
+            m.disc(x,y+.195f,0,.564f,.045f,0xFFF9DE);
+        }
+        return m.build();
+    }
 }

@@ -270,6 +270,8 @@ final class FruitRenderer {
                 + jump*(.045f+.045f*high)*(1f-descent*.6f);
     }
 
+    float punch,flight;
+
     private void limbs() {
         boolean stack=skin==SkinCatalog.Id.PASSION_FRUIT;
         float x=stack?.269f:skin==SkinCatalog.Id.MANGO?.65f:
@@ -293,10 +295,17 @@ final class FruitRenderer {
                     +jump*(.49f+.54f*high-.37f*descent)+.24f*tuck;
             float hz=.097f-swing*stride*.44f+.19f*jump*descent+.22f*tuck;
             float ey=(stack?.85f:.648f)+jump*(.25f+.27f*high-.2f*descent)+.18f*tuck;
+            float hit=side==1?punch:0;
+            hand+=side*.24f*flight;
+            hy+=(shoulder-hy)*flight;
+            hy+=(shoulder+.18f-hy)*hit;
+            ey+=(shoulder-ey)*Math.max(hit,flight);
+            hz+=(1.08f-hz)*hit;
+            elbow+=side*.08f*hit;
             Mesh armSurface = arm.pose(side*(x-.13f),shoulder,0, elbow,ey,hz*.36f-.07f, hand,hy,hz);
             GLES20.glUniformMatrix4fv(modelHandle,1,false,rootMatrix,0);
             armSurface.draw(positionHandle,normalHandle,colorHandle);
-            drawLocalMesh(accent,hand,hy,hz,.24f,.255f,.244f,side*14);
+            drawLocalMesh(accent,hand,hy,hz,.24f+.26f*hit,.255f+.24f*hit,.244f+.24f*hit,side*14);
             drawLocalMesh(accent,hand-side*.079f,hy+.038f,hz+.081f,.115f,.135f,.127f,side*20);
         }
     }

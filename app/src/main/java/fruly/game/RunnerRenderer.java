@@ -67,7 +67,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private static final String FRAGMENT_SHADER =
             "precision mediump float;\n" + FruitShader.FRAGMENT + CupPrint.GLSL +
             "uniform float uTime, uEdge;\n" +
-            "uniform float uWaterCut;\n" +
+            "uniform float uWaterCut, uIce;\n" +
             "uniform float uAlpha;\n" +
             "varying vec4 vColor;\n" +
             "varying float vLight;\n" +
@@ -77,6 +77,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying float vRim;\n" +
             "void main() {\n" +
             "  if (vTrackZ >= uWaterCut) discard;\n" +
+            "  if(uIce > .5) {\n" +
+            "    float value = dot(vColor.rgb,vec3(.30,.54,.16));\n" +
+            "    vec3 frost = mix(vec3(.03,.20,.63),vec3(.48,.97,1.),clamp(value*1.35+.18,0.,1.));\n" +
+            "    float glint = smoothstep(.91,1.,sin(15.*vLocal.y+10.*vLocal.x-5.*uTime));\n" +
+            "    gl_FragColor=vec4(frost*vLight+vec3(.13,.25,.27)*(glint+1.6*vRim+vSpecular),uAlpha); return;\n" +
+            "  }\n" +
             "  if(uFruit < -6.5) {\n" +
             "    float d=max(0.,vTrackZ-uEdge);\n" +
             "    float x=vLocal.x;\n" +
@@ -162,7 +168,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh greenCoin;
     private Mesh matchaCup, fruitBucket, veganLabel, sugarLabel;
     private Mesh[] miniFruits;
-    private int materialHandle;
+    private int materialHandle,iceHandle;
+    private Mesh rack,knife,mixer,whisk,plates,iceShard,freezeLabel,flightLabel;
+    private boolean projecting;
+    private final float[] shotMatrix=new float[16], shotModel=new float[16];
     private Mesh matchaBubble;
     private Mesh matchaSmoke;
     private Mesh particleGold;
@@ -248,6 +257,15 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         particlePink = Mesh.sphere(12, 8, 0xF3A0A8);
         fruitRenderer = new FruitRenderer(playerSkin, materialHandle);
         playerShadow = Mesh.sphere(20, 12, 0x203B3A);
+        iceHandle=GLES20.glGetUniformLocation(program,"uIce");
+        iceShard=Mesh.sphere(5,3,0x7CE4FF);
+        freezeLabel=KitchenHazards.badge(Kind.FREEZE);
+        flightLabel=KitchenHazards.badge(Kind.FLIGHT);
+        rack=KitchenHazards.rack();
+        knife=KitchenHazards.knife();
+        mixer=KitchenHazards.mixer();
+        whisk=KitchenHazards.whisk();
+        plates=KitchenHazards.plates();
         toaster=KitchenHazards.toaster();
         toast=KitchenHazards.toast();
         tapLong=KitchenHazards.tap(KitchenHazards.STATION);
@@ -347,6 +365,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             drawIncomingWaves();
             GLES20.glUniform1f(waterCutHandle, 1024f);
         }
+        drawShots();
         drawPlayer();
         if (!flooding) drawIncomingWaves();
         drawWater();
@@ -376,10 +395,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 view,
                 0,
                 cameraX,
-                RunnerGame.CAMERA_Y,
-                RunnerGame.CAMERA_Z - 3f*follow,
+                RunnerGame.CAMERA_Y+3.45f*game.flightBlend(),
+                RunnerGame.CAMERA_Z - 3f*follow - 2f*game.flightBlend(),
                 cameraX * 0.70f,
-                RunnerGame.CAMERA_LOOK_Y,
+                RunnerGame.CAMERA_LOOK_Y+6.6f*game.flightBlend(),
                 RunnerGame.CAMERA_LOOK_Z,
                 0f,
                 1f,
@@ -464,7 +483,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private void drawKitchenEvent(RunnerGame.Obstacle o) {
         float speed=game.getSpeed(), t=o.deployment(speed), z=o.z;
         float side=o.x<0?-1:1;
-        if(o.eta(speed)<1.5f && z<0) {
+        if(!projecting && !game.airborne() && o.eta(speed)<1.5f && z<0) {
             float pulse=.80f+.18f*(float)Math.cos(17f*game.getElapsed());
             int count=o.across()?1:0;
             for(int i=-count;i<=count;i++) {
@@ -473,7 +492,32 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             }
         }
         switch(o.kind) {
+            case KNIFE:
+                if(!projecting && !game.airborne() && o.rackLeader) {
+                    drawCube(rack,0,0,z,1,1,1,0);
+                    for(int i=0;i<RunnerGame.LANE_COUNT;i++) if((o.knifeMask&(1<<i))==0)
+                        drawCube(knife,(i-1)*RunnerGame.LANE_WIDTH,3.96f,z+.42f,1,1,1,0);
+                }
+                if(projecting || !game.airborne() || t>=1) {
+                    float drop=projecting?1:t*t;
+                    float shake=t>0 && t<.24f?7*(float)Math.sin(t*56):0;
+                    drawCube(knife,o.x,3.96f*(1-drop),z+.42f*(1-drop),1,1,1,shake);
+                }
+                break;
+            case MIXER:
+                float lift=projecting || game.airborne()?0:4*CharacterAnimation.smoothStep((z-.57f)/1.2f);
+                drawCube(mixer,0,lift,z,1,1,1,0);
+                for(int i=-1;i<=1;i++)
+                    drawCube(whisk,i*RunnerGame.LANE_WIDTH,lift,z,1,1,1,(i==0?-1:1)*elapsed*620);
+                break;
+            case PLATES:
+                drawCube(plates,o.x,0,z,1,1,1,0);
+                break;
             case TOAST:
+                if(projecting) {
+                    drawCube(toast,o.x,0,z,1,1,1,0);
+                    break;
+                }
                 float launchX=side*KitchenHazards.STATION;
                 drawCube(toaster,launchX,0,z,1,1,1,0);
                 if(t<=0) break;
@@ -487,6 +531,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 drawMesh(toast,model);
                 break;
             case TAP:
+                if(projecting) {
+                    drawCube(jetColumn,o.x,0,z,o.width,o.height,o.width,0);
+                    break;
+                }
                 // Withdraw the arm after passing so it cannot hide the next row.
                 float retract=CharacterAnimation.smoothStep((z-.98f)/1.14f);
                 float x=o.x+side*retract*4f;
@@ -522,42 +570,68 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             if (obstacle.z < -80f || obstacle.z > 9f) {
                 continue;
             }
-            if(obstacle.kitchenEvent()) {
-                drawKitchenEvent(obstacle);
-                continue;
-            }
-            if (obstacle.kind == RunnerGame.Obstacle.Kind.FORKS) {
-                drawForks(obstacle);
-                continue;
-            }
-            if (obstacle.kind == RunnerGame.Obstacle.Kind.CROUTON) {
-                int variant = obstacle.x==0f ? 0 : 1;
-                drawCube(croutons[variant],obstacle.x,obstacle.height*.5f,obstacle.z,
-                        obstacle.width,obstacle.height,obstacle.depth,variant==0?-5f:5f);
-                continue;
-            }
-            boolean across = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER_CROSS;
-            boolean along = obstacle.kind == RunnerGame.Obstacle.Kind.SALT_LONG;
-            boolean pepper = across || obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER;
-            float length = across ? obstacle.width : along ? obstacle.depth : obstacle.height;
-            float diameter = across || along ? obstacle.height : obstacle.width;
-            Matrix.setIdentityM(playerRoot,0);
-            Matrix.translateM(playerRoot,0,obstacle.x,obstacle.height*.5f,obstacle.z);
-            if (along) Matrix.rotateM(playerRoot,0,90,1,0,0);
-            if (across) Matrix.rotateM(playerRoot,0,-90,0,0,1);
-            Matrix.translateM(playerRoot,0,0,-length*.5f,0);
-            float neck = length * ShakerShape.neck(pepper);
-            shakerPart(pepper?pepperBody:saltBody,0,0,0,diameter,neck,diameter);
-            shakerPart(pepper?pepperCap:saltCap,0,neck,0,diameter*.92f,
-                    length-neck-(pepper?length*.06f:0),diameter*.92f);
-            if (pepper) {
-                shakerPart(pepperCap,0,length*.94f,0,diameter*.34f,length*.06f,diameter*.34f);
-            } else {
-                for(int i=0;i<5;i++) {
-                    double a=i*Math.PI*.4;
-                    shakerPart(shakerHole,.23f*(float)Math.cos(a),length,.23f*(float)Math.sin(a),
-                            .105f,.026f,.105f);
-                }
+            drawObstacle(obstacle);
+        }
+    }
+
+    private void drawShots() {
+        if(game.shots().isEmpty()) return;
+        GLES20.glUniform1f(iceHandle,1f);
+        projecting=true;
+        for(RunnerGame.IceShot shot:game.shots()) {
+            RunnerGame.Obstacle o=shot.source;
+            float scale=Math.min(1,1.65f/Math.max(o.height,Math.max(o.width,o.depth)));
+            Matrix.setIdentityM(shotMatrix,0);
+            Matrix.translateM(shotMatrix,0,shot.x,shot.y,shot.z);
+            Matrix.rotateM(shotMatrix,0,-360*shot.age/shot.duration,1,.32f,.22f);
+            Matrix.scaleM(shotMatrix,0,scale,scale,scale);
+            Matrix.translateM(shotMatrix,0,-o.x,-o.height*.5f,-o.z);
+            drawObstacle(o);
+        }
+        projecting=false;
+        GLES20.glUniform1f(iceHandle,0f);
+    }
+
+    private void drawObstacle(RunnerGame.Obstacle obstacle) {
+        if(obstacle.kind==RunnerGame.Obstacle.Kind.ICE_WAVE) {
+            drawCube(incomingWave,obstacle.x,0,obstacle.z,obstacle.width/7.5f,obstacle.height,obstacle.depth/1.4f,0);
+            return;
+        }
+        if(obstacle.kitchenEvent()) {
+            drawKitchenEvent(obstacle);
+            return;
+        }
+        if (obstacle.kind == RunnerGame.Obstacle.Kind.FORKS) {
+            drawForks(obstacle);
+            return;
+        }
+        if (obstacle.kind == RunnerGame.Obstacle.Kind.CROUTON) {
+            int variant = obstacle.x==0f ? 0 : 1;
+            drawCube(croutons[variant],obstacle.x,obstacle.height*.5f,obstacle.z,
+                    obstacle.width,obstacle.height,obstacle.depth,variant==0?-5f:5f);
+            return;
+        }
+        boolean across = obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER_CROSS;
+        boolean along = obstacle.kind == RunnerGame.Obstacle.Kind.SALT_LONG;
+        boolean pepper = across || obstacle.kind == RunnerGame.Obstacle.Kind.PEPPER;
+        float length = across ? obstacle.width : along ? obstacle.depth : obstacle.height;
+        float diameter = across || along ? obstacle.height : obstacle.width;
+        Matrix.setIdentityM(playerRoot,0);
+        Matrix.translateM(playerRoot,0,obstacle.x,obstacle.height*.5f,obstacle.z);
+        if (along) Matrix.rotateM(playerRoot,0,90,1,0,0);
+        if (across) Matrix.rotateM(playerRoot,0,-90,0,0,1);
+        Matrix.translateM(playerRoot,0,0,-length*.5f,0);
+        float neck = length * ShakerShape.neck(pepper);
+        shakerPart(pepper?pepperBody:saltBody,0,0,0,diameter,neck,diameter);
+        shakerPart(pepper?pepperCap:saltCap,0,neck,0,diameter*.92f,
+                length-neck-(pepper?length*.06f:0),diameter*.92f);
+        if (pepper) {
+            shakerPart(pepperCap,0,length*.94f,0,diameter*.34f,length*.06f,diameter*.34f);
+        } else {
+            for(int i=0;i<5;i++) {
+                double a=i*Math.PI*.4;
+                shakerPart(shakerHole,.23f*(float)Math.cos(a),length,.23f*(float)Math.sin(a),
+                        .105f,.026f,.105f);
             }
         }
     }
@@ -584,7 +658,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     private void drawMatchaPickups() {
         for (RunnerGame.MatchaPickup matcha : game.getMatchaItems()) {
-            if (matcha.z < -80f || matcha.z > 9f) {
+            if (matcha.z < -80f || matcha.z > (matcha.air?.8f:9f)) {
                 continue;
             }
             float wave = (float)Math.sin(elapsed * 2.65f + matcha.phase);
@@ -599,22 +673,31 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
             // Pivot about the centre, keeping the print facing the approaching player.
             Matrix.setIdentityM(playerRoot, 0);
-            Matrix.translateM(playerRoot, 0, matcha.x, lift + .44f, matcha.z);
+            Matrix.translateM(playerRoot, 0, matcha.x, lift + .44f + matcha.y-.85f, matcha.z);
             Matrix.rotateM(playerRoot, 0,
                     (float)Math.sin(elapsed * 1.65f + matcha.phase) * 28f, 0f, 1f, 0f);
             Matrix.rotateM(playerRoot, 0,
                     (float)Math.sin(elapsed * 2.2f + matcha.phase) * 4f, 0f, 0f, 1f);
-            Matrix.translateM(playerRoot, 0, 0f, (matcha.bonus==Kind.VEGAN || matcha.bonus==Kind.NO_SUGAR) ? .12f : -.44f, 0f);
-            boolean sugar=matcha.bonus==Kind.NO_SUGAR, vegan=matcha.bonus==Kind.VEGAN, bucket=matcha.bonus==Kind.BUCKET;
-            GLES20.glUniform1f(materialHandle,(vegan||sugar)?0f:bucket?-2f:-1f);
-            drawMesh(sugar?sugarLabel:vegan?veganLabel:bucket?fruitBucket:matchaCup,playerRoot);
+            boolean bucket=matcha.bonus==Kind.BUCKET, cup=matcha.bonus==Kind.MATCHA;
+            Matrix.translateM(playerRoot,0,0,cup||bucket?-.44f:.12f,0);
+            GLES20.glUniform1f(materialHandle,cup?-1:bucket?-2:0);
+            Mesh pickup;
+            switch(matcha.bonus) {
+                case FREEZE: pickup=freezeLabel; break;
+                case FLIGHT: pickup=flightLabel; break;
+                case VEGAN: pickup=veganLabel; break;
+                case NO_SUGAR: pickup=sugarLabel; break;
+                case BUCKET: pickup=fruitBucket; break;
+                default: pickup=matchaCup;
+            }
+            drawMesh(pickup,playerRoot);
             GLES20.glUniform1f(materialHandle,0f);
         }
     }
 
     private void drawCoins() {
         for (RunnerGame.Coin coinItem : game.getCoinItems()) {
-            if (coinItem.z < -80f || coinItem.z > 9f) {
+            if ((coinItem.air && (!game.airborne() || coinItem.z>.8f)) || coinItem.z < -80f || coinItem.z > 9f) {
                 continue;
             }
             float bob = (float) Math.sin(elapsed * 3f + coinItem.phase) * 0.08f;
@@ -646,9 +729,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         float clearance = 0f;
         for (RunnerGame.Obstacle fork : game.getObstacles()) {
             if (lost) break;
-            if (fork.kind != RunnerGame.Obstacle.Kind.FORKS) continue;
+            boolean beaters=fork.kind==RunnerGame.Obstacle.Kind.MIXER;
+            if (!beaters && fork.kind != RunnerGame.Obstacle.Kind.FORKS) continue;
             float dz = fork.z - RunnerGame.PLAYER_Z;
-            float dx = game.getPlayerX() - fork.x;
+            float dx = beaters?0:game.getPlayerX() - fork.x;
             boolean exiting = fork.rolledUnder && dz >= .55f && game.getPlayerY() == 0f;
             if ((!game.isRolling() && !exiting) || Math.abs(dz) >= 1.65f) continue;
             float blend = CharacterAnimation.smoothStep((1.65f-Math.abs(dz))/1.1f)
@@ -688,8 +772,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 game.getState() == RunnerGame.State.INTRO, game.getIntroTime());
         if (lost) yaw += 180f*CharacterAnimation.smoothStep((t-.12f)/1.1f)
                 + rise*16f*(float)Math.sin(3.6f*t);
+        fruitRenderer.punch=game.punch();
+        fruitRenderer.flight=game.flightBlend();
+        yaw+=fruitRenderer.punch*29;
         Matrix.rotateM(playerRoot, 0, yaw, 0f, 1f, 0f);
         GLES20.glUniform1f(alphaHandle, 1f);
+        GLES20.glUniform1f(iceHandle,game.freezeSeconds()>0?1:0);
         fruitRenderer.draw(
                 playerRoot,
                 runPhase,
@@ -704,6 +792,17 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 normalHandle,
                 colorHandle
         );
+        GLES20.glUniform1f(iceHandle,0);
+        if(game.airborne()) {
+            GLES20.glDepthMask(false);
+            for(int i=0;i<16;i++) {
+                float u=(elapsed*2.7f+i*.38197f)%1f;
+                float r=(.16f+.28f*u)*game.flightBlend();
+                drawCubeAlpha(i%5==0?particleGold:waterFoam,drawX+(i%2==0?1:-1)*(.22f+.34f*u),
+                        y+.26f-.83f*u,z+.24f+2.7f*u,r,r,r*1.8f,0,.84f*(1-u));
+            }
+            GLES20.glDepthMask(true);
+        }
     }
 
     private void drawIncomingWaves() {
@@ -906,6 +1005,15 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(false);
         for (RunnerGame.Particle particleItem : game.getParticles()) {
             float lifeRatio = particleItem.life / particleItem.maxLife;
+            if(particleItem.color==RunnerGame.ICE) {
+                float size=.08f+.11f*lifeRatio;
+                Matrix.setIdentityM(model,0);
+                Matrix.translateM(model,0,particleItem.x,particleItem.y,particleItem.z);
+                Matrix.rotateM(model,0,lifeRatio*540+particleItem.x*60,1,.2f,1);
+                Matrix.scaleM(model,0,size,2.4f*size,.68f*size);
+                drawMesh(particleItem.velocityY>2?iceShard:waterFoam,model,Math.min(1,lifeRatio*2));
+                continue;
+            }
             if (particleItem.color == RunnerGame.MATCHA_SMOKE) {
                 float size = .16f + .49f*(1f-lifeRatio*lifeRatio);
                 Matrix.setIdentityM(model, 0);
@@ -1009,6 +1117,10 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawMesh(Mesh mesh, float[] modelMatrix, float alpha) {
+        if(projecting) {
+            Matrix.multiplyMM(shotModel,0,shotMatrix,0,modelMatrix,0);
+            modelMatrix=shotModel;
+        }
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, modelMatrix, 0);
         GLES20.glUniform1f(alphaHandle, alpha);
         mesh.draw(positionHandle, normalHandle, colorHandle);

@@ -24,6 +24,7 @@ javac -cp "$ANDROID_JAR" -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/GlassPour.java" \
     "$ROOT/app/src/main/java/fruly/game/Kitchen.java" \
     "$ROOT/app/src/main/java/fruly/game/KitchenHazards.java" \
+    "$ROOT/app/src/main/java/fruly/game/MatchaProduct.java" \
     "$ROOT/app/src/main/java/fruly/game/Conservatory.java" \
     "$ROOT/app/src/main/java/fruly/game/Mesh.java" \
     "$ROOT/tests/MeshTest.java"

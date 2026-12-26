@@ -56,7 +56,7 @@
     <string name="settings_sound">Son du jeu</string>
     <string name="back">Retour</string>
     <string name="tutorial_title">TUTORIEL</string>
-    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nTrois pièces au sol : suis la ligne ou choisis ta voie.\nArc de six pièces : saut simple. Arc de huit pièces : maintiens ↑. Saute à la première pièce et atterris sur la dernière.\n\nVague basse sur les 3 voies : saute.\nMur d’eau sur 2 voies : rejoins la voie indiquée par la flèche. Même le saut haut ne suffit pas.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.\n\nSalière debout : saut haut. Couchée dans le sens de la piste : maintiens le saut.\nPoivrière debout : change de voie. En travers de la piste : un saut simple suffit.\n\nGrille-pain : évite la cible ou saute la tartine une fois posée.\nRobinet : quitte la voie du jet.\nRouleau : saute par-dessus, même sur les côtés.</string>
+    <string name="tutorial_controls">Glisser ← ou → : changer de voie\n\nGlisser ↑ : sauter immédiatement\nMaintenir ↑ : sauter plus haut\n\nGlisser ↓ en l’air : descendre très vite au sol\nGlisser ↓ au sol : faire une roulade sous les fourchettes\n\nToucher l’écran : saut simple\n\nTrois pièces au sol : suis la ligne ou choisis ta voie.\nArc de six pièces : saut simple. Arc de huit pièces : maintiens ↑. Saute à la première pièce et atterris sur la dernière.\n\nVague basse sur les 3 voies : saute.\nMur d’eau sur 2 voies : rejoins la voie indiquée par la flèche. Même le saut haut ne suffit pas.\n\nLes fourchettes occupent trois voies. Pour les franchir, place-toi sur la voie du milieu et fais une roulade. Impossible de les sauter.\n\nSalière debout : saut haut. Couchée dans le sens de la piste : maintiens le saut.\nPoivrière debout : change de voie. En travers de la piste : un saut simple suffit.\n\nGrille-pain : évite la cible ou saute la tartine une fois posée.\nRobinet : quitte la voie du jet.\nRouleau : saute par-dessus, même sur les côtés.\n\nPorte-couteaux : évite les cibles au sol. Une ou deux lames tombent.\nBatteur : fais une roulade sur la voie de ton choix.\nPile d’assiettes : change de voie.</string>
     <string name="menu_skins">Choisir un skin</string>
     <string name="menu_selected_skin">Skin : %1$s</string>
     <string name="shop_skins_hint">Bats ton record pour débloquer les achats. Touche un fruit pour voir ton objectif.</string>
@@ -151,4 +151,10 @@
     <string name="sugar_name">Label Sans sucre ajouté</string>
     <string name="sugar_short">Sans sucre</string>
     <string name="sugar_description">Seuls les croûtons et les poivrières couchées restent sur la piste. Un saut simple suffit. Les vagues de Matcha continuent leur course.</string>
+    <string name="freeze_name">Surgélation</string>
+    <string name="freeze_short">Surgélation</string>
+    <string name="freeze_description">Ton fruit devient bleu givré et frappe les obstacles pour les projeter sur le suivant. Les deux éclatent en cristaux de glace. Le Matcha protège en premier.</string>
+    <string name="flight_name">Sublimation du fruit</string>
+    <string name="flight_short">Sublimation</string>
+    <string name="flight_description">Survole la piste et change de voie pour suivre les chemins de pièces. Attrape le bonus surprise sur une des trois voies avant de redescendre.</string>
 </resources>

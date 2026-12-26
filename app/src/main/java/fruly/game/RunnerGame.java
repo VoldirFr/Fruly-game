@@ -92,6 +92,7 @@ final class RunnerGame {
     static final class Coin {
         float x, y;
         final float phase;
+        boolean air;
         final boolean green;
         final int value;
         float z;
@@ -112,6 +113,7 @@ final class RunnerGame {
 
     // All laboratory items use the same lane, lifetime and collection rules.
     static final class MatchaPickup {
+        boolean air;
         Kind bonus = Kind.MATCHA;
         final float x;
         final float y;
@@ -131,7 +133,7 @@ final class RunnerGame {
             SALT,
             PEPPER, SALT_LONG, PEPPER_CROSS,
             CROUTON,
-            FORKS, TOAST, TAP, PIN
+            FORKS, TOAST, TAP, PIN, KNIFE, MIXER, PLATES, ICE_WAVE
         }
 
         final float x;
@@ -140,10 +142,15 @@ final class RunnerGame {
         final float depth;
         final Kind kind;
         boolean rolledUnder;
+        int knifeMask;
+        boolean rackLeader;
         float z;
 
         static Obstacle kitchen(Kind kind,float x,float z) {
             switch(kind) {
+                case KNIFE: return new Obstacle(x,z,1.08f,4.12f,.34f,kind);
+                case MIXER: return new Obstacle(0,z,TRACK_WIDTH,4.7f,.9f,kind);
+                case PLATES: return new Obstacle(x,z,1.17f,4.08f,1.17f,kind);
                 case TOAST: return new Obstacle(x,z,1.08f,1.24f,.38f,kind);
                 case TAP: return new Obstacle(x,z,.81f,4.35f,.81f,kind);
                 case PIN: return new Obstacle(0,z,TRACK_WIDTH,1.04f,1.04f,kind);
@@ -151,8 +158,9 @@ final class RunnerGame {
             }
         }
 
-        boolean kitchenEvent() { return kind==Kind.TOAST || kind==Kind.TAP || kind==Kind.PIN; }
-        boolean across() { return kind==Kind.PEPPER_CROSS || kind==Kind.PIN; }
+        boolean kitchenEvent() { return kind==Kind.TOAST || kind==Kind.TAP || kind==Kind.PIN ||
+                kind==Kind.KNIFE || kind==Kind.MIXER || kind==Kind.PLATES; }
+        boolean across() { return kind==Kind.PEPPER_CROSS || kind==Kind.PIN || kind==Kind.MIXER; }
         float eta(float speed) { return -z/Math.max(1f,speed); }
         float deployment(float speed) {
             // At maximum speed a new row starts 1.13 s away. Finish the
@@ -337,6 +345,156 @@ final class RunnerGame {
     private float bucketSpawnTimer;
     private volatile float bucketTime;
 
+    private int freezeLevel,flightLevel;
+    private volatile int frozen, flying;
+    private int descent,flightTotal,landingGuard,punchTicks,airTick,airLane,airBranch;
+    private float freezeTimer,flightTimer,takeoffY;
+    private static final float SKY=5.55f;
+    private static final int DESCENT=52;
+    static final int ICE=0x94EFFF;
+    private final List<IceShot> shots=new ArrayList<>();
+    private static final Kind[] REWARDS={Kind.MATCHA,Kind.BUCKET,Kind.VEGAN,Kind.NO_SUGAR,Kind.FREEZE};
+    private final float[] skyDistance=new float[1501];
+    private int prizeTick,prizeLane;
+    private Kind prize;
+    private boolean prizePlaced;
+    private int veganPower;
+
+    int freezeSeconds() { return (frozen+99)/100; }
+    int flightSeconds() { return (flying+99)/100; }
+    boolean airborne() { return flying>0 || descent>0; }
+    float flightBlend() { return !airborne()?0:Math.min(1,playerY/SKY); }
+    float punch() { return (float)Math.sin(Math.PI*punchTicks/26f); }
+    List<IceShot> shots() { return shots; }
+
+    private void takeOff() {
+        flightTotal=flying=100*MatchaProduct.seconds(flightLevel);
+        takeoffY=playerY;
+        playerVelocityY=rollTime=jumpChargeTime=0;
+        jumpCharging=fastFalling=false;
+        descent=landingGuard=0;
+        airTick=49;
+        airLane=targetLane;
+        airBranch=0;
+        prizeTick=flightTotal-18;
+        prizeLane=random.nextInt(LANE_COUNT);
+        prize=REWARDS[random.nextInt(REWARDS.length)];
+        prizePlaced=false;
+        // Predict the exact fixed-step travel, including speed caps and boosts.
+        float d=distance,bonus=speedBonus,timer=speedIncreaseTimer;
+        for(int i=1;i<=flightTotal;i++) {
+            timer+=.01f;
+            if(timer>=SPEED_INCREASE_INTERVAL) {
+                timer-=SPEED_INCREASE_INTERVAL;
+                bonus+=SPEED_INCREASE_STEP;
+            }
+            d+=.01f*Math.min(MAX_SPEED,10f+d*ACCELERATION+bonus);
+            skyDistance[i]=d-distance;
+        }
+    }
+
+    private void updateFlight() {
+        if(flying>0) {
+            flying--;
+            int age=flightTotal-flying;
+            playerY=takeoffY+(SKY-takeoffY)*CharacterAnimation.smoothStep(age/42f);
+            // Branches of six coins. Keep every new path within one swipe.
+            while(airTick<prizeTick-20 && skyDistance[airTick]-skyDistance[age]<=45f) {
+                if(airBranch%6==0 && airBranch!=0)
+                    airLane=airLane==CENTER_LANE?(random.nextBoolean()?0:2):CENTER_LANE;
+                float z=skyDistance[age]-skyDistance[airTick];
+                skyCoin(airLane,z);
+                if(airBranch%6==0 || airTick>=prizeTick-90) {
+                    for(int i=0;i<LANE_COUNT;i++) if(i!=airLane) skyCoin(i,z);
+                }
+                airTick+=14;
+                airBranch++;
+            }
+            if(!prizePlaced && age>=prizeTick-105 && skyDistance[prizeTick]-skyDistance[age]<=64) {
+                MatchaPickup reward=new MatchaPickup(laneX(prizeLane),SKY+1.31f,
+                        skyDistance[age]-skyDistance[prizeTick],0);
+                reward.bonus=prize;
+                reward.air=true;
+                matchaItems.add(reward);
+                prizePlaced=true;
+            }
+            if(flying==0) descent=DESCENT;
+        } else if(descent>0) {
+            playerY=SKY*CharacterAnimation.smoothStep((float)--descent/DESCENT);
+            // Reserve the entire landing before the fruit drops through a tall row.
+            float clearance=speed*(.85f+.01f*descent);
+            for(Iterator<Obstacle> it=obstacles.iterator();it.hasNext();) {
+                Obstacle o=it.next();
+                if(o.z+o.depth*.5f>=-clearance) it.remove();
+            }
+            for(Iterator<Wave> it=waves.iterator();it.hasNext();) {
+                Wave w=it.next();
+                if(w.matchaRedirectTime==0 && w.z+w.depth*.5f>=-clearance*w.motionSpeed.multiplier) it.remove();
+            }
+            if(descent==0) landingGuard=85;
+        }
+    }
+
+    private void skyCoin(int lane,float z) {
+        Coin c=new Coin(laneX(lane),SKY+.8f,z,airBranch*.41f);
+        c.air=true;
+        coinItems.add(c);
+    }
+
+    static final class IceShot {
+        final Obstacle source;
+        final Obstacle target;
+        final float duration;
+        float age,x,y,z;
+        IceShot(Obstacle from,Obstacle to,float speed) {
+            source=from;
+            target=to;
+            x=from.x; z=from.z; y=.92f;
+            duration=to==null?.55f:Math.max(.04f,Math.min(.46f,-to.z*.66f/speed));
+        }
+    }
+
+    private void launch(Obstacle source) {
+        Obstacle next=null;
+        for(Obstacle o:obstacles) {
+            if(o==source || o.z>=Math.min(-.4f,source.z-.06f) || o.rolledUnder) continue;
+            boolean reserved=false;
+            for(IceShot shot:shots) if(shot.target==o) reserved=true;
+            if(reserved) continue;
+            if(next==null || o.z>next.z || (o.z==next.z && Math.abs(o.x-source.x)<Math.abs(next.x-source.x))) next=o;
+        }
+        punchTicks=26;
+        shots.add(new IceShot(source,next,speed));
+        iceBurst(source.x,1,source.z,8);
+    }
+
+    private void updateShots(float dt) {
+        for(Iterator<IceShot> it=shots.iterator();it.hasNext();) {
+            IceShot s=it.next();
+            s.age+=dt;
+            float t=Math.min(1,s.age/s.duration);
+            float x=s.target==null?s.source.x:s.target.x;
+            float z=s.target==null?-35f:s.target.z;
+            s.x=s.source.x+(x-s.source.x)*t;
+            s.z=s.source.z+(z-s.source.z)*t;
+            s.y=.92f+4.4f*t*(1-t);
+            if(t>=1) {
+                if(s.target!=null && obstacles.remove(s.target))
+                    iceBurst(x,Math.min(2,s.target.height*.55f),z,26);
+                iceBurst(s.x,s.y,s.z,24);
+                it.remove();
+            }
+        }
+    }
+
+    private void iceBurst(float x,float y,float z,int count) {
+        for(int i=0;i<count;i++) {
+            float a=i*2.39996f, r=2.2f+i%5;
+            particles.add(new Particle(x,y,z,r*(float)Math.cos(a),1.2f+i%6,
+                    r*(float)Math.sin(a)+speed*.26f,.37f+.05f*(i%6),ICE));
+        }
+    }
+
     private int sugarLevel;
     private float sugarTimer;
     private volatile int sugarRemaining;
@@ -347,6 +505,12 @@ final class RunnerGame {
     private volatile int veganRemaining;
 
     void setBonusLevels(int matcha, int bucket, int vegan, int sugar) {
+        setBonusLevels(matcha,bucket,vegan,sugar,0,0);
+    }
+    void setBonusLevels(int matcha,int bucket,int vegan,int sugar,int freeze,int flight) {
+        freezeLevel=freeze;
+        flightLevel=flight;
+        veganPower=vegan;
         sugarLevel = sugar;
         veganLevel = vegan;
         matchaDuration = MatchaProduct.seconds(matcha);
@@ -357,7 +521,7 @@ final class RunnerGame {
 
     void setBucketUnlocked(boolean owned) { bucketUnlocked = owned; }
     int veganSeconds() { return (veganRemaining+99)/100; }
-    int veganLevel() { return veganLevel; }
+    int veganLevel() { return veganPower; }
     float getBucketTime() { return bucketTime; }
 
     void setMatchaUnlocked(boolean unlocked) {
@@ -381,6 +545,10 @@ final class RunnerGame {
         safeLane = -1;
         matchaEffectTime = 0f;
         matchaSpawnTimer = 8f;
+        shots.clear();
+        frozen=flying=descent=landingGuard=punchTicks=0;
+        freezeTimer=4.5f;
+        flightTimer=13f;
         sugarTimer = 10f;
         sugarRemaining = 0;
         veganTimer = 6f;
@@ -410,7 +578,7 @@ final class RunnerGame {
         waveTimer = 2.5f;
         forkTimer = 9f;
         kitchenTimer=1.5f;
-        nextKitchen=Obstacle.Kind.TOAST;
+        nextKitchen=Obstacle.Kind.KNIFE;
         kitchenWarning=null;
 
         introTime = 0f;
@@ -517,7 +685,10 @@ final class RunnerGame {
         speed = Math.min(MAX_SPEED, 10f + distance * ACCELERATION + speedBonus);
         float traveled = speed * delta;
         distance += traveled;
-        stepUnits += veganRemaining > 0 ? MatchaProduct.tenths(veganLevel) : 10;
+        if(frozen>0) frozen--;
+        if(punchTicks>0) punchTicks--;
+        if(landingGuard>0) landingGuard--;
+        stepUnits += veganRemaining > 0 ? MatchaProduct.tenths(veganPower) : 10;
         if (veganRemaining > 0) veganRemaining--;
         if (sugarRemaining > 0) sugarRemaining--;
         if (stepUnits >= STEP_UNITS) {
@@ -532,12 +703,12 @@ final class RunnerGame {
         bucketTime = Math.max(0f, bucketTime-delta);
         if (bucketTime < .0005f) bucketTime = 0f;
         crumbTimer -= delta;
-        if (crumbTimer <= 0f) {
+        if (!airborne() && crumbTimer <= 0f) {
             crumbTimer = 0.12f + random.nextFloat() * 0.08f;
             spawnCrumb();
         }
 
-        if (playerY > 0f || playerVelocityY > 0f) {
+        if (!airborne() && (playerY > 0f || playerVelocityY > 0f)) {
             float gravity = jumpCharging ? HELD_GRAVITY : TAP_GRAVITY;
             float minimumVelocity = fastFalling ? FAST_FALL_VELOCITY : -22f;
             playerVelocityY = Math.max(minimumVelocity, playerVelocityY - gravity * delta);
@@ -585,6 +756,7 @@ final class RunnerGame {
                 wave.z += traveled * wave.motionSpeed.multiplier;
             }
         }
+        updateShots(delta);
         clearRedirectedWaveObstacles();
         clearRedirectedWaveCoins();
         clearRedirectedWaveObjects();
@@ -637,14 +809,25 @@ final class RunnerGame {
         if (sugarLevel>0 && (sugarTimer-=delta)<=0f) {
             sugarTimer = spawnPickup(SPAWN_Z,Kind.NO_SUGAR) ? 15f+random.nextFloat()*7f : .55f;
         }
+        if(!airborne()) {
+            if(freezeLevel>0 && (freezeTimer-=delta)<=0)
+                freezeTimer=spawnPickup(SPAWN_Z,Kind.FREEZE)?16+random.nextFloat()*8:.55f;
+            if(flightLevel>0 && (flightTimer-=delta)<=0)
+                flightTimer=spawnPickup(SPAWN_Z,Kind.FLIGHT)?25+random.nextFloat()*9:.55f;
+        }
+        updateFlight();
         collectLabPickups(traveled);
         collectCoins(traveled);
-        checkObstacleCollisions(traveled);
-        if (state == State.RUNNING) {
-            checkWaveCollisions();
+        if(!airborne() && landingGuard==0) {
+            checkObstacleCollisions(traveled);
+            if(state==State.RUNNING) checkWaveCollisions();
         }
         recycleObjects();
-        if(state==State.RUNNING) updateWaveWarning();
+        if(airborne()) {
+            waveWarning=0;
+            kitchenWarning=flying>0 && prizePlaced && flightTotal-flying<=prizeTick?
+                    (prizeLane==0?"BONUS À GAUCHE":prizeLane==1?"BONUS AU CENTRE":"BONUS À DROITE"):null;
+        } else if(state==State.RUNNING) updateWaveWarning();
     }
 
     private void updateMatchaEffect(float delta) {
@@ -729,11 +912,12 @@ final class RunnerGame {
             return;
         }
         int nx=o.across() ? 2*LANE_COUNT-1 : Math.max(1,Math.round(o.width/.78f));
-        int ny=Math.max(1,Math.round(o.height/.75f));
+        float base=o.kind==Obstacle.Kind.MIXER?1.12f:0;
+        int ny=Math.max(1,Math.round((o.height-base)/.75f));
         int nz=Math.max(1,Math.round(o.depth/.8f));
         for (int i=0;i<nx;i++) for (int j=0;j<ny;j++) for (int k=0;k<nz;k++) {
             float x=o.across() ? (i-2)*LANE_WIDTH*.5f : o.x+((i+.5f)/nx-.5f)*o.width;
-            float y=ny==1 ? GROUND_COIN_Y : (j+.5f)*o.height/ny;
+            float y=ny==1 ? GROUND_COIN_Y : base+(j+.5f)*(o.height-base)/ny;
             float z=o.z+((k+.5f)/nz-.5f)*o.depth;
             greenAt(x,y,z);
         }
@@ -765,7 +949,7 @@ final class RunnerGame {
         Iterator<Coin> iterator = coinItems.iterator();
         while (iterator.hasNext()) {
             Coin coin = iterator.next();
-            if (coin.green) {
+            if (coin.green || coin.air) {
                 continue;
             }
             for (Wave wave : waves) {
@@ -842,7 +1026,18 @@ final class RunnerGame {
         for(Obstacle o:obstacles) {
             if(!o.kitchenEvent() || o.z>=0 || o.eta(speed)>1.08f || -o.z>=nearest) continue;
             nearest=-o.z;
-            if(o.kind==Obstacle.Kind.TAP) {
+            if(o.kind==Obstacle.Kind.KNIFE) {
+                switch(o.knifeMask) {
+                    case 3: cue="PASSE À DROITE"; break;
+                    case 5: cue="PASSE AU CENTRE"; break;
+                    case 6: cue="PASSE À GAUCHE"; break;
+                    default: cue=o.x<0?"LAME À GAUCHE":o.x>0?"LAME À DROITE":"LAME AU CENTRE";
+                }
+            } else if(o.kind==Obstacle.Kind.MIXER) {
+                cue=o.eta(speed)>.43f?"BATTEUR":"ROULADE !";
+            } else if(o.kind==Obstacle.Kind.PLATES) {
+                cue=o.x<0?"PILE À GAUCHE":o.x>0?"PILE À DROITE":"PILE AU CENTRE";
+            } else if(o.kind==Obstacle.Kind.TAP) {
                 cue=o.x<0?"JET À GAUCHE":o.x>0?"JET À DROITE":"JET AU CENTRE";
             } else if(o.kind==Obstacle.Kind.TOAST) {
                 cue=o.x<0?"TARTINE À GAUCHE":o.x>0?"TARTINE À DROITE":"TARTINE AU CENTRE";
@@ -938,6 +1133,7 @@ final class RunnerGame {
         Iterator<Coin> iterator = coinItems.iterator();
         while (iterator.hasNext()) {
             Coin coin = iterator.next();
+            if(coin.air!=airborne()) continue;
             boolean attracted = bucketTime > 0 && coin.z >= -7f && coin.z-traveled <= 2f;
             if (attracted) {
                 float pull = Math.min(1f, Math.max(.18f, traveled*.85f));
@@ -965,24 +1161,35 @@ final class RunnerGame {
         Iterator<MatchaPickup> iterator = matchaItems.iterator();
         while (iterator.hasNext()) {
             MatchaPickup matcha = iterator.next();
+            if(matcha.air!=airborne()) continue;
             boolean horizontalHit = reachesPlayer(matcha.z-traveled, matcha.z, .65f)
                     && Math.abs(matcha.x - playerX) < 0.62f;
             boolean verticalHit = Math.abs(playerY + 0.8f - matcha.y) < 0.95f;
             if (horizontalHit && verticalHit) {
                 iterator.remove();
+                if(matcha.bonus==Kind.FLIGHT) {
+                    if(flightLevel>0 && !airborne()) takeOff();
+                    continue;
+                }
+                if(matcha.bonus==Kind.FREEZE) {
+                    frozen=100*MatchaProduct.seconds(Math.max(1,freezeLevel));
+                    iceBurst(playerX,playerY+.76f,0,16);
+                    continue;
+                }
                 if (matcha.bonus==Kind.NO_SUGAR) {
-                    if (sugarLevel>0) activateNoSugar();
+                    if (sugarLevel>0 || matcha.air) activateNoSugar();
                     continue;
                 }
                 if (matcha.bonus==Kind.VEGAN) {
-                    veganRemaining = 100*MatchaProduct.seconds(veganLevel);
+                    veganPower=Math.max(1,veganLevel);
+                    veganRemaining = 100*MatchaProduct.seconds(veganPower);
                     continue;
                 }
                 if (matcha.bonus==Kind.BUCKET) {
-                    bucketTime = bucketDuration;
+                    bucketTime = matcha.air?Math.max(7f,bucketDuration):bucketDuration;
                     continue;
                 }
-                matchaEffectTime = matchaDuration;
+                matchaEffectTime = matcha.air?Math.max(7f,matchaDuration):matchaDuration;
                 matchaBubbleTimer = 0f;
                 spawnMatchaBurst(matcha.x, matcha.y, matcha.z, 18);
             }
@@ -990,7 +1197,7 @@ final class RunnerGame {
     }
 
     private void activateNoSugar() {
-        sugarRemaining = 100*MatchaProduct.seconds(sugarLevel);
+        sugarRemaining = 100*MatchaProduct.seconds(Math.max(1,sugarLevel));
         for (Iterator<Wave> it=waves.iterator();it.hasNext();) {
             if (it.next().matchaRedirectTime<=0) it.remove();
         }
@@ -1050,6 +1257,9 @@ final class RunnerGame {
                 float dx=x/.54f, crown=(y-.93f)/.31f;
                 return Math.abs(z)<half && Math.abs(x)<o.width*.5f-.02f &&
                         (y<.93f || dx*dx+crown*crown<1);
+            case KNIFE:
+                return Math.abs(x)<.51f && Math.abs(z)<half && y<o.height;
+            case PLATES:
             case TAP:
                 return x*x+z*z<half*half;
             case PIN:
@@ -1086,19 +1296,25 @@ final class RunnerGame {
         while (iterator.hasNext()) {
             Obstacle obstacle = iterator.next();
             float offset = Math.abs(obstacle.x - playerX);
-            boolean fork=obstacle.kind==Obstacle.Kind.FORKS;
+            boolean mixer=obstacle.kind==Obstacle.Kind.MIXER;
+            boolean fork=obstacle.kind==Obstacle.Kind.FORKS || mixer;
             float reach=fork?.55f:obstacle.depth*.5f+1.25f;
             if (obstacle.kitchenEvent() && obstacle.deployment(speed)<1f) continue;
             if (obstacle.rolledUnder || !reachesPlayer(obstacle.z-traveled, obstacle.z, reach)
                     || offset >= obstacle.width*.5f + (fork?.28f:.70f)) continue;
 
             // Resolve evasions before spending the single-use shield.
-            if (obstacle.kind == Obstacle.Kind.FORKS) {
-                if (isRolling() && offset < FORK_PASS_HALF_WIDTH && playerY <= .05f) {
+            if (fork) {
+                if (isRolling() && (mixer || offset < FORK_PASS_HALF_WIDTH) && playerY <= .05f) {
                     obstacle.rolledUnder = true;
                     continue;
                 }
             } else if (!touchesModel(obstacle,traveled)) {
+                continue;
+            }
+            if(matchaEffectTime<=0 && frozen>0) {
+                iterator.remove();
+                launch(obstacle);
                 continue;
             }
             if (matchaEffectTime <= 0f) {
@@ -1112,7 +1328,8 @@ final class RunnerGame {
     }
 
     private void checkWaveCollisions() {
-        for (Wave wave : waves) {
+        for (Iterator<Wave> it=waves.iterator();it.hasNext();) {
+            Wave wave=it.next();
             boolean horizontalHit = reachesPlayer(wave.previousZ, wave.z, (wave.depth + .5f) * .5f)
                     && wave.coversX(playerX);
             if (horizontalHit && (!wave.jumpable || playerY < wave.height - 0.12f)) {
@@ -1124,6 +1341,11 @@ final class RunnerGame {
                     wave.z = Math.min(wave.z, PLAYER_Z) - .65f;
                     consumeMatcha();
                     spawnMatchaBurst(wave.x, wave.height * 0.6f, wave.z, 24);
+                    continue;
+                }
+                if(frozen>0) {
+                    it.remove();
+                    launch(new Obstacle(wave.x,wave.z,wave.width,wave.height,wave.depth,Obstacle.Kind.ICE_WAVE));
                     continue;
                 }
                 gameOver();
@@ -1152,6 +1374,8 @@ final class RunnerGame {
         lossFront = waterZ;
         lossTime = 0f;
         state = State.GAME_OVER;
+        frozen=punchTicks=0;
+        shots.clear();
         jumpCharging = false;
         jumpChargeTime = 0f;
         rollTime = 0f;
@@ -1226,23 +1450,38 @@ final class RunnerGame {
 
     private boolean nearPattern(float z,float margin) {
         for (Coin c:coinItems) {
-            if (!c.green && Math.abs(c.z-z)<margin) return true;
+            if (!c.green && !c.air && Math.abs(c.z-z)<margin) return true;
         }
         return false;
+    }
+
+    private static final Obstacle.Kind[] EVENTS={Obstacle.Kind.TOAST,Obstacle.Kind.TAP,
+            Obstacle.Kind.PIN,Obstacle.Kind.KNIFE,Obstacle.Kind.MIXER,Obstacle.Kind.PLATES};
+
+    void spawnRack(float z,int mask) {
+        if(mask<=0 || mask>=7) throw new IllegalArgumentException("Invalid rack");
+        boolean first=true;
+        for(int i=0;i<LANE_COUNT;i++) if((mask&(1<<i))!=0) {
+            Obstacle blade=Obstacle.kitchen(Obstacle.Kind.KNIFE,laneX(i),z);
+            blade.knifeMask=mask;
+            blade.rackLeader=first;
+            first=false;
+            obstacles.add(blade);
+        }
     }
 
     // One kitchen event owns a whole row. Reserve its footprint before the
     // visual cue appears so a later coin arc can't promise a blocked route.
     private boolean kitchenRow(float z,float v) {
         if (kitchenTimer>0 || sugarRemaining>0) return false;
-        boolean full=nextKitchen==Obstacle.Kind.PIN;
-        float lead=full?.56f:.25f;
+        boolean full=nextKitchen==Obstacle.Kind.PIN || nextKitchen==Obstacle.Kind.MIXER;
+        float lead=full?.56f:nextKitchen==Obstacle.Kind.KNIFE?.42f:.25f;
         for(Wave wave:waves) {
             if(wave.matchaRedirectTime<=0 && Math.abs(wave.z/wave.motionSpeed.multiplier-z)<v*.95f+1)
                 return false;
         }
         for(MatchaPickup pickup:matchaItems)
-            if(Math.abs(pickup.z-z)<v*.42f) return false;
+            if(!pickup.air && Math.abs(pickup.z-z)<v*.42f) return false;
         for(Obstacle o:obstacles) {
             if(Math.abs(o.z-z)<v*lead) return true; // wait for room, retry next tick
         }
@@ -1256,14 +1495,13 @@ final class RunnerGame {
                 escapeLane=lane==CENTER_LANE ? (random.nextBoolean()?0:2) : CENTER_LANE;
             }
         }
-        obstacles.add(Obstacle.kitchen(nextKitchen,laneX(lane),z));
-        // Shuffle without playing the same event twice in succession.
-        boolean choice=random.nextBoolean();
-        switch(nextKitchen) {
-            case TOAST: nextKitchen=choice?Obstacle.Kind.TAP:Obstacle.Kind.PIN; break;
-            case TAP: nextKitchen=choice?Obstacle.Kind.PIN:Obstacle.Kind.TOAST; break;
-            default: nextKitchen=choice?Obstacle.Kind.TOAST:Obstacle.Kind.TAP;
-        }
+        if(nextKitchen==Obstacle.Kind.KNIFE) {
+            int mask=1<<lane;
+            if(random.nextBoolean()) mask=7^(1<<escapeLane);
+            spawnRack(z,mask);
+        } else obstacles.add(Obstacle.kitchen(nextKitchen,laneX(lane),z));
+        int pick=random.nextInt(EVENTS.length-1);
+        nextKitchen=EVENTS[pick]==nextKitchen?EVENTS[EVENTS.length-1]:EVENTS[pick];
         kitchenTimer=5.8f-2.6f*pressure()+random.nextFloat()*2.2f;
         return true;
     }
@@ -1379,7 +1617,7 @@ final class RunnerGame {
         int lane = random.nextInt(LANE_COUNT);
         float x = laneX(lane);
         for (MatchaPickup matcha : matchaItems) {
-            if (Math.abs(matcha.z - z) < 4f) {
+            if (!matcha.air && Math.abs(matcha.z - z) < 4f) {
                 return false;
             }
         }
@@ -1480,7 +1718,7 @@ final class RunnerGame {
             if(wave.matchaRedirectTime<=0 && pos>=end-v*.65f && pos<=z+v*.65f) return false;
         }
         for(Coin coin:coinItems) {
-            if(coin.z>=end-v*.5f && coin.z<=z+v*.5f) return false;
+            if(!coin.air && coin.z>=end-v*.5f && coin.z<=z+v*.5f) return false;
         }
         if (arc && withObstacle) {
             int apex=0;
@@ -1510,7 +1748,7 @@ final class RunnerGame {
     }
 
     void slideDown() {
-        if (state != State.RUNNING) {
+        if (state != State.RUNNING || airborne()) {
             return;
         }
         if (playerY > 0f || playerVelocityY > 0f) {
@@ -1553,7 +1791,7 @@ final class RunnerGame {
     }
 
     private boolean canJump() {
-        return state == State.RUNNING && playerY == 0f && playerVelocityY == 0f && rollTime <= 0f;
+        return state == State.RUNNING && !airborne() && playerY == 0f && playerVelocityY == 0f && rollTime <= 0f;
     }
 
     boolean isRolling() {

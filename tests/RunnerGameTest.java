@@ -20,6 +20,9 @@ public final class RunnerGameTest {
         testNoSugar();
         testConversions();
         testKitchenEvents();
+        testRacks();
+        testIce();
+        testFlight();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
         testPatterns();
@@ -292,10 +295,106 @@ public final class RunnerGameTest {
         check(g.getSpeed()==RunnerGame.MAX_SPEED && g.getStepCount()==1250,"five steps/sec at any speed");
     }
 
+    private static void give(RunnerGame g, MatchaProduct.Kind kind) {
+        RunnerGame.MatchaPickup item=new RunnerGame.MatchaPickup(0,.85f,0,0);
+        item.bonus=kind;
+        g.getMatchaItems().add(item);
+        g.update(.01f);
+    }
+
+    private static void testRacks() {
+        for(int mask=1;mask<=6;mask++) for(int lane=0;lane<3;lane++) {
+            RunnerGame g=new RunnerGame(new Random(mask));
+            g.start(); clearCourse(g);
+            g.spawnRack(-7,mask);
+            check(g.getObstacles().size()==Integer.bitCount(mask),"blade count");
+            g.changeLane(lane-1);
+            for(int t=0;t<90;t++) g.update(.01f);
+            check((g.getState()==RunnerGame.State.RUNNING)==((mask&(1<<lane))==0),
+                    "knife mask "+mask+" lane "+lane);
+        }
+    }
+
+    private static void testIce() {
+        for(int n=1;n<=3;n++) {
+            RunnerGame g=new RunnerGame(new Random(65));
+            g.setBonusLevels(1,0,0,0,n,0);
+            g.start(); clearCourse(g);
+            give(g,MatchaProduct.Kind.FREEZE);
+            int seconds=MatchaProduct.seconds(n);
+            check(g.freezeSeconds()==seconds,"ice duration");
+            give(g,MatchaProduct.Kind.MATCHA);
+            g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.PLATES,0,0));
+            g.update(.01f);
+            check(g.getMatchaEffectTime()==0 && g.shots().isEmpty() && g.freezeSeconds()>0,"shield first");
+            RunnerGame.Obstacle source=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.MIXER,0,0);
+            RunnerGame.Obstacle target=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.PLATES,1.35f,-9);
+            RunnerGame.Obstacle distant=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.TAP,0,-13);
+            g.getObstacles().add(source);
+            g.getObstacles().add(distant);
+            g.getObstacles().add(target);
+            g.update(.01f);
+            check(g.shots().size()==1 && g.shots().get(0).source==source && g.shots().get(0).target==target,
+                    "punch tracks nearest obstacle across lanes");
+            g.togglePause(); g.update(.05f); g.togglePause();
+            check(g.shots().get(0).age==0,"paused punch");
+            g.update(.05f);
+            check(g.punch()>0 && !g.getObstacles().contains(source) && g.getObstacles().contains(target),"in flight");
+            for(int t=0;t<45;t++) g.update(.01f);
+            int ice=0;
+            for(RunnerGame.Particle p:g.getParticles()) if(p.color==RunnerGame.ICE) ice++;
+            check(ice>=50 && g.shots().isEmpty() && !g.getObstacles().contains(target) &&
+                  g.getObstacles().contains(distant),"both shatter on impact");
+            for(int t=53;t<seconds*100;t++) { clearCourse(g); g.update(.01f); }
+            check(g.freezeSeconds()==0,"freeze expires");
+        }
+    }
+
+    private static void testFlight() {
+        int lanes=0,rewards=0;
+        for(int seed=1;seed<=24;seed++) {
+            RunnerGame g=new RunnerGame(new Random(seed));
+            int level=1+seed%3;
+            g.setBonusLevels(0,0,0,0,0,level);
+            g.start();
+            if(seed%4==0) for(int i=0;i<5000;i++) {clearCourse(g);g.update(.05f);}
+            clearCourse(g);
+            give(g,MatchaProduct.Kind.FLIGHT);
+            int ticks=MatchaProduct.seconds(level)*100;
+            check(g.airborne() && g.flightSeconds()*100==ticks,"flight duration");
+            g.togglePause(); g.update(.05f); g.togglePause();
+            int coins=0;
+            RunnerGame.MatchaPickup reward=null;
+            for(int t=1;t<=ticks;t++) {
+                if(t==55) {g.jump();g.slideDown();g.spawnRack(-1,3);}
+                g.update(.01f);
+                if(t==80) check(g.getPlayerY()>5 && g.airborne(),"cannot dive during flight");
+                for(RunnerGame.Coin c:g.getCoinItems()) if(c.air) coins++;
+                for(RunnerGame.MatchaPickup m:g.getMatchaItems()) if(m.air && reward!=m) {
+                    check(reward==null && m.bonus!=MatchaProduct.Kind.FLIGHT,"one prize, no flight loop");
+                    reward=m;
+                    int dir=Float.compare(m.x,0f);
+                    lanes|=1<<(dir+1);
+                    rewards|=1<<m.bonus.ordinal();
+                    g.changeLane(dir);
+                }
+            }
+            check(reward!=null && coins>0 && g.getCoinCount()>8,"sky trails and reward");
+            check(g.getBucketTime()>0 || g.freezeSeconds()>0 || g.getMatchaEffectTime()>0 ||
+                    g.sugarSeconds()>0 || g.veganSeconds()>0,"locked prize works for this run");
+            check(g.flightSeconds()==0 && g.airborne(),"gentle descent");
+            g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.MIXER,0,-.7f*g.getSpeed()));
+            for(int i=0;i<120;i++) g.update(.01f);
+            check(!g.airborne() && g.getPlayerY()==0 && g.getState()==RunnerGame.State.RUNNING,"safe landing");
+        }
+        check(lanes==7 && rewards==31,"three lanes and all five rewards "+lanes+" "+rewards);
+    }
+
     private static void testKitchenEvents() {
         for (RunnerGame.Obstacle.Kind kind : new RunnerGame.Obstacle.Kind[]{
-                RunnerGame.Obstacle.Kind.TOAST,RunnerGame.Obstacle.Kind.TAP,RunnerGame.Obstacle.Kind.PIN}) {
-            for(int fast=0;fast<=1;fast++) for(int move=0;move<4;move++) {
+                RunnerGame.Obstacle.Kind.TOAST,RunnerGame.Obstacle.Kind.TAP,RunnerGame.Obstacle.Kind.PIN,
+                RunnerGame.Obstacle.Kind.KNIFE,RunnerGame.Obstacle.Kind.MIXER,RunnerGame.Obstacle.Kind.PLATES}) {
+            for(int fast=0;fast<=1;fast++) for(int move=0;move<5;move++) {
                 RunnerGame g=new RunnerGame(new Random(25));
                 g.setMatchaUnlocked(true);
                 g.start();
@@ -314,10 +413,12 @@ public final class RunnerGameTest {
                 for(int tick=1;tick<124 && g.getState()==RunnerGame.State.RUNNING;tick++) {
                     if(tick==64 && move==1) g.jump();
                     if(tick==65 && move==2) g.changeLane(1);
+                    if(tick==83 && move==4) g.slideDown();
                     g.update(.01f);
                     if(tick==69) check(o.deployment(g.getSpeed())==1,"fully deployed before contact");
                 }
-                boolean safe=move==3 || (move==1 && kind!=RunnerGame.Obstacle.Kind.TAP)
+                boolean safe=move==3 || (move==1 && (kind==RunnerGame.Obstacle.Kind.TOAST || kind==RunnerGame.Obstacle.Kind.PIN))
+                        || (move==4 && kind==RunnerGame.Obstacle.Kind.MIXER)
                         || (move==2 && !o.across());
                 check((g.getState()==RunnerGame.State.RUNNING)==safe,
                         "event "+kind+" at "+speed+" move "+move);
@@ -332,20 +433,22 @@ public final class RunnerGameTest {
         RunnerGame.Obstacle last=null;
         for(int tick=0;tick<25000;tick++) {
             for(RunnerGame.Obstacle o:g.getObstacles()) {
+                if(o.kind==RunnerGame.Obstacle.Kind.KNIFE && !o.rackLeader) continue;
                 if(!o.kitchenEvent() || o.z>=-65 || o==last) continue;
                 check(last==null || o.kind!=last.kind,"no consecutive identical events");
                 last=o;
-                int flag=o.kind==RunnerGame.Obstacle.Kind.PIN?1:o.kind==RunnerGame.Obstacle.Kind.TOAST?2:4;
+                int flag=1<<(o.kind.ordinal()-RunnerGame.Obstacle.Kind.TOAST.ordinal());
                 seen|=flag;
                 if(g.getSpeed()==RunnerGame.MAX_SPEED) late|=flag;
                 for(RunnerGame.Obstacle other:g.getObstacles())
-                    if(o!=other) check(Math.abs(o.z-other.z)>.22f*g.getSpeed(),"event owns a row");
+                    if(o!=other && !(o.rackLeader && o.z==other.z && other.knifeMask==o.knifeMask))
+                        check(Math.abs(o.z-other.z)>.22f*g.getSpeed(),"event owns a row");
             }
             g.getObstacles().removeIf(o->o.z>=-4);
             g.getWaveItems().removeIf(w->w.z>=-4);
             g.update(.02f);
         }
-        check(seen==7 && late==7,"all three kitchen events spawn even at full speed "+seen+" "+late+" "+g.getSpeed()+" "+g.getStepCount());
+        check(seen==63 && late==63,"all six kitchen events spawn even at full speed "+seen+" "+late+" "+g.getSpeed()+" "+g.getStepCount());
     }
 
     private static void testConversions() {
@@ -357,6 +460,10 @@ public final class RunnerGameTest {
             switch(kind) {
                 case TOAST: w=1.08f;h=1.24f;d=.38f;expected=2;break;
                 case TAP: w=d=.81f;h=4.35f;expected=6;break;
+                case KNIFE: w=1.08f;h=4.12f;d=.34f;expected=5;break;
+                case MIXER: w=RunnerGame.TRACK_WIDTH;h=4.7f;d=.9f;expected=25;break;
+                case PLATES: w=d=1.17f;h=4.08f;expected=10;break;
+                case ICE_WAVE: continue;
                 case PIN: w=RunnerGame.TRACK_WIDTH;h=d=1.04f;expected=5;break;
                 case CROUTON: h=1.36f; expected=2; break;
                 case PEPPER: h=4.05f; expected=5; break;
@@ -1030,7 +1137,7 @@ public final class RunnerGameTest {
         }
         game.getCoinItems().add(new RunnerGame.Coin(wave.x,.75f,wave.z,0));
         game.update(.01f);
-        check(game.getMatchaItems().size()==4, "redirect preserves all pickups");
+        check(game.getMatchaItems().size()==MatchaProduct.Kind.values().length, "redirect preserves all pickups");
         check(smokeCount(game)==previousSmoke+7, "only converted coin emits smoke");
         boolean greenDrop = false;
         for (RunnerGame.Coin coin : game.getCoinItems()) {

@@ -50,6 +50,13 @@ public final class MeshTest {
         validateMesh("tap",KitchenHazards.tap(KitchenHazards.STATION));
         validateMesh("short tap",KitchenHazards.tap(KitchenHazards.STATION-1.35f));
         validateMesh("rolling pin",KitchenHazards.pin(4.05f));
+        validateMesh("rack",KitchenHazards.rack());
+        validateMesh("knife",KitchenHazards.knife());
+        validateMesh("mixer",KitchenHazards.mixer());
+        validateMesh("whisk",KitchenHazards.whisk());
+        validateMesh("plates",KitchenHazards.plates());
+        validateMesh("ice",KitchenHazards.badge(MatchaProduct.Kind.FREEZE));
+        validateMesh("flight",KitchenHazards.badge(MatchaProduct.Kind.FLIGHT));
         validateMesh("warning stripes",KitchenHazards.target());
         validateMesh("sink",Kitchen.sink());
         validateMesh("cooktop",Kitchen.stove());

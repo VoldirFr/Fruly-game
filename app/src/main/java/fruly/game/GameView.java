@@ -45,7 +45,8 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
         this.hostListener = hostListener;
         game.setStackedFeet(playerProfile.getSelectedSkin()==SkinCatalog.Id.PASSION_FRUIT);
         game.setBonusLevels(playerProfile.bonusLevel(Kind.MATCHA), playerProfile.bonusLevel(Kind.BUCKET),
-                playerProfile.bonusLevel(Kind.VEGAN), playerProfile.bonusLevel(Kind.NO_SUGAR));
+                playerProfile.bonusLevel(Kind.VEGAN), playerProfile.bonusLevel(Kind.NO_SUGAR),
+                playerProfile.bonusLevel(Kind.FREEZE),playerProfile.bonusLevel(Kind.FLIGHT));
         setFocusable(true);
         setKeepScreenOn(true);
         bestSteps = playerProfile.getBestSteps();
@@ -307,11 +308,13 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             float matchaTime = game.getMatchaEffectTime();
             int vegan=game.veganSeconds();
             int sugar=game.sugarSeconds();
+            int ice=game.freezeSeconds(), flight=game.flightSeconds();
+            float extra=(ice>0?.035f:0)+(flight>0?.035f:0);
             float bottom = .205f + (sugar>0?.035f:0f) + (vegan>0 ? .035f:0f) + (matchaTime>0 ? .035f:0f) + (bucketTime>0 ? .035f:0f);
             buttonPaint.setStyle(Paint.Style.FILL);
             buttonPaint.setColor(0xe3134939);
             canvas.drawRoundRect(width*.20f,height*.022f,width*.80f,
-                    height*bottom,width*.064f,width*.064f,buttonPaint);
+                    height*(bottom+extra),width*.064f,width*.064f,buttonPaint);
             drawPauseButton(canvas);
             drawFitText(canvas, game.getStepCount() + " PAS", width * 0.5f, height * 0.11f,
                     sp(46), width * 0.50f, Color.WHITE, Paint.Align.CENTER, true, true);
@@ -338,6 +341,11 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 drawFitText(canvas,"SANS SUCRE  " + sugar + " s",width*.5f,height*(bottom-.015f),
                         sp(18),width*.52f,0xff99ecff,Paint.Align.CENTER,true,true);
             }
+            if(ice>0) drawFitText(canvas,"GIVRE  "+ice+" s",width*.5f,height*(bottom+.020f),
+                    sp(18),width*.52f,0xff85edff,Paint.Align.CENTER,true,true);
+            if(flight>0) drawFitText(canvas,"VOL  "+flight+" s",width*.5f,height*(bottom+extra-.015f),
+                    sp(18),width*.52f,0xffffbdff,Paint.Align.CENTER,true,true);
+            bottom+=extra;
             int waveWarning = game.getWaveWarning();
             String cue=game.getKitchenWarning();
             if (waveWarning != 0 || cue!=null) {
