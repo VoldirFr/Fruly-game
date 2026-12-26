@@ -61,6 +61,13 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 - `RunnerGame.MotionSpeed` paramètre **trois vitesses non nulles** : lent `×1,15`, normal `×1,30` et rapide `×1,50`. Chaque tsunami en tire une aléatoirement au spawn ; l’avertissement s’adapte à cette vitesse.
 - L’interface indique **SAUTE !**, **VOIE GAUCHE** ou **VOIE DROITE** à l’approche du tsunami.
 
+## Obstacles de cuisine
+
+- Le grille-pain éjecte une tartine vers la cible. Un saut simple ou un changement de voie suffit.
+- Le robinet ferme la voie indiquée avec un jet. Il faut changer de voie, même avec un saut haut.
+- Le rouleau traverse les trois voies. Un saut simple permet de le franchir. Le générateur réserve la réception.
+- Les annonces dépendent du temps restant jusqu’à la collision. Les appareils latéraux sont décoratifs. Le Matcha protège contre les trois dangers et le label Sans sucre ajouté les retire pendant son effet.
+
 ## Cuisine, poursuite et intro
 
 - La cuisine sous verrière donne sur un verger et un moulin animé. Les suspensions suivent les arceaux, les façades des meubles sont encadrées et la crédence rejoint les plans de travail.

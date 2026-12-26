@@ -339,10 +339,11 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                         sp(18),width*.52f,0xff99ecff,Paint.Align.CENTER,true,true);
             }
             int waveWarning = game.getWaveWarning();
-            if (waveWarning != 0) {
+            String cue=game.getKitchenWarning();
+            if (waveWarning != 0 || cue!=null) {
                 boolean wall = waveWarning == 2;
                 int safe = game.getSafeLane();
-                String message = !wall ? "SAUTE !" : safe == 0 ? "← VOIE GAUCHE" : "VOIE DROITE →";
+                String message = waveWarning==0 ? cue : !wall ? "SAUTE !" : safe == 0 ? "← VOIE GAUCHE" : "VOIE DROITE →";
                 float warningY = height*(bottom+.057f);
                 buttonPaint.setStyle(Paint.Style.FILL);
                 buttonPaint.setColor(wall ? OrchardStyle.BERRY : OrchardStyle.PINE);

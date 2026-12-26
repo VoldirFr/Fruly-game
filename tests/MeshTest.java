@@ -45,6 +45,12 @@ public final class MeshTest {
         validateMesh("fruit bucket",Mesh.fruitBucket());
         validateMesh("stacked pail",Mesh.fruitBucket(false));
         testConservatory();
+        validateMesh("retro toaster",KitchenHazards.toaster());
+        validateMesh("buttered toast",KitchenHazards.toast());
+        validateMesh("tap",KitchenHazards.tap(KitchenHazards.STATION));
+        validateMesh("short tap",KitchenHazards.tap(KitchenHazards.STATION-1.35f));
+        validateMesh("rolling pin",KitchenHazards.pin(4.05f));
+        validateMesh("warning stripes",KitchenHazards.target());
         validateMesh("sink",Kitchen.sink());
         validateMesh("cooktop",Kitchen.stove());
         validateMesh("cutting board",Kitchen.vegetables());

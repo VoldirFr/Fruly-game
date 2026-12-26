@@ -19,6 +19,7 @@ public final class RunnerGameTest {
         testVegan();
         testNoSugar();
         testConversions();
+        testKitchenEvents();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
         testPatterns();
@@ -216,7 +217,7 @@ public final class RunnerGameTest {
             }
         }
         float rate=rows[1]/(.016f*frames[1]);
-        check(rate>1.85f && rate<2.15f,"two rows/sec at full speed");
+        check(rate>1.85f && rate<2.15f,"two rows/sec at full speed: "+rate);
         check(rows[1]*frames[0]>1.20f*rows[0]*frames[1],"faster decisions beyond 2500 steps");
     }
 
@@ -230,6 +231,9 @@ public final class RunnerGameTest {
             g.getMatchaItems().add(badge);
             g.getObstacles().add(new RunnerGame.Obstacle(0,0,1,4,1,RunnerGame.Obstacle.Kind.PEPPER));
             g.getObstacles().add(new RunnerGame.Obstacle(0,-25,4,2,1,RunnerGame.Obstacle.Kind.FORKS));
+            g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.TAP,0,-11));
+            g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.TOAST,0,-22));
+            g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.PIN,0,-35));
             g.getWaveItems().add(new RunnerGame.Wave(0,2,-6,0));
             RunnerGame.Wave green=new RunnerGame.Wave(0,3,-40,0);
             green.matchaRedirectTime=3;
@@ -288,6 +292,62 @@ public final class RunnerGameTest {
         check(g.getSpeed()==RunnerGame.MAX_SPEED && g.getStepCount()==1250,"five steps/sec at any speed");
     }
 
+    private static void testKitchenEvents() {
+        for (RunnerGame.Obstacle.Kind kind : new RunnerGame.Obstacle.Kind[]{
+                RunnerGame.Obstacle.Kind.TOAST,RunnerGame.Obstacle.Kind.TAP,RunnerGame.Obstacle.Kind.PIN}) {
+            for(int fast=0;fast<=1;fast++) for(int move=0;move<4;move++) {
+                RunnerGame g=new RunnerGame(new Random(25));
+                g.setMatchaUnlocked(true);
+                g.start();
+                if(fast==1) for(int i=0;i<5000;i++) { clearCourse(g);g.update(.05f); }
+                clearCourse(g);
+                float speed=g.getSpeed();
+                RunnerGame.Obstacle o=RunnerGame.Obstacle.kitchen(kind,0,-speed*1.04f);
+                g.getObstacles().add(o);
+                if(move==3) g.getMatchaItems().add(new RunnerGame.MatchaPickup(0,.84f,0,0));
+                g.update(.01f);
+                check(g.getKitchenWarning()!=null && o.deployment(speed)<.05f,"cue before motion "+kind);
+                g.togglePause();
+                float paused=o.z;
+                g.update(.05f); g.togglePause();
+                check(paused==o.z,"paused event");
+                for(int tick=1;tick<124 && g.getState()==RunnerGame.State.RUNNING;tick++) {
+                    if(tick==64 && move==1) g.jump();
+                    if(tick==65 && move==2) g.changeLane(1);
+                    g.update(.01f);
+                    if(tick==69) check(o.deployment(g.getSpeed())==1,"fully deployed before contact");
+                }
+                boolean safe=move==3 || (move==1 && kind!=RunnerGame.Obstacle.Kind.TAP)
+                        || (move==2 && !o.across());
+                check((g.getState()==RunnerGame.State.RUNNING)==safe,
+                        "event "+kind+" at "+speed+" move "+move);
+                if(move==3) check(g.getMatchaEffectTime()==0 && !g.getObstacles().contains(o),
+                        "one matcha charge removes the event");
+                if(safe) check(g.getKitchenWarning()==null,"cue clears after passing");
+            }
+        }
+        RunnerGame g=new RunnerGame(new Random(98));
+        g.start();
+        int seen=0,late=0;
+        RunnerGame.Obstacle last=null;
+        for(int tick=0;tick<25000;tick++) {
+            for(RunnerGame.Obstacle o:g.getObstacles()) {
+                if(!o.kitchenEvent() || o.z>=-65 || o==last) continue;
+                check(last==null || o.kind!=last.kind,"no consecutive identical events");
+                last=o;
+                int flag=o.kind==RunnerGame.Obstacle.Kind.PIN?1:o.kind==RunnerGame.Obstacle.Kind.TOAST?2:4;
+                seen|=flag;
+                if(g.getSpeed()==RunnerGame.MAX_SPEED) late|=flag;
+                for(RunnerGame.Obstacle other:g.getObstacles())
+                    if(o!=other) check(Math.abs(o.z-other.z)>.22f*g.getSpeed(),"event owns a row");
+            }
+            g.getObstacles().removeIf(o->o.z>=-4);
+            g.getWaveItems().removeIf(w->w.z>=-4);
+            g.update(.02f);
+        }
+        check(seen==7 && late==7,"all three kitchen events spawn even at full speed "+seen+" "+late+" "+g.getSpeed()+" "+g.getStepCount());
+    }
+
     private static void testConversions() {
         for (RunnerGame.Obstacle.Kind kind : RunnerGame.Obstacle.Kind.values()) {
             RunnerGame g=new RunnerGame(new Random(15));
@@ -295,6 +355,9 @@ public final class RunnerGameTest {
             float w=1.12f,h=RunnerGame.SALT_HEIGHT,d=1.12f;
             int expected=3;
             switch(kind) {
+                case TOAST: w=1.08f;h=1.24f;d=.38f;expected=2;break;
+                case TAP: w=d=.81f;h=4.35f;expected=6;break;
+                case PIN: w=RunnerGame.TRACK_WIDTH;h=d=1.04f;expected=5;break;
                 case CROUTON: h=1.36f; expected=2; break;
                 case PEPPER: h=4.05f; expected=5; break;
                 case PEPPER_CROSS: w=RunnerGame.TRACK_WIDTH;h=1.08f; expected=5;break;
@@ -1077,7 +1140,8 @@ public final class RunnerGameTest {
 
     private static void testShakerJumps() {
         for (RunnerGame.Obstacle.Kind kind : RunnerGame.Obstacle.Kind.values()) {
-            if (kind==RunnerGame.Obstacle.Kind.FORKS || kind==RunnerGame.Obstacle.Kind.CROUTON) continue;
+            if(kind!=RunnerGame.Obstacle.Kind.SALT && kind!=RunnerGame.Obstacle.Kind.PEPPER &&
+                    kind!=RunnerGame.Obstacle.Kind.SALT_LONG && kind!=RunnerGame.Obstacle.Kind.PEPPER_CROSS) continue;
             for (int charge=0;charge<2;charge++) {
                 RunnerGame g = new RunnerGame(new Random(17));
                 g.start();

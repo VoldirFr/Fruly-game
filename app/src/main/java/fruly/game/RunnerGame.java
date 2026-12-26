@@ -131,7 +131,7 @@ final class RunnerGame {
             SALT,
             PEPPER, SALT_LONG, PEPPER_CROSS,
             CROUTON,
-            FORKS
+            FORKS, TOAST, TAP, PIN
         }
 
         final float x;
@@ -141,6 +141,24 @@ final class RunnerGame {
         final Kind kind;
         boolean rolledUnder;
         float z;
+
+        static Obstacle kitchen(Kind kind,float x,float z) {
+            switch(kind) {
+                case TOAST: return new Obstacle(x,z,1.08f,1.24f,.38f,kind);
+                case TAP: return new Obstacle(x,z,.81f,4.35f,.81f,kind);
+                case PIN: return new Obstacle(0,z,TRACK_WIDTH,1.04f,1.04f,kind);
+                default: throw new IllegalArgumentException("Obstacle de cuisine inconnu");
+            }
+        }
+
+        boolean kitchenEvent() { return kind==Kind.TOAST || kind==Kind.TAP || kind==Kind.PIN; }
+        boolean across() { return kind==Kind.PEPPER_CROSS || kind==Kind.PIN; }
+        float eta(float speed) { return -z/Math.max(1f,speed); }
+        float deployment(float speed) {
+            // At maximum speed a new row starts 1.13 s away. Finish the
+            // animation before any part of the player can reach the hitbox.
+            return clamp((1.04f-eta(speed))/.64f,0f,1f);
+        }
 
         Obstacle(float x, float z, float width, float height, float depth) {
             this(x, z, width, height, depth, Kind.SALT);
@@ -289,6 +307,11 @@ final class RunnerGame {
     private float spawnDistance = 8f;
     private float nextPattern;
     private float waveTimer = 2.5f;
+    private float kitchenTimer;
+    private Obstacle.Kind nextKitchen;
+    private volatile String kitchenWarning;
+    String getKitchenWarning() { return kitchenWarning; }
+
     private float forkTimer = 9f;
 
     private float introTime;
@@ -386,6 +409,9 @@ final class RunnerGame {
         nextPattern = 14f;
         waveTimer = 2.5f;
         forkTimer = 9f;
+        kitchenTimer=1.5f;
+        nextKitchen=Obstacle.Kind.TOAST;
+        kitchenWarning=null;
 
         introTime = 0f;
         waterX = playerX;
@@ -564,6 +590,7 @@ final class RunnerGame {
         clearRedirectedWaveObjects();
         updateParticles(delta);
 
+        if(sugarRemaining==0) kitchenTimer-=delta;
         spawnDistance -= traveled;
         if (spawnDistance <= 0f) {
             int rowsBefore = obstacles.size(), coinsBefore = coinItems.size();
@@ -611,13 +638,13 @@ final class RunnerGame {
             sugarTimer = spawnPickup(SPAWN_Z,Kind.NO_SUGAR) ? 15f+random.nextFloat()*7f : .55f;
         }
         collectLabPickups(traveled);
-        updateWaveWarning();
         collectCoins(traveled);
         checkObstacleCollisions(traveled);
         if (state == State.RUNNING) {
             checkWaveCollisions();
         }
         recycleObjects();
+        if(state==State.RUNNING) updateWaveWarning();
     }
 
     private void updateMatchaEffect(float delta) {
@@ -701,11 +728,11 @@ final class RunnerGame {
             }
             return;
         }
-        int nx=o.kind==Obstacle.Kind.PEPPER_CROSS ? 2*LANE_COUNT-1 : Math.max(1,Math.round(o.width/.78f));
+        int nx=o.across() ? 2*LANE_COUNT-1 : Math.max(1,Math.round(o.width/.78f));
         int ny=Math.max(1,Math.round(o.height/.75f));
         int nz=Math.max(1,Math.round(o.depth/.8f));
         for (int i=0;i<nx;i++) for (int j=0;j<ny;j++) for (int k=0;k<nz;k++) {
-            float x=o.kind==Obstacle.Kind.PEPPER_CROSS ? (i-2)*LANE_WIDTH*.5f : o.x+((i+.5f)/nx-.5f)*o.width;
+            float x=o.across() ? (i-2)*LANE_WIDTH*.5f : o.x+((i+.5f)/nx-.5f)*o.width;
             float y=ny==1 ? GROUND_COIN_Y : (j+.5f)*o.height/ny;
             float z=o.z+((k+.5f)/nz-.5f)*o.depth;
             greenAt(x,y,z);
@@ -811,6 +838,17 @@ final class RunnerGame {
         waveWarning = 0;
         safeLane = -1;
         float nearest = Float.POSITIVE_INFINITY;
+        String cue=null;
+        for(Obstacle o:obstacles) {
+            if(!o.kitchenEvent() || o.z>=0 || o.eta(speed)>1.08f || -o.z>=nearest) continue;
+            nearest=-o.z;
+            if(o.kind==Obstacle.Kind.TAP) {
+                cue=o.x<0?"JET À GAUCHE":o.x>0?"JET À DROITE":"JET AU CENTRE";
+            } else if(o.kind==Obstacle.Kind.TOAST) {
+                cue=o.x<0?"TARTINE À GAUCHE":o.x>0?"TARTINE À DROITE":"TARTINE AU CENTRE";
+            } else cue=o.eta(speed)>.48f?"ROULEAU":"SAUTE !";
+        }
+        kitchenWarning=cue;
         for (Wave wave : waves) {
             if (wave.matchaRedirectTime > 0f || wave.z >= -.25f) continue;
             float distance = -wave.z / wave.motionSpeed.multiplier;
@@ -1007,6 +1045,16 @@ final class RunnerGame {
         boolean pepper=o.kind==Obstacle.Kind.PEPPER || o.kind==Obstacle.Kind.PEPPER_CROSS;
         float r;
         switch(o.kind) {
+            case TOAST:
+                // The loaf has a rounded crown above its square lower crust.
+                float dx=x/.54f, crown=(y-.93f)/.31f;
+                return Math.abs(z)<half && Math.abs(x)<o.width*.5f-.02f &&
+                        (y<.93f || dx*dx+crown*crown<1);
+            case TAP:
+                return x*x+z*z<half*half;
+            case PIN:
+                float top=Math.max(0,y-o.height*.5f);
+                return z*z+top*top<(half-.012f)*(half-.012f);
             case SALT_LONG:
                 // The neck faces the approaching player. Use the circular section
                 // under each foot rather than the top of a full-length box.
@@ -1040,6 +1088,7 @@ final class RunnerGame {
             float offset = Math.abs(obstacle.x - playerX);
             boolean fork=obstacle.kind==Obstacle.Kind.FORKS;
             float reach=fork?.55f:obstacle.depth*.5f+1.25f;
+            if (obstacle.kitchenEvent() && obstacle.deployment(speed)<1f) continue;
             if (obstacle.rolledUnder || !reachesPlayer(obstacle.z-traveled, obstacle.z, reach)
                     || offset >= obstacle.width*.5f + (fork?.28f:.70f)) continue;
 
@@ -1108,6 +1157,7 @@ final class RunnerGame {
         rollTime = 0f;
         fastFalling = false;
         waveWarning = 0;
+        kitchenWarning=null;
         safeLane = -1;
         matchaEffectTime = 0f;
         matchaBubbleTimer = 0f;
@@ -1153,7 +1203,7 @@ final class RunnerGame {
             float gap = o.z-z;
             if (gap<0) continue;
             if (o.kind==Obstacle.Kind.FORKS && gap < forkRecovery(o.z)) return true;
-            if (o.kind==Obstacle.Kind.PEPPER_CROSS && gap < Math.max(8f,arrivalSpeed(o.z)*.86f)) return true;
+            if (o.across() && gap < Math.max(8f,arrivalSpeed(o.z)*.86f)) return true;
         }
         return false;
     }
@@ -1168,9 +1218,10 @@ final class RunnerGame {
 
     private float rowGap(float z) {
         float v = arrivalSpeed(z);
-        // Keep lateral dodges readable without stretching every row like a full jump.
+        // At top speed the short lateral rows offset the longer recovery
+        // windows after jumps and rolls (about two rows per second overall).
         float normal = Math.max(v*.50f, Math.min(v*.86f, 7.6f+v*.28f));
-        return normal + (v*.25f-normal)*pressure();
+        return normal + (v*.23f-normal)*pressure();
     }
 
     private boolean nearPattern(float z,float margin) {
@@ -1178,6 +1229,43 @@ final class RunnerGame {
             if (!c.green && Math.abs(c.z-z)<margin) return true;
         }
         return false;
+    }
+
+    // One kitchen event owns a whole row. Reserve its footprint before the
+    // visual cue appears so a later coin arc can't promise a blocked route.
+    private boolean kitchenRow(float z,float v) {
+        if (kitchenTimer>0 || sugarRemaining>0) return false;
+        boolean full=nextKitchen==Obstacle.Kind.PIN;
+        float lead=full?.56f:.25f;
+        for(Wave wave:waves) {
+            if(wave.matchaRedirectTime<=0 && Math.abs(wave.z/wave.motionSpeed.multiplier-z)<v*.95f+1)
+                return false;
+        }
+        for(MatchaPickup pickup:matchaItems)
+            if(Math.abs(pickup.z-z)<v*.42f) return false;
+        for(Obstacle o:obstacles) {
+            if(Math.abs(o.z-z)<v*lead) return true; // wait for room, retry next tick
+        }
+        if(full && nearPattern(z,v*.62f)) return true;
+
+        int lane=CENTER_LANE;
+        if(!full) {
+            lane=random.nextInt(LANE_COUNT);
+            if(lane==escapeLane) {
+                // Leave a guaranteed route at most one swipe from the last safe lane.
+                escapeLane=lane==CENTER_LANE ? (random.nextBoolean()?0:2) : CENTER_LANE;
+            }
+        }
+        obstacles.add(Obstacle.kitchen(nextKitchen,laneX(lane),z));
+        // Shuffle without playing the same event twice in succession.
+        boolean choice=random.nextBoolean();
+        switch(nextKitchen) {
+            case TOAST: nextKitchen=choice?Obstacle.Kind.TAP:Obstacle.Kind.PIN; break;
+            case TAP: nextKitchen=choice?Obstacle.Kind.PIN:Obstacle.Kind.TOAST; break;
+            default: nextKitchen=choice?Obstacle.Kind.TOAST:Obstacle.Kind.TAP;
+        }
+        kitchenTimer=5.8f-2.6f*pressure()+random.nextFloat()*2.2f;
+        return true;
     }
 
     void spawnRow(float z) {
@@ -1190,6 +1278,7 @@ final class RunnerGame {
             if (wave.matchaRedirectTime <= 0f
                     && Math.abs(wave.z/wave.motionSpeed.multiplier-z) < Math.max(5f,v*.45f)) return;
         }
+        if (kitchenRow(z,v)) return;
         if (distance-z>=nextPattern && z<=-8f) {
             Pattern pattern=Pattern.values()[random.nextInt(4)];
             if (sugarRemaining>0 && pattern==Pattern.LONG) pattern=Pattern.SHORT;
@@ -1295,6 +1384,7 @@ final class RunnerGame {
             }
         }
         for (Obstacle obstacle : obstacles) {
+            if (obstacle.kitchenEvent() && Math.abs(obstacle.z-z)<speed*.42f) return false;
             if (Math.abs(obstacle.z - z) < 3f && Math.abs(obstacle.x - x) < obstacle.width*.5f+.45f) {
                 return false;
             }
@@ -1332,7 +1422,7 @@ final class RunnerGame {
             for (Obstacle o : obstacles) {
                 float gap = arrival + o.z;
                 float margin = o.kind==Obstacle.Kind.FORKS ? 1.35f :
-                        o.kind==Obstacle.Kind.PEPPER_CROSS ? .8f : .27f;
+                        o.kitchenEvent() ? .95f : o.across() ? .8f : .27f;
                 if (Math.abs(gap) < speed*margin + o.depth*.5f + .65f) {
                     clear = false;
                     break;

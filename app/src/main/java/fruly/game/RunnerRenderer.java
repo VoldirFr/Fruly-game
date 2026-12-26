@@ -181,6 +181,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh glass;
     private Mesh orange, dropMesh;
     private int timeHandle,edgeHandle;
+    private Mesh toaster,toast,tapLong,tapShort,jetColumn,rollingPin,hazardTarget;
     private Mesh[] croutons;
     private static final float BOARD_WIDTH = RunnerGame.TRACK_WIDTH+.82f;
 
@@ -247,6 +248,13 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         particlePink = Mesh.sphere(12, 8, 0xF3A0A8);
         fruitRenderer = new FruitRenderer(playerSkin, materialHandle);
         playerShadow = Mesh.sphere(20, 12, 0x203B3A);
+        toaster=KitchenHazards.toaster();
+        toast=KitchenHazards.toast();
+        tapLong=KitchenHazards.tap(KitchenHazards.STATION);
+        tapShort=KitchenHazards.tap(KitchenHazards.STATION-RunnerGame.LANE_WIDTH);
+        jetColumn=Mesh.roundedCylinderY(20,.5f,1,0,0x43DFF1);
+        rollingPin=KitchenHazards.pin(RunnerGame.TRACK_WIDTH);
+        hazardTarget=KitchenHazards.target();
         sink = Kitchen.sink();
         hob = Kitchen.stove();
         board = Kitchen.vegetables();
@@ -442,6 +450,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(false);
         for (RunnerGame.Obstacle item : game.getObstacles()) {
             if (item.z < -32f || item.z>8f) continue;
+            if(item.kitchenEvent() && !item.across() && item.deployment(game.getSpeed())<1) continue;
             if(item.kind==RunnerGame.Obstacle.Kind.FORKS) {
                 for(int sign=-1;sign<=1;sign+=2)
                     drawCubeAlpha(playerShadow,item.x+sign*1.6f,.016f,item.z,.71f,.018f,.4f,0,.28f);
@@ -452,9 +461,69 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
     }
 
+    private void drawKitchenEvent(RunnerGame.Obstacle o) {
+        float speed=game.getSpeed(), t=o.deployment(speed), z=o.z;
+        float side=o.x<0?-1:1;
+        if(o.eta(speed)<1.5f && z<0) {
+            float pulse=.80f+.18f*(float)Math.cos(17f*game.getElapsed());
+            int count=o.across()?1:0;
+            for(int i=-count;i<=count;i++) {
+                drawCubeAlpha(hazardTarget,o.x+i*RunnerGame.LANE_WIDTH,.024f,z+1.04f,
+                        1,1,1,0,pulse);
+            }
+        }
+        switch(o.kind) {
+            case TOAST:
+                float launchX=side*KitchenHazards.STATION;
+                drawCube(toaster,launchX,0,z,1,1,1,0);
+                if(t<=0) break;
+                // Lift vertically out of the slot before arcing across the rail.
+                float flight=CharacterAnimation.smoothStep((t-.13f)/.87f);
+                float y=1.48f*(1-t)+9f*t*(1-t)-1.21f*(1-CharacterAnimation.smoothStep(t/.13f));
+                Matrix.setIdentityM(model,0);
+                Matrix.translateM(model,0,launchX+(o.x-launchX)*flight,y+.62f,z);
+                Matrix.rotateM(model,0,side*33f*(float)Math.sin(2*Math.PI*flight),0,0,1);
+                Matrix.translateM(model,0,0,-.62f,0);
+                drawMesh(toast,model);
+                break;
+            case TAP:
+                // Withdraw the arm after passing so it cannot hide the next row.
+                float retract=CharacterAnimation.smoothStep((z-.98f)/1.14f);
+                float x=o.x+side*retract*4f;
+                drawCube(o.x==0?tapLong:tapShort,x,0,z,side,1,1,0);
+                float h=o.height*CharacterAnimation.smoothStep(t)*(1-retract);
+                if(h<.01f) break;
+                GLES20.glUniform1f(materialHandle,-5);
+                drawCubeAlpha(jetColumn,x,o.height-h,z,o.width,h,o.width,0,.91f);
+                GLES20.glUniform1f(materialHandle,0);
+                if(t>=1 && retract==0) {
+                    drawCubeAlpha(waterFoam,x,.068f,z,1.12f,.14f,1.06f,0,.83f);
+                    for(int i=0;i<9;i++) {
+                        float u=(game.getElapsed()*3.4f+i*.38197f)%1f;
+                        float r=.30f+u*.36f;
+                        drawCube(i%3==0?waterFoam:dropMesh,x+r*(float)Math.cos(i*2.4),
+                                .061f+1.48f*u*(1-u),z+r*(float)Math.sin(i*2.4),.088f,.131f,.088f,0);
+                    }
+                }
+                break;
+            case PIN:
+                Matrix.setIdentityM(model,0);
+                Matrix.translateM(model,0,0,o.height*.5f,z);
+                Matrix.rotateM(model,0,90,0,0,1);
+                Matrix.rotateM(model,0,-(float)Math.toDegrees(z/.52f),0,1,0);
+                drawMesh(rollingPin,model);
+                break;
+            default: break;
+        }
+    }
+
     private void drawObstacles() {
         for (RunnerGame.Obstacle obstacle : game.getObstacles()) {
             if (obstacle.z < -80f || obstacle.z > 9f) {
+                continue;
+            }
+            if(obstacle.kitchenEvent()) {
+                drawKitchenEvent(obstacle);
                 continue;
             }
             if (obstacle.kind == RunnerGame.Obstacle.Kind.FORKS) {
