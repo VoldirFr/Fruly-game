@@ -290,6 +290,10 @@ final class RunnerGame {
     private float introTime;
     private float waterX;
     private float waterZ;
+    static final float FLOAT_SECONDS = 3.6f;
+    private volatile float lossTime;
+    private float lossFront;
+    private int escapeLane;
     private float glassAngle;
     private float crumbTimer;
 
@@ -364,6 +368,8 @@ final class RunnerGame {
 
         introTime = 0f;
         waterX = playerX;
+        lossTime = 0f;
+        escapeLane = CENTER_LANE;
         waterZ = 3.4f;
         glassAngle = 0f;
         crumbTimer = 0.1f;
@@ -397,8 +403,11 @@ final class RunnerGame {
         elapsed += delta;
         runPhase += delta * 4f;
         if (state == State.GAME_OVER) {
-            waterZ = Math.max(-1.2f, waterZ - delta * 1.4f);
-            waterX += (playerX - waterX) * Math.min(1f, delta * 2.8f);
+            lossTime = Math.min(FLOAT_SECONDS, lossTime + delta);
+            // The front passes the runner first, then spreads along the whole table.
+            waterZ = lossFront - 10f*lossTime - 48f*CharacterAnimation.smoothStep(lossTime/2.5f);
+            waterX *= Math.max(0,1f-3f*delta);
+            updateParticles(delta);
         }
     }
 
@@ -1009,7 +1018,25 @@ final class RunnerGame {
         }
     }
 
+    float lossTime() { return lossTime; }
+
+    boolean resultsReady() { return state == State.GAME_OVER && lossTime >= FLOAT_SECONDS; }
+
+    float floodRise() { return CharacterAnimation.smoothStep((lossTime-.12f)/.62f); }
+
+    float driftX() {
+        return playerX*(1f-.76f*CharacterAnimation.smoothStep(lossTime/FLOAT_SECONDS))
+                + floodRise()*.29f*(float)Math.sin(3.3f*lossTime);
+    }
+
+    float driftZ() {
+        float t = Math.max(0f, lossTime-.22f);
+        return -1.65f*t*t;
+    }
+
     private void gameOver() {
+        lossFront = waterZ;
+        lossTime = 0f;
         state = State.GAME_OVER;
         jumpCharging = false;
         jumpChargeTime = 0f;
@@ -1070,10 +1097,15 @@ final class RunnerGame {
         return speed + Math.max(0,-z)*ACCELERATION;
     }
 
+    private float pressure() {
+        return CharacterAnimation.smoothStep((speed-17f)/43f);
+    }
+
     private float rowGap(float z) {
         float v = arrivalSpeed(z);
         // Keep lateral dodges readable without stretching every row like a full jump.
-        return Math.max(v*.50f, Math.min(v*.86f, 7.6f+v*.28f));
+        float normal = Math.max(v*.50f, Math.min(v*.86f, 7.6f+v*.28f));
+        return normal + (v*.345f-normal)*pressure();
     }
 
     private boolean nearPattern(float z,float margin) {
@@ -1094,7 +1126,7 @@ final class RunnerGame {
             Pattern pattern=Pattern.values()[random.nextInt(4)];
             int lane=random.nextInt(LANE_COUNT);
             if (placePattern(pattern,lane,z,true)) {
-                nextPattern=distance-z+Math.max(28f,v*1.65f);
+                nextPattern=distance-z+Math.max(28f,v*(1.65f+1.05f*pressure()));
                 if (pattern==Pattern.TRAIN && stepCount>=250) {
                     int side=(lane+1+random.nextInt(LANE_COUNT-1))%LANE_COUNT;
                     obstacles.add(new Obstacle(laneX(side),z,1.02f,1.36f,1.02f,Obstacle.Kind.CROUTON));
@@ -1104,13 +1136,29 @@ final class RunnerGame {
             return;
         }
         boolean[] blocked = new boolean[LANE_COUNT];
-        int obstacleCount = distance > 250f && random.nextFloat() < 0.45f ? 2 : 1;
+        float intensity = pressure();
+        int obstacleCount = distance > 250f && random.nextFloat() < .45f+.35f*intensity ? 2 : 1;
+        // A tight sequence always has a route requiring at most one swipe per row.
+        if (intensity > 0) {
+            if (random.nextFloat() < .48f+.43f*intensity)
+                escapeLane = escapeLane == CENTER_LANE ? (random.nextBoolean()?0:2) : CENTER_LANE;
+            blocked[escapeLane] = true;
+        }
         Obstacle.Kind[] kinds = {Obstacle.Kind.SALT, Obstacle.Kind.PEPPER,
                 Obstacle.Kind.CROUTON, Obstacle.Kind.SALT_LONG, Obstacle.Kind.PEPPER_CROSS};
         for (int index = 0; index < obstacleCount; index++) {
             int lane = random.nextInt(LANE_COUNT);
             while (blocked[lane]) lane = (lane + 1) % LANE_COUNT;
             Obstacle.Kind kind = kinds[random.nextInt(index==0 ? kinds.length : 3)];
+            // Do not demand a full-width jump immediately after a quick lane change.
+            if (kind == Obstacle.Kind.PEPPER_CROSS && intensity>0) {
+                for (Obstacle prior : obstacles) {
+                    if (Math.abs(prior.z-z)<v*.48f) {
+                        kind = Obstacle.Kind.CROUTON;
+                        break;
+                    }
+                }
+            }
             if (kind == Obstacle.Kind.PEPPER_CROSS) {
                 for (Wave wave : waves) {
                     if (wave.matchaRedirectTime<=0f && Math.abs(wave.z/wave.motionSpeed.multiplier-z)<speed*.85f) return;

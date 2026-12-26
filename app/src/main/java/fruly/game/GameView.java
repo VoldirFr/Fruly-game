@@ -151,7 +151,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
 
     private void startOrJump() {
         RunnerGame.State state = game.getState();
-        if (state == RunnerGame.State.READY || state == RunnerGame.State.GAME_OVER) {
+        if (state == RunnerGame.State.READY || game.resultsReady()) {
             startIntro();
         } else if (state == RunnerGame.State.RUNNING) {
             glView.queueEvent(game::jump);
@@ -269,6 +269,10 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 return;
             }
             restarting = false;
+            if (state == RunnerGame.State.GAME_OVER && !game.resultsReady()) {
+                postInvalidateOnAnimation();
+                return;
+            }
             if (state == RunnerGame.State.RUNNING || state == RunnerGame.State.PAUSED) {
                 drawHud(canvas);
             }
@@ -486,6 +490,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             float deltaX = event.getX() - downX;
             float deltaY = event.getY() - downY;
             float touchSlop = 24f * getResources().getDisplayMetrics().density;
+            if (game.getState()==RunnerGame.State.GAME_OVER && !game.resultsReady()) return true;
             if (action == MotionEvent.ACTION_DOWN) {
                 downX = event.getX();
                 downY = event.getY();
@@ -505,7 +510,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     togglePause();
                     return true;
                 }
-                if (state == RunnerGame.State.GAME_OVER && restartButton.contains(downX, downY)) {
+                if (game.resultsReady() && restartButton.contains(downX, downY)) {
                     controlConsumed = true;
                     if (!restarting) {
                         restarting = true;
@@ -514,7 +519,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                     }
                     return true;
                 }
-                if (state == RunnerGame.State.GAME_OVER && menuButton.contains(downX, downY)) {
+                if (game.resultsReady() && menuButton.contains(downX, downY)) {
                     controlConsumed = true;
                     menuRequested = true;
                     return true;

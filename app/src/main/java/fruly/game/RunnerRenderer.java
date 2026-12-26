@@ -287,11 +287,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             GLES20.glUniform1f(waterCutHandle, game.getWaterZ());
         drawContactShadows();
         drawObstacles();
-        GLES20.glUniform1f(waterCutHandle, 1024f);
+        boolean flooding = game.getState() == RunnerGame.State.GAME_OVER;
+        if (!flooding) GLES20.glUniform1f(waterCutHandle, 1024f);
         drawMatchaPickups();
         drawCoins();
+        if (flooding) {
+            drawIncomingWaves();
+            GLES20.glUniform1f(waterCutHandle, 1024f);
+        }
         drawPlayer();
-        drawIncomingWaves();
+        if (!flooding) drawIncomingWaves();
         drawWater();
         drawGlass();
         drawParticles();
@@ -312,13 +317,15 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             updateIntroCamera();
             return;
         }
-        float cameraX = game.getPlayerX() * 0.32f;
+        float follow = game.getState()==RunnerGame.State.GAME_OVER
+                ? CharacterAnimation.smoothStep((game.lossTime()-.5f)/(RunnerGame.FLOAT_SECONDS-.5f)) : 0f;
+        float cameraX = game.getPlayerX() * .32f * (1f-follow);
         Matrix.setLookAtM(
                 view,
                 0,
                 cameraX,
                 RunnerGame.CAMERA_Y,
-                RunnerGame.CAMERA_Z,
+                RunnerGame.CAMERA_Z - 3f*follow,
                 cameraX * 0.70f,
                 RunnerGame.CAMERA_LOOK_Y,
                 RunnerGame.CAMERA_LOOK_Z,
@@ -720,8 +727,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 || game.getState() == RunnerGame.State.PAUSED;
         float roll = game.isRolling() ? 1f - game.getRollTime() / RunnerGame.ROLL_DURATION : 0f;
         float drawX = game.getPlayerX();
+        boolean lost = game.getState()==RunnerGame.State.GAME_OVER;
+        float t = game.lossTime();
+        float rise = lost ? game.floodRise() : 0f;
+        float z = lost ? game.driftZ() : RunnerGame.PLAYER_Z;
+        float bob = (float)Math.sin(6.6f*t);
+        float y = game.getPlayerY()*(1f-rise) + rise*(.46f + .084f*bob);
+        if (lost) drawX = game.driftX();
         float clearance = 0f;
         for (RunnerGame.Obstacle fork : game.getObstacles()) {
+            if (lost) break;
             if (fork.kind != RunnerGame.Obstacle.Kind.FORKS) continue;
             float dz = fork.z - RunnerGame.PLAYER_Z;
             float dx = game.getPlayerX() - fork.x;
@@ -740,14 +755,20 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         Matrix.setIdentityM(model, 0);
         Matrix.translateM(model, 0, drawX, 0.035f, RunnerGame.PLAYER_Z);
         Matrix.scaleM(model, 0, 0.88f * shadowScale, 0.035f, 0.52f * shadowScale);
-        drawMesh(playerShadow, model, 0.24f);
+        if (rise<1f) drawMesh(playerShadow, model, .24f*(1f-rise));
         GLES20.glDepthMask(true);
 
         Matrix.setIdentityM(playerRoot, 0);
-        Matrix.translateM(playerRoot, 0, drawX, game.getPlayerY(), RunnerGame.PLAYER_Z);
+        Matrix.translateM(playerRoot, 0, drawX, y, z);
+        if (lost) {
+            Matrix.translateM(playerRoot,0,0,.76f,0);
+            Matrix.rotateM(playerRoot,0, rise*(13f*bob-8f),0,0,1);
+            Matrix.rotateM(playerRoot,0, rise*(-23f+8f*(float)Math.sin(5.3f*t)),1,0,0);
+            Matrix.translateM(playerRoot,0,0,-.76f,0);
+        }
         Matrix.scaleM(playerRoot, 0, 1f-.10f*clearance, 1f, 1f);
         Matrix.rotateM(playerRoot, 0,
-                (game.getTargetX() - game.getPlayerX()) * -10f * (1f-clearance), 0f, 0f, 1f);
+                (game.getTargetX() - game.getPlayerX()) * -10f * (1f-clearance)*(1f-rise), 0f, 0f, 1f);
         float lean = running
                 ? RunnerPose.lean(game.getSpeed(),game.getPlayerVelocityY())
                 : -2f;
@@ -756,14 +777,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         // Local +Z points to the viewer in the lobby. The runner travels along -Z.
         float yaw = CharacterAnimation.heading(game.getState() == RunnerGame.State.READY,
                 game.getState() == RunnerGame.State.INTRO, game.getIntroTime());
+        if (lost) yaw += 180f*CharacterAnimation.smoothStep((t-.12f)/1.1f)
+                + rise*16f*(float)Math.sin(3.6f*t);
         Matrix.rotateM(playerRoot, 0, yaw, 0f, 1f, 0f);
         GLES20.glUniform1f(alphaHandle, 1f);
         fruitRenderer.draw(
                 playerRoot,
                 runPhase,
-                game.getPlayerX() - game.getTargetX(),
-                game.getPlayerVelocityY(),
-                game.getPlayerY(),
+                (game.getPlayerX() - game.getTargetX())*(1f-rise),
+                game.getPlayerVelocityY()*(1f-rise),
+                game.getPlayerY()*(1f-rise),
                 game.getJumpChargeTime() / RunnerGame.MAX_JUMP_CHARGE,
                 roll,
                 running,
@@ -858,19 +881,40 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         float length=radius*(.29f+.71f*spread);
         float depth=fraction/(spread*length);
         float base=.06f*depth-.025f;
+        boolean flooding=state==RunnerGame.State.GAME_OVER;
+        float rise=flooding ? game.floodRise() : 0f;
+        if (flooding) {
+            length=Math.max(1f,(10f-front)/8f);
+            base+=.76f*rise;
+            width+=.23f*rise;
+        }
         GLES20.glDepthMask(false);
         Matrix.setIdentityM(model, 0);
         Matrix.translateM(model,0,center,base,front);
-        Matrix.scaleM(model,0,width/7.5f,1f,length);
-        drawMesh(water,model,.82f);
+        Matrix.scaleM(model,0,width/7.5f,1f+rise,length);
+        drawMesh(water,model,.82f+.15f*rise);
+        if (rise>0) drawWake(base, rise);
         for(int index=0;index<4;index++) {
-            float waveZ=front+(.12f+index*.32f+.1f*(float)Math.sin(elapsed*4f+index*1.4f))*length;
+            float waveZ=front+(.12f+index*.32f+.1f*(float)Math.sin(elapsed*4f+index*1.4f))*(flooding ? 1f : length);
             float waveX=center+.09f*spread*(float)Math.sin(elapsed*2.3f+index);
             drawCubeAlpha(waterFoam,waveX,base+.055f,waveZ,
                     width*(1f-index*.07f),.045f*radius,.09f*radius,
                     (float)Math.sin(elapsed*2f+index)*.08f,.75f);
         }
         GLES20.glDepthMask(true);
+    }
+
+    private void drawWake(float base, float rise) {
+        float t=game.lossTime();
+        float x=game.driftX();
+        for (int i=0;i<18;i++) {
+            float age=(elapsed*1.35f+i*.38197f)%1f;
+            int side=(i%2==0) ? -1 : 1;
+            float size=(1f-age)*.20f+.055f;
+            float dz=.14f+age*(.85f+.85f*t);
+            drawCubeAlpha(waterFoam,x+side*(.35f+age*.84f),base+.10f+.038f*(float)Math.sin(i+t*7f),
+                    game.driftZ()+dz,size,.052f,size*1.85f,side*27f,rise*(1f-age)*.92f);
+        }
     }
 
     private final GlassPour pour = new GlassPour();

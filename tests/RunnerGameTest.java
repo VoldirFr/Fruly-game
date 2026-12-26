@@ -14,6 +14,7 @@ public final class RunnerGameTest {
         testStepScore();
         testCoinCollection();
         testLateCourse();
+        testHighSpeedCadence();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
         testPatterns();
@@ -170,6 +171,28 @@ public final class RunnerGameTest {
         game.update(0.01f);
         check(game.getCoinCount() == 1, "coin enters run currency");
         check(game.getStepCount() == 5, "coin does not increment step score");
+    }
+
+    private static void testHighSpeedCadence() {
+        int[] frames=new int[2], rows=new int[2];
+        for (int seed=0;seed<8;seed++) {
+            RunnerGame g=new RunnerGame(new Random(seed));
+            g.start();
+            while (g.getStepCount()<3000) {
+                int band=g.getStepCount()/500;
+                int before=g.getObstacles().size();
+                g.getObstacles().removeIf(o -> o.z>=-4);
+                g.getWaveItems().removeIf(w -> w.z>=-4);
+                if (band==2 || band==5) {
+                    int i=band==2 ? 0 : 1;
+                    frames[i]++;
+                    if (before>g.getObstacles().size()) rows[i]++;
+                }
+                g.update(.016f);
+                if (g.getState()!=RunnerGame.State.RUNNING) throw new AssertionError("course stopped");
+            }
+        }
+        check(rows[1]*frames[0]>1.20f*rows[0]*frames[1],"faster decisions beyond 2500 steps");
     }
 
     private static void testLateCourse() {
@@ -345,6 +368,23 @@ public final class RunnerGameTest {
         game.getObstacles().add(new RunnerGame.Obstacle(game.getPlayerX(), 0.1f, 0.95f, 0.75f, 0.85f));
         game.update(0.01f);
         check(game.getState() == RunnerGame.State.GAME_OVER, "grounded obstacle collision");
+        int score=game.getStepCount(), coins=game.getCoinCount();
+        check(!game.resultsReady() && game.driftZ()==0,"no immediate loss screen");
+        for (int tick=0; tick<70; tick++) {
+            float front=game.getWaterZ();
+            game.updateIdle(.05f);
+            check(!game.resultsReady() && game.getWaterZ()<front,"flood advances before results");
+            if (tick>=15) check(game.floodRise()==1 && game.driftZ()>game.getWaterZ(),
+                    "fruit stays on flooded section");
+        }
+        game.updateIdle(.05f);
+        game.updateIdle(.05f);
+        game.updateIdle(.05f);
+        check(game.resultsReady() && game.driftZ()<-15 && game.getWaterZ()<RunnerGame.SPAWN_Z,
+                "distant floating fruit before final score");
+        check(game.getStepCount()==score && game.getCoinCount()==coins,"no rewards while drifting");
+        game.startIntro();
+        check(!game.resultsReady() && game.lossTime()==0 && game.driftZ()==0,"restart clears flood");
     }
 
     private static void testJumpClearsObstacle() {
