@@ -20,6 +20,49 @@ final class BetaUpdater {
     private final Runnable fallback;
     private volatile boolean cancelled;
     private ProgressDialog dialog;
+    private volatile int sessionId = -1;
+    private boolean visible = true;
+    private Intent confirmation;
+    private boolean finished;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable timeout = () -> fail(R.string.update_timeout);
+
+    void foreground(boolean resumed) {
+        visible = resumed;
+        if (visible && confirmation != null) {
+            Intent prompt = confirmation;
+            confirmation = null;
+            try {
+                host.startActivity(prompt);
+            } catch (RuntimeException unavailable) {
+                fail(R.string.update_timeout);
+            }
+        }
+        if (!visible) main.removeCallbacks(timeout);
+        else if (!finished && sessionId >= 0) {
+            main.removeCallbacks(timeout);
+            main.postDelayed(timeout, 30000);
+        }
+    }
+
+    boolean onStatus(int id, int status, Intent reply) {
+        if (cancelled || finished || id < 0 || id != sessionId) return false;
+        main.removeCallbacks(timeout);
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            confirmation = reply.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirmation == null) fail(R.string.update_timeout);
+            else foreground(visible);
+        } else if (status == PackageInstaller.STATUS_SUCCESS) {
+            finished = true;
+            dialog.dismiss();
+        } else {
+            fail(status == PackageInstaller.STATUS_FAILURE_ABORTED ? R.string.update_cancelled
+                    : status == PackageInstaller.STATUS_FAILURE_STORAGE ? R.string.update_storage
+                    : status == PackageInstaller.STATUS_FAILURE_BLOCKED ? R.string.update_blocked
+                    : R.string.update_failed);
+        }
+        return true;
+    }
 
     BetaUpdater(Activity host, UpdateChecker.Result result, Runnable fallback) {
         this.host = host;
@@ -58,13 +101,19 @@ final class BetaUpdater {
 
     void cancel() {
         cancelled = true;
+        main.removeCallbacks(timeout);
         if (dialog != null) dialog.dismiss();
     }
 
-    private void failed() {
-        if (cancelled || host.isFinishing() || host.isDestroyed()) return;
+    private void failed() { fail(R.string.update_failed); }
+
+    private void fail(int message) {
+        if (finished || cancelled || host.isFinishing() || host.isDestroyed()) return;
+        finished = true;
+        confirmation = null;
+        main.removeCallbacks(timeout);
         if (dialog != null) dialog.dismiss();
-        new AlertDialog.Builder(host).setMessage(R.string.update_failed)
+        new AlertDialog.Builder(host).setMessage(message)
                 .setNegativeButton(R.string.update_later, null)
                 .setPositiveButton(R.string.update_manual, (d, w) -> fallback.run()).show();
     }
@@ -82,9 +131,14 @@ final class BetaUpdater {
             file = File.createTempFile("beta-", ".apk", host.getCacheDir());
             download(file, SecurityUtils.betaApi(tag, branch));
             if (cancelled) return;
+            main.post(() -> {
+                if (cancelled || finished) return;
+                dialog.setTitle(R.string.update_installing);
+                dialog.setIndeterminate(true);
+                dialog.setCancelable(false);
+            });
             verify(file, version);
             install(file);
-            host.runOnUiThread(() -> { if (!cancelled) dialog.dismiss(); });
         } catch (Exception error) {
             host.runOnUiThread(this::failed);
         } finally {
@@ -146,7 +200,7 @@ final class BetaUpdater {
         params.setAppPackageName(host.getPackageName());
         params.setSize(file.length());
         if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(
-                PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
         int id = installer.createSession(params);
         boolean committed = false;
         try (PackageInstaller.Session session = installer.openSession(id)) {
@@ -162,7 +216,15 @@ final class BetaUpdater {
             PendingIntent reply = PendingIntent.getBroadcast(host, id,
                     new Intent(host, InstallResult.class), flags);
             if (cancelled) return;
+            sessionId = id;
+            InstallResult.listen(this);
             session.commit(reply.getIntentSender());
+            main.post(() -> {
+                if (!finished && !cancelled && visible) {
+                    main.removeCallbacks(timeout);
+                    main.postDelayed(timeout, 30000);
+                }
+            });
             committed = true;
         } finally {
             if (!committed) installer.abandonSession(id);

@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (updater != null) updater.foreground(true);
         if (gameView != null) {
             gameView.onHostResume();
         }
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (updater != null) updater.foreground(false);
         if (gameView != null) {
             gameView.onHostPause();
         }

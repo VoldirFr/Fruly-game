@@ -12,6 +12,11 @@
     <string name="update_permission">Autorise La course aux Früly à installer ses mises à jour pour continuer.</string>
     <string name="update_progress">Téléchargement de la bêta %1$s</string>
     <string name="update_failed">Mise à jour impossible. Relance le jeu pour réessayer.</string>
+    <string name="update_installing">Vérification et installation par Android…</string>
+    <string name="update_timeout">Android ne répond pas. Si la version reste inchangée, ouvre l’APK sur GitHub sans désinstaller le jeu.</string>
+    <string name="update_cancelled">Installation interrompue. Ta version actuelle est conservée.</string>
+    <string name="update_storage">Espace insuffisant. Libère de la place puis relance le jeu.</string>
+    <string name="update_blocked">Android a bloqué l’installation. Vérifie les autorisations du jeu.</string>
     <string name="update_manual">Ouvrir GitHub</string>
     <string name="update_later">Plus tard</string>
     <string name="update_download">Télécharger</string>
