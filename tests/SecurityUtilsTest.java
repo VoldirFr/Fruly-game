@@ -1,9 +1,35 @@
 package fruly.game;
 
+import java.io.*;
+
 public final class SecurityUtilsTest {
     private static int checks;
 
+    private static boolean transfer(int size, int declared, boolean cancel) {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            SecurityUtils.copyApk(new ByteArrayInputStream(new byte[size]), out, declared, p -> {
+                if (cancel) throw new InterruptedIOException();
+            });
+            return out.size() == size;
+        } catch (IOException rejected) {
+            return false;
+        }
+    }
+
     public static void main(String[] args) {
+        check(transfer(65539, 65539, false), "multi-buffer");
+        check(transfer(2048, -1, false), "chunked");
+        check(!transfer(0, -1, false), "empty");
+        check(!transfer(16, 20, false), "truncated");
+        check(!transfer(16, 10, false), "longer than announced");
+        check(!transfer(16, 16, true), "cancelled");
+        check(SecurityUtils.betaApi("v28", "vibe/test").equals(
+                "https://api.github.com/repos/VoldirFr/Fruly-game/contents/apk/runner/Fraise-Runner-v28-debug.apk?ref=vibe/test"), "beta endpoint");
+        try {
+            SecurityUtils.betaApi("v28", "main&ref=bad");
+            throw new AssertionError("query injection");
+        } catch (IllegalArgumentException expected) { checks++; }
         check(SecurityUtils.isOfficialApiUrl(SecurityUtils.OFFICIAL_API_URL), "official API");
         check(SecurityUtils.isOfficialApiUrl(
                 "https://api.github.com:443/repos/VoldirFr/Fruly-game/releases/latest"),

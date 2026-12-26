@@ -501,6 +501,18 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private BetaUpdater updater;
+
+    @Override protected void onActivityResult(int request, int code, Intent data) {
+        super.onActivityResult(request, code, data);
+        if (request == BetaUpdater.SETTINGS && updater != null) updater.resumeInstall();
+    }
+
+    @Override protected void onDestroy() {
+        if (updater != null) updater.cancel();
+        super.onDestroy();
+    }
+
     private void checkForUpdates() {
         UpdateChecker updateChecker = new UpdateChecker(BuildConfig.UPDATE_URL);
         updateChecker.check(this::handleUpdateResult);
@@ -574,6 +586,16 @@ public class MainActivity extends Activity {
             Toast.makeText(this, R.string.update_unsafe_url, Toast.LENGTH_LONG).show();
             return;
         }
+        if (officialDebug && getPackageManager().queryBroadcastReceivers(
+                new Intent(this, InstallResult.class), 0).size() > 0) {
+            updater = new BetaUpdater(this, result, () -> openBrowser(result));
+            updater.start();
+            return;
+        }
+        openBrowser(result);
+    }
+
+    private void openBrowser(UpdateChecker.Result result) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(result.downloadUrl)));
         } catch (ActivityNotFoundException exception) {

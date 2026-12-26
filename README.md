@@ -117,13 +117,14 @@ Le déblocage permanent coûte **30 pièces** au laboratoire. Chaque seau ramass
 | v24 | 24 | [Fraise-Runner-v24-debug.apk](apk/runner/Fraise-Runner-v24-debug.apk) |
 | v25 | 25 | [Fraise-Runner-v25-debug.apk](apk/runner/Fraise-Runner-v25-debug.apk) |
 | v26 | 26 | [Fraise-Runner-v26-debug.apk](apk/runner/Fraise-Runner-v26-debug.apk) |
-| **v27 — version courante** | **27** | **[Fraise-Runner-v27-debug.apk](apk/runner/Fraise-Runner-v27-debug.apk)** |
+| v27 | 27 | [Fraise-Runner-v27-debug.apk](apk/runner/Fraise-Runner-v27-debug.apk) |
+| **v28 — version courante** | **28** | **[Fraise-Runner-v28-debug.apk](apk/runner/Fraise-Runner-v28-debug.apk)** |
 
-> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v27 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
+> **Installation propre obligatoire depuis la v16 ou une version antérieure :** l’ancien keystore debug a été perdu lors d’une réinitialisation de la sandbox. La v17 a introduit un nouveau signataire et **ne peut pas être installée par-dessus la v16**. Désinstalle d’abord l’ancienne version, puis installe directement l’APK v28 avec le lien ci-dessus ; n’utilise pas le bouton de mise à jour depuis la v16. Cette réinstallation efface le profil et les pièces stockés localement.
 
 Compatible avec **Android 6.0 (API 23) ou supérieur** et **OpenGL ES 2.0**. Les nouveaux APK sont dans `apk/runner/`. Les anciens APK du jeu de la pelle sont conservés dans `apk/` et dans l’historique Git.
 
-La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26** et **v26 → v27** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
+La version courante est enregistrée dans `version.properties`. À partir de la v17, les versions du runner sont signées avec la même clé pour tester les mises à jour, et chaque build versionné conserve les APK précédents. La transition exceptionnelle depuis la v16 est documentée ci-dessus ; chaque nouveau build compare désormais sa signature à celle de l’APK précédent. Les continuités **v18 → v19**, **v19 → v20**, **v20 → v21**, **v21 → v22**, **v22 → v23**, **v23 → v24**, **v24 → v25**, **v25 → v26**, **v26 → v27** et **v27 → v28** ont été vérifiées. Une publication de production devra utiliser un keystore de release unique, jamais des clés de débogage différentes.
 
 ## Testeur de mise à jour
 
@@ -133,11 +134,11 @@ La version courante est enregistrée dans `version.properties`. À partir de la 
 
 - Le tag doit être `v` suivi d’un entier positif : `v4`, `v10`, `v100`, etc. Une version plus récente ouvre une boîte de dialogue et l’installation reste manuelle.
 - Si aucune release n’existe (**HTTP 404**) et que l’APK installé est un build **debug**, le testeur consulte alors `version.properties` sur la branche GitHub configurée, via l’API officielle `contents` avec le seul paramètre exact `ref=<branche>`.
-- Le canal debug propose uniquement `apk/runner/Fraise-Runner-v<version>-debug.apk` sur cette même branche. La boîte de dialogue affiche clairement qu’il s’agit d’un **APK debug de test, pas d’une release signée pour la production**.
+- Le canal debug propose uniquement `apk/runner/Fraise-Runner-v<version>-debug.apk` sur cette même branche. La boîte de dialogue indique le canal bêta.
 - Les builds **release** désactivent complètement ce repli avec `DEBUG_UPDATES_ENABLED=false` : ils acceptent uniquement les releases signées et affichent explicitement « Aucune release signée n’est publiée » si nécessaire.
 - Les erreurs distinguent désormais l’absence de release, la branche introuvable, une URL refusée, une version invalide et un problème réseau au lieu d’afficher uniquement un message générique.
 
-Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Le bouton de téléchargement debug ouvre une URL `github.com/raw/...` exacte ; seul le navigateur peut ensuite suivre la redirection propre à GitHub. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
+Le dépôt doit être public et les releases doivent contenir l’APK `Fraise-Runner-v<version>-release.apk`. Seules les URLs HTTPS exactes de `api.github.com` et `github.com/VoldirFr/Fruly-game` sont acceptées, sans identifiants ni fragment. Le canal release refuse toute query ; le canal debug refuse toute query autre que le `ref` exact de la branche. Le testeur ne suit aucune redirection. Depuis la v28, la bêta locale utilise l’API Contents de GitHub pour télécharger l’APK en privé après accord du joueur. Le navigateur reste disponible en secours. Tout nouveau domaine devra faire l’objet d’une autorisation explicite. Aucune clé ou aucun token GitHub n’est intégré dans l’application. Les releases ne sont pas créées automatiquement par le build. Le gameplay fonctionne hors ligne.
 
 `./scripts/build-versions.sh` enregistre la branche Git courante dans l’APK debug avec `-PfrulyUpdateBranch`. La variable locale `FRULY_UPDATE_BRANCH` permet de la remplacer. Après la fusion de la PR, les prochaines versions devront être compilées depuis `main` pour utiliser ce canal stable. Les anciennes versions **v7 et v8** ne contiennent pas ce correctif : il faut les remplacer manuellement par **v20**. À partir de **v9**, le canal debug est déjà actif et peut proposer les versions suivantes, sous réserve de la transition de signature documentée ci-dessus.
 
@@ -159,7 +160,7 @@ export ANDROID_HOME=/chemin/vers/le/sdk-android
 ./scripts/build-versions.sh
 ```
 
-Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v27`, elle produit `v28` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
+Cette commande lit `currentVersion` dans `version.properties`, teste la logique du runner et le versionnage, puis compile **la version suivante**. Avec `currentVersion=v28`, elle produit `v29` ; les transitions `v9 → v10` et `v99 → v100` fonctionnent également. Elle vérifie les métadonnées et compare la signature à l’APK précédent avant d’exporter le nouvel APK et d’incrémenter `version.properties`. En cas d’échec, le numéro courant ne change pas et aucun APK existant n’est écrasé.
 
 Pour compiler sans incrémenter la version courante :
 
@@ -192,6 +193,13 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les deux objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v28
+
+- Installer cette première mise à jour par-dessus la v27 sans désinstaller le jeu. Pour les suivantes, toucher « Mettre à jour » au lancement. Android peut demander une autorisation pour cette source et une confirmation. Les contrôles système restent actifs.
+- Le canal bêta local vérifie le package, le numéro, le nom de version et la signature avant de transmettre le fichier à Android. Les permissions d’installation sont réservées au manifeste debug local.
+- Corrections de collisions au niveau des pieds, croûtons, densité des obstacles et Passion accessible par code uniquement. Sauvegarde locale pour cette bêta.
+- SHA-256 de l’APK : `71c9d6c981d8081932aa147bb89cb3515ba3336c90560cff85951608a4602c34`.
 
 ### v27
 

@@ -1,5 +1,7 @@
 package fruly.game;
 
+import java.io.*;
+
 import java.net.URI;
 
 final class SecurityUtils {
@@ -102,5 +104,30 @@ final class SecurityUtils {
         } catch (IllegalArgumentException exception) {
             return false;
         }
+    }
+
+    static String betaApi(String tag, String branch) {
+        if (!isValidTag(tag) || !isValidBranch(branch)) throw new IllegalArgumentException();
+        return "https://api.github.com/repos/VoldirFr/Fruly-game/contents/apk/runner/Fraise-Runner-"
+                + tag + "-debug.apk?ref=" + branch;
+    }
+
+    interface Progress { void report(int percent) throws IOException; }
+
+    static void copyApk(InputStream in, OutputStream out, int length, Progress progress)
+            throws IOException {
+        final int limit = 32 * 1024 * 1024;
+        if (length > limit || length == 0 || length < -1) throw new IOException();
+        byte[] buffer = new byte[32768];
+        int total = 0, last = -1;
+        for (int n; (n = in.read(buffer)) != -1;) {
+            total += n;
+            if (total > limit || (length > 0 && total > length)) throw new IOException();
+            int percent = length > 0 ? (int) (100L * total / length) : -1;
+            progress.report(percent == last ? -1 : percent);
+            last = percent;
+            out.write(buffer, 0, n);
+        }
+        if (total == 0 || (length > 0 && total != length)) throw new IOException();
     }
 }
