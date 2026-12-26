@@ -18,8 +18,8 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Boutique et skins
 
 - La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
-- Depuis la v26, huit skins sont proposés à **1 000 pièces par fruit** selon le record de pas en une partie. Les seuils sont fixes pour chaque fruit, de 250 pas pour la mangue à 5 500 pas pour la banane, par paliers de 750.
-- Le code **`thankyou`** permet toujours de débloquer le trio de passion.
+- Sept fruits sont proposés à **1 000 pièces par fruit** selon le record de pas en une partie. Les seuils des fruits restants sont inchangés.
+- Le trio de passion se débloque uniquement par code dans les paramètres. Les joueurs qui le possèdent déjà le conservent.
 - **Mes skins** affiche en grand le fruit équipé. Les flèches parcourent uniquement les personnages possédés. La croix équipe le fruit affiché et enregistre le choix pour les prochaines courses. Le retour Android permet de quitter sans le modifier.
 - Les achats déduisent le prix du solde persistant et empêchent tout double achat.
 

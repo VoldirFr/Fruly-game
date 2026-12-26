@@ -10,7 +10,7 @@ final class SkinCatalog {
     enum Id {
         STRAWBERRY("strawberry", "Fraise lyophilisée", 0),
         KIWI("kiwi", "Kiwi lyophilisé", 1750),
-        PASSION_FRUIT("passion_fruit", "Fruit de la passion lyophilisé", 1000),
+        PASSION_FRUIT("passion_fruit", "Fruit de la passion lyophilisé", 0),
         DRAGON_FRUIT("dragon_fruit", "Fruit du dragon rouge lyophilisé", 4750),
         BANANA("banana", "Rondelle de banane", 5500),
         MANGO("mango", "Quartier de mangue", 250),
@@ -53,7 +53,7 @@ final class SkinCatalog {
     }
 
     static boolean isPurchasable(Id skin) {
-        return skin != null && skin.cost > 0;
+        return skin != null && skin != Id.PASSION_FRUIT && skin.cost > 0;
     }
 
     static boolean canPurchase(Id skin, int coins, int bestSteps, boolean owned) {

@@ -16,8 +16,6 @@ final class ShopView extends CatalogView {
                 OrchardStyle.PINE, listener::onBackRequested);
         addSkin(SkinCatalog.Id.MANGO, R.string.mango_short, R.string.skin_mango_description,
                 0xffb04b04, listener);
-        addSkin(SkinCatalog.Id.PASSION_FRUIT, R.string.passion_short, R.string.skin_passion_description,
-                0xffa26309, listener);
         addSkin(SkinCatalog.Id.KIWI, R.string.kiwi_short, R.string.skin_kiwi_description,
                 0xff416e21, listener);
         addSkin(SkinCatalog.Id.PINEAPPLE, R.string.pineapple_short, R.string.skin_pineapple_description,
@@ -33,6 +31,7 @@ final class ShopView extends CatalogView {
     }
 
     private void addSkin(SkinCatalog.Id skin, int label, int description, int color, Listener listener) {
+        if (!SkinCatalog.isPurchasable(skin)) return;
         addProduct(new Product(skin.displayName, label, description, skin.cost, color) {
             @Override GLSurfaceView preview(Context context) { return new SkinPreviewView(context, skin); }
             @Override boolean owned() { return profile.isSkinOwned(skin); }

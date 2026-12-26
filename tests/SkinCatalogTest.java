@@ -44,14 +44,15 @@ public final class SkinCatalogTest {
         Set<Integer> thresholds = new java.util.HashSet<>();
         for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
             int steps = skin.requiredSteps;
-            if (skin != SkinCatalog.Id.STRAWBERRY) {
+            boolean offered = skin != SkinCatalog.Id.STRAWBERRY && skin != SkinCatalog.Id.PASSION_FRUIT;
+            if (offered) {
                 check(thresholds.add(steps) && steps >= 250 && steps <= 5500
                         && (steps-250)%750 == 0, "unique step threshold " + skin);
                 check(!SkinCatalog.canPurchase(skin,1000,steps-1,false), "below threshold");
             }
-            boolean starter = skin == SkinCatalog.Id.STRAWBERRY;
-            check(skin.cost == (starter ? 0 : 1000), "price " + skin);
-            check(SkinCatalog.canPurchase(skin,1000,steps,false) == !starter, "offer " + skin);
+            check(SkinCatalog.isPurchasable(skin)==offered, "catalogue " + skin);
+            check(skin.cost == (offered ? 1000 : 0), "price " + skin);
+            check(SkinCatalog.canPurchase(skin,1000,steps,false) == offered, "offer " + skin);
             check(!SkinCatalog.canPurchase(skin,999,steps,false), "insufficient coins");
             check(!SkinCatalog.canPurchase(skin,1000,steps,true), "no duplicates");
             check(SkinCatalog.fromStorage(skin.storageId) == skin, "save ID");
@@ -59,6 +60,8 @@ public final class SkinCatalogTest {
     }
 
     private static void testPromoCodes() {
+        check(!SkinCatalog.canPurchase(SkinCatalog.Id.PASSION_FRUIT,Integer.MAX_VALUE,
+                Integer.MAX_VALUE,false),"no purchase even with unlimited currency and steps");
         check(SkinCatalog.PROMO_CODE_MAX_LENGTH == 8, "promo input is limited to 8 characters");
         check(SkinCatalog.PASSION_PROMO_CODE.length() == 8, "thankyou contains 8 characters");
         check(SkinCatalog.redeemPromoCode("thankyou", false)
