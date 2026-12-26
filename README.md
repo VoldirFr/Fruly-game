@@ -63,11 +63,11 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 
 ## Cuisine, poursuite et intro
 
-- Le bois utilise une palette neutre et universelle, avec des tons clairs peu saturés.
+- La cuisine sous verrière donne sur un verger et un moulin animé. Les suspensions suivent les arceaux, les façades des meubles sont encadrées et la crédence rejoint les plans de travail.
+- Les quatre variantes de planches partagent le même pas de 4 unités. Un fond continu ferme les joints sous les lattes et les bordures. La géométrie fixe est regroupée en maillages à l’initialisation du rendu.
 - Les plans de travail latéraux accueillent un évier à deux bacs, une plaque à quatre foyers avec sa hotte, une planche de légumes et six seaux Früly empilés sur trois niveaux. Les meubles hauts laissent des ouvertures pour la hotte, le robinet et la pyramide.
 - La caméra contourne le fruit en restant dans l’allée centrale. Les tests contrôlent le dégagement par rapport aux meubles et aux luminaires toutes les 10 ms pendant l’introduction.
-- Le brouillard utilise maintenant la **distance monde** et reste léger uniquement au loin. Le fond bleu-vert et le plafond évitent l’ancien rendu blanc et pâle qui touchait toute la scène.
-- Dès le clic sur **Jouer**, la caméra part devant la fraise, puis pivote derrière elle pour révéler le sens de la course. La caméra de jeu est maintenant plus basse et plus proche (**y=4,2, z=9,4** au lieu de **4,8/10,5**), avec les mêmes paramètres partagés par l’intro et la cuisine fixe.
+- L’introduction, la course et la défaite partagent la même vue pour la cuisine et la piste. La caméra suit légèrement les changements de voie et conserve le cadrage de course (y = 4,2 et z = 9,4).
 - Le verre bascule avec une surface libre horizontale. Le volume retenu dépend de son inclinaison. Le jet suit une trajectoire balistique et la nappe grandit à mesure que le liquide atteint la table.
 - Pendant la partie, l’eau reste derrière la fraise, suit ses changements de voie et anime des vagues dans le bas de l’écran. À la fin, elle submerge la table.
 - Aucun filtre ni tutoriel automatique n’est affiché pendant le lancement ou la partie. Les contrôles sont uniquement disponibles via le bouton **Tutoriel** des paramètres.

@@ -27,12 +27,15 @@ final class Kitchen {
         m.box(0,-.014f,0,1.7f,.18f,.18f,STEEL);
         // Arching swan-neck tap with a short downward spout.
         m.disc(.96f,.06f,0,.16f,.12f,SHADOW);
-        m.disc(.96f,.18f,0,.078f,.54f,CHROME);
+        float[] tap=new float[19*3];
+        tap[0]=.96f; tap[1]=.17f;
         for(int i=0;i<=16;i++) {
             double a=Math.PI*i/16;
-            m.oval(.57f+.39f*(float)Math.cos(a),.72f+.39f*(float)Math.sin(a),0,
-                    .16f,.16f,.16f,i<7?CHROME:STEEL);
+            tap[3*i+3]=.57f+.39f*(float)Math.cos(a);
+            tap[3*i+4]=.72f+.39f*(float)Math.sin(a);
         }
+        tap[54]=.18f; tap[55]=.61f;
+        m.tube(CHROME,.078f,12,tap);
         m.disc(.18f,.55f,0,.092f,.18f,SHADOW);
         m.disc(.18f,.59f,0,.097f,.1f,CHROME);
         for(int side:new int[]{-1,1}) {
@@ -44,8 +47,8 @@ final class Kitchen {
 
     static Mesh stove() {
         Mesh.Batch m=new Mesh.Batch();
-        m.box(0,.052f,0,2.15f,.105f,3.45f,STEEL);
-        m.box(0,.115f,0,2.06f,.045f,3.37f,HOB);
+        m.slab(0,.052f,0,2.15f,.105f,3.45f,.13f,STEEL);
+        m.slab(0,.115f,0,2.06f,.045f,3.37f,.11f,HOB);
         for(int a:new int[]{-1,1}) for(int b:new int[]{-1,1}) {
             float x=a*.46f-.08f, z=b*.79f, r=a==b?.415f:.35f;
             int edge=a==b?GLOW:STEEL;
@@ -59,7 +62,7 @@ final class Kitchen {
         m.box(-.72f,3.1f,0,.89f,2.43f,1.25f,STEEL);
         m.box(-.25f,2.24f,0,1.47f,.4f,2.38f,STEEL);
         m.box(-.1f,2f,0,1.93f,.27f,2.95f,0x88A9B2);
-        m.box(0,1.83f,0,2.38f,.19f,3.55f,CHROME);
+        m.slab(0,1.83f,0,2.38f,.19f,3.55f,.13f,CHROME);
         m.box(0,1.712f,0,2.24f,.06f,3.44f,SHADOW);
         m.box(1.2f,1.83f,0,.025f,.117f,3.46f,0x24414B);
         for(int i=0;i<4;i++) m.box(1.22f,1.83f,.95f+i*.17f,.03f,.06f,.085f,i==0?GLOW:CHROME);
@@ -69,9 +72,9 @@ final class Kitchen {
 
     static Mesh vegetables() {
         Mesh.Batch m=new Mesh.Batch();
-        m.box(0,.083f,0,1.8f,.16f,2.97f,0xAC532A);
+        m.slab(0,.083f,0,1.8f,.16f,2.97f,.1f,0xAC532A);
         for(int i=0;i<6;i++) m.box(-.75f+i*.3f,.17f,0,.299f,.043f,2.96f,i%2==0?0xEEA159:0xF7B86A);
-        m.box(0,.09f,1.78f,.51f,.14f,.64f,0xB96534);
+        m.slab(0,.09f,1.78f,.51f,.14f,.64f,.1f,0xB96534);
         m.disc(0,.163f,1.92f,.087f,.009f,0x743821);
         // Two tomatoes with lobed calyxes.
         for(int i=0;i<2;i++) {

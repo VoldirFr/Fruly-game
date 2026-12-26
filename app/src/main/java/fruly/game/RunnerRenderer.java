@@ -18,6 +18,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private static final String VERTEX_SHADER = FruitShader.VERTEX +
+            "uniform mediump float uFruit;\n" +
             "uniform vec3 uFlood;\n" +
             "uniform mat4 uModel;\n" +
             "uniform mat4 uViewProjection;\n" +
@@ -55,6 +56,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "  vRim = pow(1.0 - max(dot(viewNormal, viewDirection), 0.0), 2.0);\n" +
             "  vLight = 0.60 + 0.40 * diffuse;\n" +
             "  vLocal=aPosition.xyz; vNormal=normal; vFacing=dot(viewNormal,viewDirection);\n" +
+            "  if(uFruit < -3.5) vLocal=viewPosition.xyz*viewNormalMatrix;\n" +
             "  vColor = aColor;\n" +
             "  if(uFlood.x>0.) {\n" +
             "    float wash=.5+.3*sin(world.x*3.+world.z*1.6+uFlood.z)+.2*cos(world.z*3.1-world.x);\n" +
@@ -74,6 +76,17 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             "varying float vRim;\n" +
             "void main() {\n" +
             "  if (vTrackZ >= uWaterCut) discard;\n" +
+            "  if(uFruit < -3.5) {\n" +
+            "    float t=smoothstep(-.06,.55,normalize(vLocal).y);\n" +
+            "    gl_FragColor=vec4(mix(vec3(1.,.927,.745),vec3(.306,.74,.925),t),1.); return;\n" +
+            "  }\n" +
+            "  if(uFruit < -2.5) { gl_FragColor=vec4(vColor.rgb*(.75+.29*vLight),1.); return; }\n" +
+            "  if(uFruit < -2.1) {\n" +
+            "    vec3 fill=mix(vec3(.71,.74,.80),vec3(1.05,1.,.95),smoothstep(.59,.99,vLight));\n" +
+            "    vec3 c=vColor.rgb*fill+vec3(.06,.046,.017)*vRim;\n" +
+            "    if(vLocal.y>5.3 && vColor.r>.96 && vColor.g>.84) c=vColor.rgb*1.14;\n" +
+            "    gl_FragColor=vec4(mix(c,vec3(.91,.91,.76),.35*smoothstep(18.,65.,vDepth)),1.); return;\n" +
+            "  }\n" +
             "  float fog = smoothstep(45.0, 120.0, vDepth);\n" +
             "  vec3 lit = (uFruit < -1.5 ? bucketInk(vColor.rgb,vLocal) : uFruit < -0.5 ? cupInk(vColor.rgb,vLocal) : vColor.rgb) * (vLight + vSpecular * 0.16);\n" +
             "  lit += vec3(vSpecular * 0.035 + vRim * 0.025);\n" +
@@ -82,11 +95,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 "  gl_FragColor = vec4(mix(lit, fogColor, fog * 0.45), vColor.a * uAlpha);\n" +
             "}\n";
 
-    private static final float KITCHEN_FRONT_Z = 12.5f;
-    private static final float KITCHEN_BACK_Z = -55f;
-    private static final float KITCHEN_CENTER_Z = (KITCHEN_FRONT_Z + KITCHEN_BACK_Z) * 0.5f;
-    private static final float KITCHEN_DEPTH = KITCHEN_FRONT_Z - KITCHEN_BACK_Z;
-    // Uniform scale fits the outer tips to three lanes and sets both handles on the track.
     private static final float FORK_CROSS_ANGLE = 42f;
     private static final float FORK_ROOT_Y = 1.96718f;
     private static final float FORK_SCALE = .584203f;
@@ -98,9 +106,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private SkinCatalog.Id playerSkin;
     private final float[] projection = new float[16];
     private final float[] view = new float[16];
-    private final float[] kitchenView = new float[16];
     private final float[] viewProjection = new float[16];
-    private final float[] kitchenViewProjection = new float[16];
     private final float[] model = new float[16];
     private final float[] local = new float[16];
     private final float[] playerRoot = new float[16];
@@ -119,11 +125,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private int waterCutHandle;
     private int alphaHandle;
 
-    private Mesh woodLight;
-    private Mesh woodDark;
-    private Mesh woodGrain;
-    private Mesh woodRail;
-    private Mesh laneGroove;
+    private final Mesh[] planks=new Mesh[4];
     private Mesh saltBody;
     private Mesh saltCap;
     private Mesh pepperBody;
@@ -142,20 +144,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh particlePink;
     private FruitRenderer fruitRenderer;
     private Mesh playerShadow;
-    private Mesh kitchenFloor;
-    private Mesh kitchenWall;
-    private Mesh kitchenCeiling;
-    private Mesh kitchenCabinet;
-    private Mesh kitchenCabinetAlt;
-    private Mesh kitchenCounter;
-    private Mesh kitchenCounterEdge;
-    private Mesh kitchenDark;
-    private Mesh kitchenMetal;
-    private Mesh kitchenWindow;
-    private Mesh kitchenTile;
-    private Mesh kitchenJar;
-    private Mesh kitchenBurner;
-    private Mesh sink, hob, board, stackedBucket, counterSlab;
+    private Mesh sky, room, roof, orchard, sails, pantry;
+    private Mesh sink, hob, board, stackedBucket;
     private final IntroCamera introCamera = new IntroCamera();
     private Mesh water, floodTile;
     private Mesh incomingWave;
@@ -190,7 +180,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceCreated(GL10 unused, EGLConfig config) {
-        GLES20.glClearColor(0.58f, 0.76f, 0.65f, 1f);
+        GLES20.glClearColor(0.537f, 0.855f, 0.937f, 1f);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
@@ -206,11 +196,8 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         waterCutHandle = GLES20.glGetUniformLocation(program, "uWaterCut");
         alphaHandle = GLES20.glGetUniformLocation(program, "uAlpha");
 
-        woodLight = Mesh.cube(0xF0CF95);
-        woodDark = Mesh.cube(0xEAC58D);
-        woodGrain = Mesh.cube(0xDBAD72);
-        woodRail = Mesh.roundedBox(0x286E58);
-        laneGroove = Mesh.cube(0xAB7846);
+        for(int i=0;i<planks.length;i++)
+            planks[i]=Conservatory.plank(BOARD_WIDTH,RAIL_WIDTH,RunnerGame.PLANK_LENGTH,RunnerGame.LANE_WIDTH,i);
         saltBody = Mesh.shaker(false);
         saltCap = Mesh.cylinderY(40, 0.5f, 1f, 0x367557);
         pepperBody = Mesh.shaker(true);
@@ -237,20 +224,12 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         hob = Kitchen.stove();
         board = Kitchen.vegetables();
         stackedBucket = Mesh.fruitBucket(false);
-        counterSlab = Mesh.cube(0xFFC875);
-        kitchenFloor = Mesh.cube(0x92BBA7);
-        kitchenWall = Mesh.cube(0xFFECC6);
-        kitchenCeiling = Mesh.cube(0x6BA78A);
-        kitchenCabinet = Mesh.roundedBox(0x22634E);
-        kitchenCabinetAlt = Mesh.roundedBox(0x418763);
-        kitchenCounter = Mesh.roundedBox(0xFFC875);
-        kitchenCounterEdge = Mesh.roundedBox(0xC58542);
-        kitchenDark = Mesh.roundedBox(0x183D3B);
-        kitchenMetal = Mesh.roundedBox(0xFFF0CB);
-        kitchenWindow = Mesh.roundedBox(0xA1E2DC);
-        kitchenTile = Mesh.roundedBox(0xA5CCA3);
-        kitchenJar = Mesh.cylinderY(32, 0.16f, 0.42f, 0xA5CCA3);
-        kitchenBurner = Mesh.cylinderY(32, 0.16f, 0.03f, 0x4A4A46);
+        sky=Mesh.cube(0xFFFFFF);
+        room=Conservatory.room();
+        roof=Conservatory.roof();
+        orchard=Conservatory.orchard();
+        sails=Conservatory.sails();
+        pantry=Conservatory.pantry();
         water = Mesh.water();
         floodTile = Mesh.floodTile();
         incomingWave = Mesh.tsunami();
@@ -309,7 +288,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         GLES20.glUniform1f(waterCutHandle, 1024f);
         drawKitchen();
-        // Keep the near track independent of the distant scenery projection.
+        // Allow the endless track to extend beyond the far window.
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT);
         drawTable();
         // Clip only obstacle geometry and its shadows at the trailing waterline.
@@ -380,36 +359,20 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawKitchen() {
-        if (game.getState() == RunnerGame.State.INTRO) {
-            System.arraycopy(view,0,kitchenView,0,16);
-        } else Matrix.setLookAtM(
-                kitchenView,
-                0,
-                0f,
-                RunnerGame.CAMERA_Y,
-                RunnerGame.CAMERA_Z,
-                0f,
-                RunnerGame.CAMERA_LOOK_Y,
-                RunnerGame.CAMERA_LOOK_Z,
-                0f,
-                1f,
-                0f
-        );
-        Matrix.multiplyMM(kitchenViewProjection, 0, projection, 0, kitchenView, 0);
-        setViewUniforms(kitchenView, kitchenViewProjection);
-        drawKitchenShell();
-        // Keep the centre clear for the HUD. Side rails recede towards the back wall.
-        for (int side = -1; side <= 1; side += 2) {
-            drawCube(kitchenCabinet, side * 1.45f, 5.38f, KITCHEN_CENTER_Z,
-                    0.08f, 0.08f, KITCHEN_DEPTH, 0f);
-            for (int i = 0; i < 5; i++) {
-                float z = 4.7f - 4.2f * i;
-                drawCube(kitchenCounter, side * 1.45f, 5.29f, z, 0.30f, 0.10f, 1.26f, 0f);
-                drawCube(kitchenMetal, side * 1.45f, 5.22f, z, 0.23f, 0.065f, 1.18f, 0f);
-            }
-        }
-        drawKitchenCabinets();
-        drawKitchenBackdrop();
+        // Use the runner's view for continuous parallax from the intro to the loss.
+        GLES20.glUniform1f(materialHandle,-4f);
+        drawCube(sky,0,0,-18,134,92,125,0);
+        Matrix.setIdentityM(model,0);
+        GLES20.glUniform1f(materialHandle,-3f);
+        drawMesh(orchard,model);
+        Matrix.translateM(model,0,Conservatory.MILL_X,Conservatory.MILL_Y,Conservatory.MILL_Z);
+        Matrix.rotateM(model,0,elapsed*21f+16f,0,0,1);
+        drawMesh(sails,model);
+        Matrix.setIdentityM(model,0);
+        GLES20.glUniform1f(materialHandle,-2.25f);
+        drawMesh(room,model);
+        drawMesh(roof,model);
+        drawMesh(pantry,model);
         drawCube(sink,6.25f,1.14f,Kitchen.SINK_Z,1,1,1,0);
         drawCube(hob,-6.25f,1.14f,Kitchen.STOVE_Z,1,1,1,0);
         drawCube(board,-6.18f,1.14f,-8.7f,1,1,1,0);
@@ -422,179 +385,6 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
             }
         }
         GLES20.glUniform1f(materialHandle,0f);
-        // Rounded herb planters on the side counters, outside the playable lanes.
-        for(int side=-1;side<=1;side+=2) {
-            for(int i=0;i<3;i++) {
-                float x=side*5.58f, z=-22f-i*9f+side*2;
-                drawCylinder(saltBody,x,1.14f,z,.58f,.52f,.58f);
-                drawCylinder(pepperBody,x,1.62f,z,.44f,.05f,.44f);
-                for(int leaf=-1;leaf<=1;leaf++) {
-                    Matrix.setIdentityM(model,0);
-                    Matrix.translateM(model,0,x+leaf*.16f,1.85f,z);
-                    Matrix.rotateM(model,0,-leaf*39f,0,0,1);
-                    Matrix.scaleM(model,0,.24f,leaf==0?.79f:.62f,.34f);
-                    drawMesh(leaf==0?matchaBubble:matchaSmoke,model);
-                }
-            }
-        }
-        setViewUniforms(view, viewProjection);
-    }
-
-    private void drawKitchenShell() {
-        drawCube(kitchenFloor, 0f, -0.40f, KITCHEN_CENTER_Z,
-                16f, 0.20f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenCeiling, 0f, 5.55f, KITCHEN_CENTER_Z,
-                16f, 0.20f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenWall, -7.7f, 2.6f, KITCHEN_CENTER_Z,
-                0.30f, 5.6f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenWall, 7.7f, 2.6f, KITCHEN_CENTER_Z,
-                0.30f, 5.6f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenWall, 0f, 2.6f, KITCHEN_BACK_Z,
-                15.7f, 5.6f, 0.30f, 0f);
-        drawCube(kitchenWall, 0f, 2.6f, KITCHEN_FRONT_Z,
-                15.7f, 5.6f, 0.30f, 0f);
-        drawCube(kitchenTile, -7.52f, 1.65f, KITCHEN_CENTER_Z,
-                0.08f, 1.5f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenTile, 7.52f, 1.65f, KITCHEN_CENTER_Z,
-                0.08f, 1.5f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenTile, 0f, 1.65f, KITCHEN_BACK_Z + 0.16f,
-                15.2f, 1.5f, 0.08f, 0f);
-        drawCube(kitchenCounterEdge, -7.7f, 2.75f, KITCHEN_BACK_Z,
-                0.38f, 5.8f, 0.38f, 0f);
-        drawCube(kitchenCounterEdge, 7.7f, 2.75f, KITCHEN_BACK_Z,
-                0.38f, 5.8f, 0.38f, 0f);
-        drawCube(kitchenCounterEdge, -7.7f, 2.75f, KITCHEN_FRONT_Z,
-                0.38f, 5.8f, 0.38f, 0f);
-        drawCube(kitchenCounterEdge, 7.7f, 2.75f, KITCHEN_FRONT_Z,
-                0.38f, 5.8f, 0.38f, 0f);
-        drawCube(kitchenCounterEdge, -7.52f, 2.6f, KITCHEN_BACK_Z + 0.18f,
-                0.12f, 5.6f, 0.12f, 0f);
-        drawCube(kitchenCounterEdge, 7.52f, 2.6f, KITCHEN_BACK_Z + 0.18f,
-                0.12f, 5.6f, 0.12f, 0f);
-        drawCube(kitchenCounterEdge, 0f, 5.38f, KITCHEN_BACK_Z,
-                15.7f, 0.18f, 0.18f, 0f);
-        drawCube(kitchenCounterEdge, 0f, 5.38f, KITCHEN_FRONT_Z,
-                15.7f, 0.18f, 0.18f, 0f);
-        drawCube(kitchenCounterEdge, -7.7f, 5.38f, KITCHEN_CENTER_Z,
-                0.18f, 0.18f, KITCHEN_DEPTH, 0f);
-        drawCube(kitchenCounterEdge, 7.7f, 5.38f, KITCHEN_CENTER_Z,
-                0.18f, 0.18f, KITCHEN_DEPTH, 0f);
-    }
-
-    private void counterSection(float x,float start,float end) {
-        drawCube(counterSlab,x,1.05f,(start+end)*.5f,2.5f,.18f,end-start,0);
-    }
-
-    private void upperSection(int side,float start,float end) {
-        float middle=(start+end)*.5f;
-        drawCube(kitchenCabinet,side*6.45f,3.25f,middle,1.8f,1.5f,end-start,0);
-        drawCube(kitchenCounterEdge,side*5.52f,2.48f,middle,.10f,.10f,end-start,0);
-    }
-
-    private void drawKitchenCabinets() {
-        for (int side = -1; side <= 1; side += 2) {
-            float baseX = side * 6.25f;
-            drawCube(kitchenDark, baseX, 0.08f, KITCHEN_CENTER_Z,
-                    2.3f, 0.16f, KITCHEN_DEPTH, 0f);
-            drawCube(kitchenCabinet, baseX, 0.45f, KITCHEN_CENTER_Z,
-                    2.3f, 1.1f, KITCHEN_DEPTH, 0f);
-            if (side>0) {
-                counterSection(baseX,KITCHEN_BACK_Z,Kitchen.SINK_Z-Kitchen.SINK_HALF);
-                counterSection(baseX,Kitchen.SINK_Z+Kitchen.SINK_HALF,KITCHEN_FRONT_Z);
-            } else counterSection(baseX,KITCHEN_BACK_Z,KITCHEN_FRONT_Z);
-            drawCube(kitchenCounterEdge, side * 5f, 1.16f, KITCHEN_CENTER_Z,
-                    .10f,.10f,KITCHEN_DEPTH,0f);
-            // Leave an open bay for the extractor, tap and stack.
-            upperSection(side,KITCHEN_BACK_Z,-17f);
-            upperSection(side,side>0?-7f:-13f,KITCHEN_FRONT_Z);
-        }
-        for (int end = 0; end < 2; end++) {
-            float wallZ = end == 0 ? KITCHEN_BACK_Z : KITCHEN_FRONT_Z;
-            float direction = end == 0 ? 1f : -1f;
-            float cabinetZ = wallZ + direction * 0.8f;
-            drawCube(kitchenDark, 0f, 0.08f, cabinetZ,
-                    15.4f, 0.16f, 1.6f, 0f);
-            drawCube(kitchenCabinet, 0f, 0.45f, cabinetZ,
-                    15.4f, 1.1f, 1.6f, 0f);
-            drawCube(kitchenCounter, 0f, 1.05f, cabinetZ,
-                    15.4f, 0.18f, 1.8f, 0f);
-            drawCube(kitchenCounterEdge, 0f, 1.16f, wallZ + direction * 1.7f,
-                    15.4f, 0.10f, 0.10f, 0f);
-        }
-        drawCube(kitchenCabinet, -4.9f, 3.5f, KITCHEN_BACK_Z + 0.8f,
-                5.4f, 1.5f, 0.8f, 0f);
-        drawCube(kitchenCabinetAlt, 4.9f, 3.5f, KITCHEN_BACK_Z + 0.8f,
-                5.4f, 1.5f, 0.8f, 0f);
-        drawCube(kitchenCabinet, 0f, 3.5f, KITCHEN_FRONT_Z - 0.8f,
-                15.4f, 1.5f, 0.8f, 0f);
-        for (int index = 0; index < 16; index++) {
-            float doorZ = KITCHEN_BACK_Z + 2f + index * 4f;
-            Mesh doorMesh = (index & 1) == 0 ? kitchenCabinet : kitchenCabinetAlt;
-            for (int side = -1; side <= 1; side += 2) {
-                drawCube(doorMesh, side * 5.08f, 0.48f, doorZ,
-                        0.06f, 0.78f, 2.8f, 0f);
-                drawCube(kitchenMetal, side * 4.99f, 0.65f, doorZ + 0.8f,
-                        0.06f, 0.06f, 0.35f, 0f);
-                if (doorZ>-18f && doorZ<(side>0?-6f:-12f)) continue;
-                drawCube(doorMesh, side * 5.52f, 3.25f, doorZ,
-                        0.06f, 1.15f, 2.8f, 0f);
-                drawCube(kitchenMetal, side * 5.43f, 3.15f, doorZ + 0.8f,
-                        0.06f, 0.06f, 0.35f, 0f);
-            }
-        }
-        for (int index = 0; index < 7; index++) {
-            float doorX = -6f + index * 2f;
-            Mesh doorMesh = (index & 1) == 0 ? kitchenCabinetAlt : kitchenCabinet;
-            drawCube(doorMesh, doorX, 0.48f, KITCHEN_BACK_Z + 1.62f,
-                    1.8f, 0.78f, 0.06f, 0f);
-            drawCube(kitchenMetal, doorX + 0.55f, 0.65f, KITCHEN_BACK_Z + 1.68f,
-                    0.35f, 0.06f, 0.06f, 0f);
-        }
-        for (int index = 0; index < 6; index++) {
-            float doorX = index < 3 ? -6f + index * 2f : 2f + (index - 3) * 2f;
-            Mesh doorMesh = (index & 1) == 0 ? kitchenCabinet : kitchenCabinetAlt;
-            drawCube(doorMesh, doorX, 3.5f, KITCHEN_BACK_Z + 1.23f,
-                    1.8f, 1.15f, 0.06f, 0f);
-            drawCube(kitchenMetal, doorX + 0.55f, 3.15f, KITCHEN_BACK_Z + 1.29f,
-                    0.35f, 0.06f, 0.06f, 0f);
-        }
-    }
-
-    private void drawKitchenBackdrop() {
-        drawCube(kitchenWindow, 0f, 3.5f, KITCHEN_BACK_Z + 0.18f,
-                3.2f, 2.1f, 0.08f, 0f);
-        drawCube(kitchenCounterEdge, -1.65f, 3.5f, KITCHEN_BACK_Z + 0.24f,
-                0.12f, 2.3f, 0.12f, 0f);
-        drawCube(kitchenCounterEdge, 1.65f, 3.5f, KITCHEN_BACK_Z + 0.24f,
-                0.12f, 2.3f, 0.12f, 0f);
-        drawCube(kitchenCounterEdge, 0f, 2.45f, KITCHEN_BACK_Z + 0.24f,
-                3.4f, 0.12f, 0.12f, 0f);
-        drawCube(kitchenCounterEdge, 0f, 4.55f, KITCHEN_BACK_Z + 0.24f,
-                3.4f, 0.12f, 0.12f, 0f);
-        drawCube(kitchenCounterEdge, 0f, 3.5f, KITCHEN_BACK_Z + 0.24f,
-                0.08f, 2.1f, 0.10f, 0f);
-        drawCube(kitchenCounterEdge, 0f, 3.5f, KITCHEN_BACK_Z + 0.24f,
-                3.2f, 0.08f, 0.10f, 0f);
-        drawCube(kitchenDark, -5.3f, 0.65f, KITCHEN_BACK_Z + 1f,
-                2f, 1.3f, 1.5f, 0f);
-        drawCube(kitchenCounter, -5.3f, 1.33f, KITCHEN_BACK_Z + 1f,
-                2.1f, 0.10f, 1.6f, 0f);
-        drawCylinder(kitchenBurner, -5.75f, 1.39f, KITCHEN_BACK_Z + 0.6f, 1f);
-        drawCylinder(kitchenBurner, -4.75f, 1.39f, KITCHEN_BACK_Z + 0.6f, 1f);
-        drawCylinder(kitchenBurner, -5.75f, 1.39f, KITCHEN_BACK_Z + 1.4f, 1f);
-        drawCylinder(kitchenBurner, -4.75f, 1.39f, KITCHEN_BACK_Z + 1.4f, 1f);
-        drawCube(kitchenMetal, -5.3f, 3f, KITCHEN_BACK_Z + 1.2f,
-                2.2f, 0.35f, 1.4f, 0f);
-        drawCube(kitchenCounter, 5.3f, 1.45f, KITCHEN_BACK_Z + 1f,
-                1.8f, 2.9f, 1.5f, 0f);
-        drawCube(kitchenDark, 5.3f, 1.55f, KITCHEN_BACK_Z + 1.78f,
-                1.65f, 0.05f, 0.05f, 0f);
-        drawCube(kitchenMetal, 5.15f, 1.75f, KITCHEN_BACK_Z + 1.85f,
-                0.07f, 0.65f, 0.07f, 0f);
-        drawCylinder(kitchenJar, -1.2f, 1.23f, KITCHEN_BACK_Z + 1f, 1f);
-        drawCylinder(kitchenJar, 1.2f, 1.23f, KITCHEN_BACK_Z + 1f, 1f);
-        drawCylinder(kitchenJar, -6.1f, 1.14f, -32f, 1f);
-        drawCylinder(kitchenJar, 6.1f, 1.14f, 4f, 1f);
     }
 
     private static final int PLANKS = 24;
@@ -607,32 +397,11 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private void drawTable() {
         float distance = game.getDistance();
         int baseIndex = (int) Math.floor(distance / RunnerGame.PLANK_LENGTH);
-        for (int index = 0; index < PLANKS; index++) {
-            float z = plankCenter(index);
-            int plankIndex = baseIndex + index;
-            drawCube((plankIndex & 1) == 0 ? woodLight : woodDark,
-                    0f, -0.18f, z, BOARD_WIDTH, 0.32f, 3.985f, 0f);
-            drawCube(woodRail, -((BOARD_WIDTH-RAIL_WIDTH)*.5f), -0.02f, z, RAIL_WIDTH, 0.18f, 3.98f, 0f);
-            drawCube(woodRail, ((BOARD_WIDTH-RAIL_WIDTH)*.5f), -0.02f, z, RAIL_WIDTH, 0.18f, 3.98f, 0f);
-            for (int lane = 1; lane < RunnerGame.LANE_COUNT; lane++) {
-                float x = (lane - RunnerGame.LANE_COUNT*.5f) * RunnerGame.LANE_WIDTH;
-                drawCube(laneGroove, x, 0.005f, z, 0.038f, 0.018f, 3.92f, 0f);
-            }
-            for (int grain = 0; grain < 2; grain++) {
-                float firstHash = hash(plankIndex * 17 + grain * 31);
-                float secondHash = hash(plankIndex * 43 + grain * 19);
-                float x = (firstHash * 2f - 1f) * 1.37f;
-                float grainZ = z + (secondHash * 2f - 1f) * 1.5f;
-                float length = 0.5f + secondHash * 1.8f;
-                drawCube(woodGrain, x, 0.012f, grainZ,
-                        length, 0.012f, 0.025f, (firstHash - 0.5f) * 0.25f);
-            }
+        for (int index=0;index<PLANKS;index++) {
+            Matrix.setIdentityM(model,0);
+            Matrix.translateM(model,0,0,0,plankCenter(index));
+            drawMesh(planks[(baseIndex+index)%planks.length],model);
         }
-    }
-
-    private float hash(int value) {
-        float result = (float) Math.sin(value * 12.9898f) * 43758.5453f;
-        return result - (float) Math.floor(result);
     }
 
     private void drawContactShadows() {

@@ -624,13 +624,83 @@ final class Mesh {
     static final class Batch {
         private final List<Float> parts=new ArrayList<>();
         void box(float x,float y,float z,float w,float h,float d,int color) {
-            place(parts,cube(color),x,y,z,w,h,d);
+            float l=x-w/2,r=x+w/2,f=z+d/2,b=z-d/2,t=y+h/2,u=y-h/2;
+            float[] a={l,u,f},e={r,u,f},c={r,t,f},g={l,t,f};
+            float[] i={l,u,b},j={r,u,b},k={r,t,b},n={l,t,b};
+            face(a,e,c,g,color); face(j,i,n,k,color);
+            face(e,j,k,c,color); face(i,a,g,n,color);
+            face(g,c,k,n,color); face(i,j,e,a,color);
         }
         void oval(float x,float y,float z,float w,float h,float d,int color) {
             place(parts,sphere(12,8,color),x,y,z,w,h,d);
         }
         void disc(float x,float y,float z,float r,float h,int color) {
             place(parts,roundedCylinderY(20,r,h,0f,color),x,y,z,1,1,1);
+        }
+        // Low-poly helpers for scenery. Build the final buffer once, without
+        // allocating an intermediate direct buffer for each individual tile.
+        void face(float[] a,float[] b,float[] c,float[] d,int color) {
+            addQuad(parts,a,b,c,d,normalize(cross(subtract(b,a),subtract(c,a))),color);
+        }
+        void floor(float x,float y,float z,float w,float d,int color) {
+            float l=x-w/2,r=x+w/2,f=z+d/2,b=z-d/2;
+            face(new float[]{l,y,f},new float[]{r,y,f},new float[]{r,y,b},new float[]{l,y,b},color);
+        }
+        // Extrude a bevelled rectangle with a constant corner radius in world units.
+        void slab(float x,float y,float z,float w,float h,float d,float bevel,int color) {
+            float a=w/2,b=d/2,r=Math.min(bevel,Math.min(a,b));
+            float[] xx={-a+r,a-r,a,a,a-r,-a+r,-a,-a};
+            float[] zz={-b,-b,-b+r,b-r,b,b,b-r,-b+r};
+            float[] up={0,1,0},down={0,-1,0},top={x,y+h/2,z},bottom={x,y-h/2,z};
+            for(int i=0;i<8;i++){
+                int j=(i+1)%8;
+                float[] p={x+xx[i],top[1],z+zz[i]}, q={x+xx[j],top[1],z+zz[j]};
+                float[] u={p[0],bottom[1],p[2]},v={q[0],bottom[1],q[2]};
+                face(p,q,v,u,color);
+                addTriangle(parts,top,q,p,up,color);
+                addTriangle(parts,bottom,u,v,down,color);
+            }
+        }
+        // Sweep a closed section along a polyline. Shared rings avoid gaps
+        // between the segments of pipes, handles and arch ribs.
+        void tube(int color,float radius,int sides,float... xyz) {
+            float[][] prev=null;
+            float[] axis=null;
+            for(int i=0;i<xyz.length;i+=3) {
+                int a=Math.max(0,i-3),b=Math.min(xyz.length-3,i+3);
+                float[] t=normalize(new float[]{xyz[b]-xyz[a],xyz[b+1]-xyz[a+1],xyz[b+2]-xyz[a+2]});
+                if(axis==null) axis=Math.abs(t[2])<.95f ? new float[]{0,0,1}:new float[]{1,0,0};
+                float[] across=normalize(cross(t,axis));
+                axis=normalize(cross(across,t));
+                float[][] ring=new float[sides][3];
+                for(int j=0;j<sides;j++) {
+                    double angle=TWO_PI*j/sides;
+                    for(int k=0;k<3;k++) ring[j][k]=xyz[i+k]+radius*(float)
+                            (axis[k]*Math.cos(angle)+across[k]*Math.sin(angle));
+                }
+                if(prev!=null) for(int j=0;j<sides;j++) {
+                    int k=(j+1)%sides;
+                    face(prev[j],prev[k],ring[k],ring[j],color);
+                }
+                prev=ring;
+            }
+        }
+        void dome(float x,float y,float z,float w,float h,float d,int color) {
+            // Small, faceted foliage and distant fruit.
+            for(int i=0;i<8;i++) {
+                double a=i*Math.PI/4,b=(i+1)*Math.PI/4;
+                float dx=w*.5f*(float)Math.cos(a),dz=d*.5f*(float)Math.sin(a);
+                float ex=w*.5f*(float)Math.cos(b),ez=d*.5f*(float)Math.sin(b);
+                float[] p={x+dx,y,z+dz},q={x+ex,y,z+ez};
+                for(int side=-1;side<=1;side+=2) {
+                    float[] u={x+dx*.66f,y+side*h*.38f,z+dz*.66f};
+                    float[] v={x+ex*.66f,y+side*h*.38f,z+ez*.66f};
+                    float[] tip={x,y+side*h*.5f,z};
+                    if(side>0) face(p,u,v,q,color); else face(p,q,v,u,color);
+                    addTriangle(parts,u,v,tip,normalize(cross(subtract(side>0?u:v,side>0?v:u),subtract(tip,u))),
+                            side>0?scaleColor(color,1.08f):color);
+                }
+            }
         }
         Mesh build() { return new Mesh(parts); }
     }

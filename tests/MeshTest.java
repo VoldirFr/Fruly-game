@@ -44,6 +44,7 @@ public final class MeshTest {
         testPour();
         validateMesh("fruit bucket",Mesh.fruitBucket());
         validateMesh("stacked pail",Mesh.fruitBucket(false));
+        testConservatory();
         validateMesh("sink",Kitchen.sink());
         validateMesh("cooktop",Kitchen.stove());
         validateMesh("cutting board",Kitchen.vegetables());
@@ -83,6 +84,39 @@ public final class MeshTest {
         }
         check(finite, name + " has only finite vertex values");
         check(unitNormals, name + " has unit normals");
+    }
+
+    private static void testConservatory() throws Exception {
+        Mesh room=Conservatory.room(),roof=Conservatory.roof(),pantry=Conservatory.pantry();
+        validateMesh("cabinetry",room);
+        validateMesh("glasshouse",roof);
+        validateMesh("orchard",Conservatory.orchard());
+        validateMesh("windmill",Conservatory.sails());
+        validateMesh("pantry",pantry);
+        for(Mesh mesh:new Mesh[]{roof,pantry}) {
+            FloatBuffer vertices=buffer(mesh);
+            boolean clear=true;
+            for(int i=0;i<count(mesh);i++) {
+                float x=Math.abs(vertices.get(i*10)),y=vertices.get(i*10+1),z=vertices.get(i*10+2);
+                if(z>-9 && z<10 && x<4.8f && y<5) clear=false;
+            }
+            check(clear,"overhead and side details clear the intro path");
+        }
+        for(int index=0;index<4;index++) {
+            Mesh plank=Conservatory.plank(4.87f,.12f,4f,1.35f,index);
+            validateMesh("plank",plank);
+            FloatBuffer v=buffer(plank);
+            float min=10,max=-10;
+            boolean flat=true;
+            for(int j=0;j<count(plank);j++) {
+                float x=v.get(j*10),y=v.get(j*10+1),z=v.get(j*10+2);
+                min=Math.min(min,z);
+                max=Math.max(max,z);
+                if(Math.abs(x)<2.31f && y>=0) flat=false;
+            }
+            check(min==-2f && max==2f,"boards join at the exact repeat distance");
+            check(flat,"inlays stay below feet and water");
+        }
     }
 
     private static void testPour() throws Exception {
