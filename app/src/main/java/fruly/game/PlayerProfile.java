@@ -19,7 +19,7 @@ final class PlayerProfile {
     private static final String SELECTED_SKIN_KEY = "runner_selected_skin";
 
     private final SharedPreferences preferences;
-    private final SkinInventory skinInventory;
+    private SkinInventory skinInventory;
     private volatile String pseudo;
     private volatile int bestSteps;
     private volatile int coins;
@@ -159,6 +159,24 @@ final class PlayerProfile {
                     .apply();
         }
         return result;
+    }
+
+    synchronized ProgressSave snapshot() {
+        return new ProgressSave(pseudo,bestSteps,coins,bucketOwned,matchaOwned,skinInventory);
+    }
+
+    synchronized void restore(ProgressSave saved) {
+        pseudo=saved.name;
+        bestSteps=saved.steps;
+        coins=saved.coins;
+        matchaOwned=saved.matcha;
+        bucketOwned=saved.bucket;
+        skinInventory=new SkinInventory(saved.inventory.getOwnedStorageIds(),saved.inventory.getSelectedStorageId());
+        preferences.edit().putString(PSEUDO_KEY,pseudo).putInt(BEST_STEPS_KEY,bestSteps)
+                .putInt(PLAYER_COINS_KEY,coins).putBoolean(BUCKET_OWNED_KEY,bucketOwned)
+                .putBoolean(MATCHA_OWNED_KEY,matchaOwned)
+                .putString(SELECTED_SKIN_KEY,skinInventory.getSelectedStorageId())
+                .putStringSet(OWNED_SKINS_KEY,skinInventory.getOwnedStorageIds()).apply();
     }
 
     boolean isSoundEnabled() {

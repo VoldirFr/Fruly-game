@@ -12,6 +12,8 @@ javac -d "$BUILD_DIR" \
     "$ROOT/app/src/main/java/fruly/game/CharacterAnimation.java" \
     "$ROOT/app/src/main/java/fruly/game/SkinCatalog.java" \
     "$ROOT/app/src/main/java/fruly/game/SkinInventory.java" \
+    "$ROOT/app/src/main/java/fruly/game/ProgressSave.java" \
+    "$ROOT/tests/ProgressSaveTest.java" \
     "$ROOT/tests/PlayerNameTest.java" \
     "$ROOT/tests/MatchaProductTest.java" \
     "$ROOT/tests/LaboratoryStateTest.java" \
@@ -22,3 +24,4 @@ java -ea -cp "$BUILD_DIR" fruly.game.MatchaProductTest
 java -ea -cp "$BUILD_DIR" fruly.game.LaboratoryStateTest
 java -ea -cp "$BUILD_DIR" fruly.game.CharacterAnimationTest
 java -ea -cp "$BUILD_DIR" fruly.game.SkinCatalogTest
+java -ea -cp "$BUILD_DIR" fruly.game.ProgressSaveTest

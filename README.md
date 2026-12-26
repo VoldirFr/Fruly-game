@@ -180,7 +180,18 @@ Une version précise peut toujours être reproduite avec `-PfrulyVersion=v20`, p
 ./gradlew clean assembleDebug lintDebug
 ```
 
-Le projet utilise uniquement le SDK Android et OpenGL ES : aucune bibliothèque tierce n’est nécessaire. Seule la vérification de mise à jour utilise le réseau.
+La course fonctionne hors ligne. Les téléchargements et le module facultatif Google Play Jeux nécessitent une connexion.
+
+### Sauvegarde Google Play Jeux
+
+Sans configuration, le jeu conserve les données sur le téléphone. Le bouton des paramètres précise cette limite. Une désinstallation efface la progression locale.
+
+1. Configurer les services de jeux dans la [Play Console](https://play.google.com/console/), activer les [parties enregistrées](https://developer.android.com/games/pgs/android/saved-games) et autoriser les comptes de test.
+2. Associer un client Android au package `fruly.game` et à l’empreinte SHA-1 du certificat de distribution. Pour le canal de test v27, elle vaut `D7:A2:BD:F9:84:15:E3:1C:6B:63:0B:5E:2E:87:19:F6:B8:D9:96:43`. Le certificat de production demande une association distincte.
+3. Définir `frulyPlayGamesId` avec le numéro de projet des services de jeux dans le fichier utilisateur `~/.gradle/gradle.properties`. Utiliser le build Gradle, qui inclut alors le SDK et le manifeste optionnels.
+4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
+
+Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les deux objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
 
 ### v27
 

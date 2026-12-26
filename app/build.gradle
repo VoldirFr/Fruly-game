@@ -91,3 +91,24 @@ tasks.register('exportDebugApk', Copy) {
     into rootProject.file('apk/runner')
     rename { "Fraise-Runner-${apkVersion}-debug.apk" }
 }
+
+// Keep local builds independent of Play Console and Google Play services.
+def playGamesId = providers.gradleProperty('frulyPlayGamesId').orNull
+if (playGamesId != null) {
+    if (!(playGamesId ==~ /^[1-9][0-9]{4,19}$/)) {
+        throw new GradleException('Identifiant numérique Google Play Jeux invalide.')
+    }
+    android {
+        defaultConfig {
+            resValue 'string', 'fruly_games_id', playGamesId
+        }
+        sourceSets {
+            main.java.srcDir 'src/play/java'
+            debug.manifest.srcFile 'src/play/AndroidManifest.xml'
+            release.manifest.srcFile 'src/play/AndroidManifest.xml'
+        }
+    }
+    dependencies {
+        implementation 'com.google.android.gms:play-services-games-v2:21.0.0'
+    }
+}

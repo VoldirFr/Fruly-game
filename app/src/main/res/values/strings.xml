@@ -128,4 +128,6 @@
         <item quantity="one">Il manque %1$d pièce.</item>
         <item quantity="other">Il manque %1$d pièces.</item>
     </plurals>
+    <string name="play_backup">Sauvegarde Google Play Jeux</string>
+    <string name="play_backup_local">Cette version conserve ta progression sur cet appareil. La sauvegarde en ligne doit encore être activée par le développeur. Désinstaller le jeu efface la progression locale.</string>
 </resources>

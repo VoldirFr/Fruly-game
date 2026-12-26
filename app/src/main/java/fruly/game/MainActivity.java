@@ -324,6 +324,15 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        addButton(layout, R.string.play_backup, OrchardStyle.LEAF, view -> {
+            if (getApplication() instanceof PlayBackup) {
+                ((PlayBackup)getApplication()).open(this,(Button)view,playerProfile,this::showHome);
+            } else {
+                new AlertDialog.Builder(this).setTitle(R.string.play_backup)
+                        .setMessage(R.string.play_backup_local)
+                        .setPositiveButton(android.R.string.ok,null).show();
+            }
+        });
         addButton(layout, R.string.menu_tutorial, OrchardStyle.PINE, view -> showTutorial());
         addButton(layout, R.string.settings_enter_code, OrchardStyle.LEAF,
                 view -> showPromoCodeDialog());
