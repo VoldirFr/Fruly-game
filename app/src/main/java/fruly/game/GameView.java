@@ -520,7 +520,7 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
             int action = event.getActionMasked();
             float deltaX = event.getX() - downX;
             float deltaY = event.getY() - downY;
-            float touchSlop = 24f * getResources().getDisplayMetrics().density;
+            float touchSlop = 16f * getResources().getDisplayMetrics().density;
             if (game.getState()==RunnerGame.State.GAME_OVER && !game.resultsReady()) return true;
             if (action == MotionEvent.ACTION_DOWN) {
                 downX = event.getX();
@@ -558,16 +558,16 @@ public class GameView extends FrameLayout implements RunnerRenderer.EventListene
                 return true;
             }
             if (action == MotionEvent.ACTION_MOVE) {
-                RunnerGame.State state = game.getState();
-                if (!controlConsumed && !jumpDragging && !downDragging
-                        && state == RunnerGame.State.RUNNING
-                        && deltaY < -touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
+                if (controlConsumed || jumpDragging || downDragging
+                        || game.getState() != RunnerGame.State.RUNNING) return true;
+                if (Math.abs(deltaX) > touchSlop && Math.abs(deltaX) > Math.abs(deltaY)) {
+                    // Consume this swipe now so ACTION_UP cannot move a second lane.
+                    controlConsumed = true;
+                    changeLane(deltaX > 0f ? 1 : -1);
+                } else if (deltaY < -touchSlop) {
                     jumpDragging = true;
                     startChargedJump();
-                }
-                if (!controlConsumed && !jumpDragging && !downDragging
-                        && state == RunnerGame.State.RUNNING
-                        && deltaY > touchSlop && Math.abs(deltaY) > Math.abs(deltaX)) {
+                } else if (deltaY > touchSlop) {
                     downDragging = true;
                     slideDown();
                 }

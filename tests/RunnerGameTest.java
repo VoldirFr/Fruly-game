@@ -25,6 +25,7 @@ public final class RunnerGameTest {
         testNewHazards();
         testIce();
         testFlight();
+        testAirLane();
         testCoinHitboxVectors();
         testHighCoinsRequireJump();
         testPatterns();
@@ -304,9 +305,9 @@ public final class RunnerGameTest {
             check(g.veganSeconds()==seconds,"pause preserves label");
             for(int i=0;i<seconds*20;i++){clearCourse(g);g.update(.05f);}
             check(g.veganSeconds()==0,"label expires");
-            check(g.getStepCount()==seconds*5*(level+1),"multiplied steps");
+            check(g.getStepCount()==new int[]{0,70,125,225,350}[level],"multiplied steps");
             for(int i=0;i<9;i++) {clearCourse(g);g.update(.01f);}
-            check(g.getStepCount()==seconds*5*(level+1),"normal cadence after expiry");
+            check(g.getStepCount()==new int[]{0,70,125,225,350}[level],"normal cadence after expiry");
             g.start();
             check(g.getStepCount()==0 && g.veganSeconds()==0,"score reset");
         }
@@ -424,6 +425,35 @@ public final class RunnerGameTest {
                   g.getObstacles().contains(distant),"both shatter on impact");
             for(int t=53;t<seconds*100;t++) { clearCourse(g); g.update(.01f); }
             check(g.freezeSeconds()==0,"freeze expires");
+        }
+    }
+
+    private static void testAirLane() {
+        for(int lane=0;lane<3;lane++) {
+            RunnerGame g=new RunnerGame(new Random(25));
+            g.setBonusLevels(1,1,1,1,1,1);
+            g.start(); clearCourse(g);
+            give(g,MatchaProduct.Kind.BUCKET);
+            give(g,MatchaProduct.Kind.FLIGHT);
+            g.changeLane(lane-1);
+            for(int t=0;t<45;t++) g.update(.01f);
+            clearCourse(g);
+            int before=g.getCoinCount();
+            for(int i=0;i<3;i++) {
+                RunnerGame.Coin c=new RunnerGame.Coin(RunnerGame.laneX(i),g.getPlayerY()+.8f,-.04f,0);
+                c.air=true;
+                g.getCoinItems().add(c);
+                RunnerGame.MatchaPickup p=new RunnerGame.MatchaPickup(c.x,c.y,c.z,0);
+                p.air=true;
+                p.bonus=i==lane ? MatchaProduct.Kind.VEGAN : MatchaProduct.Kind.FREEZE;
+                g.getMatchaItems().add(p);
+            }
+            g.update(.01f);
+            check(g.getCoinCount()==before+1 && g.veganSeconds()>0 && g.freezeSeconds()==0,
+                    "only one lane for airborne coins and bonuses, even with bucket");
+            g.changeLane(lane==2?-1:1);
+            for(int t=0;t<12;t++) g.update(.01f);
+            check(g.getCoinCount()==before+1 && g.freezeSeconds()==0,"no collection after crossing");
         }
     }
 

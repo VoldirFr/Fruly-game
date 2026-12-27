@@ -152,7 +152,7 @@
     <string name="bonus_upgrade">Améliorer • %1$d pièces</string>
     <string name="vegan_name">Label Vegan</string>
     <string name="vegan_short">Vegan</string>
-    <string name="vegan_description">Ramasse le label pour multiplier tes pas. Le multiplicateur progresse de ×2 à ×5. La vitesse de course reste inchangée.</string>
+    <string name="vegan_description">Ramasse le label pour multiplier tes pas. Le multiplicateur progresse de ×2 à ×3,5. La vitesse de course reste inchangée.</string>
     <string name="sugar_name">Label Sans sucre ajouté</string>
     <string name="sugar_short">Sans sucre</string>
     <string name="sugar_description">Seuls les croûtons et les poivrières couchées restent sur la piste. Un saut simple suffit. Les vagues de Matcha continuent leur course.</string>

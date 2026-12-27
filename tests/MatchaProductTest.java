@@ -13,7 +13,7 @@ public final class MatchaProductTest {
             check(!MatchaProduct.canPurchase(costs[i]-1,i,required[i]), "insufficient coins");
             check(MatchaProduct.requiredSteps(i)==required[i],"required record");
             if(i>0) check(!MatchaProduct.canPurchase(9999,i,required[i]-1),"one step short");
-            check(MatchaProduct.multiplier(i+1).equals("×"+(i+2)),"step label");
+            check(MatchaProduct.multiplier(i+1).equals(new String[]{"×2","×2,5","×3","×3,5"}[i]),"step label");
             check(MatchaProduct.seconds(i+1)==seconds[i], "duration");
         }
         check(!MatchaProduct.canPurchase(9999,4,9999), "maximum reached");

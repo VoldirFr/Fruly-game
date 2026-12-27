@@ -34,7 +34,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 
 ## Jouer
 
-- **Glisser à gauche ou à droite** pour changer de voie.
+- **Glisser à gauche ou à droite** pour changer de voie dès le glissement, sans lever le doigt.
 - **Glisser vers le haut** déclenche le saut dès le mouvement, sans attendre de lever le doigt.
 - **Maintenir le glissement vers le haut** réduit la gravité pendant la charge et permet un saut environ deux fois plus haut.
 - **Toucher l’écran** reste une alternative pour effectuer un saut simple.
@@ -91,9 +91,9 @@ Les six bonus évoluent séparément. Le prérequis est le record de pas en une 
 | Niveau | Record requis | Prix en pièces | Durée | Label Vegan |
 |---|---:|---:|---:|---:|
 | 1 | Aucun | 300 | 7 s | ×2 |
-| 2 | 1 000 | 300 | 10 s | ×3 |
-| 3 | 2 000 | 750 | 15 s | ×4 |
-| 4 | 4 000 | 1 000 | 20 s | ×5 |
+| 2 | 1 000 | 300 | 10 s | ×2,5 |
+| 3 | 2 000 | 750 | 15 s | ×3 |
+| 4 | 4 000 | 1 000 | 20 s | ×3,5 |
 
 
 ## Surgélation et Sublimation du fruit
@@ -107,7 +107,7 @@ Le médaillon bleu au sucre barré garde les croûtons et les poivrières couch�
 
 ## Label Vegan
 
-Le médaillon vert multiplie les pas par 2, 3, 4 ou 5 selon son niveau. Le jeu conserve les fractions de pas pendant toute la course. Ramasser un nouveau label renouvelle sa durée.
+Le médaillon vert multiplie les pas par 2, 2,5, 3 ou 3,5 selon son niveau. Le jeu conserve les fractions de pas pendant toute la course. Ramasser un nouveau label renouvelle sa durée.
 
 ## Seau de fruit
 

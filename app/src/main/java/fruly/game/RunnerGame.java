@@ -1156,12 +1156,19 @@ final class RunnerGame {
         );
     }
 
+    // Resolve each flying row once as it crosses the runner. A swipe must
+    // have reached the chosen lane before that instant, even with a bucket.
+    private boolean airContact(float x, float z, float traveled) {
+        return z > PLAYER_Z && z <= PLAYER_Z + traveled
+                && x == laneX(targetLane) && Math.abs(x-playerX) <= PLAYER_HITBOX_HALF_X;
+    }
+
     private void collectCoins(float traveled) {
         Iterator<Coin> iterator = coinItems.iterator();
         while (iterator.hasNext()) {
             Coin coin = iterator.next();
             if(coin.air!=airborne()) continue;
-            if(coin.air && Math.abs(coin.x-playerX)>=LANE_WIDTH*.5f) continue;
+            if(coin.air && !airContact(coin.x,coin.z,traveled)) continue;
             boolean attracted = !coin.air && bucketTime > 0 && coin.z >= -7f && coin.z-traveled <= 2f;
             if (attracted) {
                 float pull = Math.min(1f, Math.max(.18f, traveled*.85f));
@@ -1190,6 +1197,7 @@ final class RunnerGame {
         while (iterator.hasNext()) {
             MatchaPickup matcha = iterator.next();
             if(matcha.air!=airborne()) continue;
+            if(matcha.air && !airContact(matcha.x,matcha.z,traveled)) continue;
             boolean horizontalHit = reachesPlayer(matcha.z-traveled, matcha.z, .65f)
                     && Math.abs(matcha.x - playerX) < 0.62f;
             boolean verticalHit = Math.abs(playerY + 0.8f - matcha.y) < 0.95f;
