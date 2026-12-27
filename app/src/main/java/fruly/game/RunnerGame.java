@@ -34,7 +34,10 @@ final class RunnerGame {
     static final float TRACK_WIDTH = LANE_COUNT * LANE_WIDTH;
     static final float PLAYER_Z = 0f;
     static final float PLANK_LENGTH = 4f;
-    static final float SPAWN_Z = -68f;
+    // Keep the full warning window even at the speed cap.
+    static final float SPAWN_Z = -80f;
+    static final float KITCHEN_CUE = 1.32f;
+    static final float KITCHEN_START = 1.26f;
     static final float WAVE_SPAWN_Z = SPAWN_Z;
     static final float CAMERA_Y = 4.2f;
     static final float CAMERA_Z = 9.4f;
@@ -163,9 +166,7 @@ final class RunnerGame {
         boolean across() { return kind==Kind.PEPPER_CROSS || kind==Kind.PIN || kind==Kind.MIXER; }
         float eta(float speed) { return -z/Math.max(1f,speed); }
         float deployment(float speed) {
-            // At maximum speed a new row starts 1.13 s away. Finish the
-            // animation before any part of the player can reach the hitbox.
-            return clamp((1.04f-eta(speed))/.64f,0f,1f);
+            return clamp((KITCHEN_START-eta(speed))/.64f,0f,1f);
         }
 
         Obstacle(float x, float z, float width, float height, float depth) {
@@ -1024,7 +1025,7 @@ final class RunnerGame {
         float nearest = Float.POSITIVE_INFINITY;
         String cue=null;
         for(Obstacle o:obstacles) {
-            if(!o.kitchenEvent() || o.z>=0 || o.eta(speed)>1.08f || -o.z>=nearest) continue;
+            if(!o.kitchenEvent() || o.z>=0 || o.eta(speed)>KITCHEN_CUE || -o.z>=nearest) continue;
             nearest=-o.z;
             if(o.kind==Obstacle.Kind.KNIFE) {
                 switch(o.knifeMask) {

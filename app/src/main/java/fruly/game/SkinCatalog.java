@@ -4,6 +4,8 @@ import java.util.Locale;
 
 final class SkinCatalog {
     static final int PROMO_CODE_MAX_LENGTH = 8;
+    static final int COIN_REWARD = 1000;
+    static final String COIN_CODE = "frulybox";
     static final String PASSION_PROMO_CODE = "thankyou";
     static final int SKIN_PRICE = 1000;
 
@@ -32,6 +34,7 @@ final class SkinCatalog {
     }
 
     enum PromoResult {
+        COINS_GRANTED, COINS_CLAIMED,
         UNLOCKED,
         ALREADY_OWNED,
         INVALID
@@ -61,10 +64,17 @@ final class SkinCatalog {
     }
 
     static PromoResult redeemPromoCode(String rawCode, boolean passionOwned) {
+        return redeemPromoCode(rawCode,passionOwned,false);
+    }
+
+    static PromoResult redeemPromoCode(String rawCode, boolean passionOwned, boolean claimed) {
         if (rawCode == null || rawCode.length() > PROMO_CODE_MAX_LENGTH) {
             return PromoResult.INVALID;
         }
         String normalized = rawCode.trim().toLowerCase(Locale.ROOT);
+        if (COIN_CODE.equals(normalized)) {
+            return claimed ? PromoResult.COINS_CLAIMED : PromoResult.COINS_GRANTED;
+        }
         if (!PASSION_PROMO_CODE.equals(normalized)) {
             return PromoResult.INVALID;
         }

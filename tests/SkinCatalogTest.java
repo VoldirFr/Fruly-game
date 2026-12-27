@@ -60,6 +60,9 @@ public final class SkinCatalogTest {
     }
 
     private static void testPromoCodes() {
+        check(SkinCatalog.COIN_REWARD==1000 && SkinCatalog.COIN_CODE.matches("[a-z]{8}"), "coin code format");
+        check(SkinCatalog.redeemPromoCode("FRULYBOX",true,false)==SkinCatalog.PromoResult.COINS_GRANTED,"grant");
+        check(SkinCatalog.redeemPromoCode("FrulyBox",false,true)==SkinCatalog.PromoResult.COINS_CLAIMED,"single use");
         check(!SkinCatalog.canPurchase(SkinCatalog.Id.PASSION_FRUIT,Integer.MAX_VALUE,
                 Integer.MAX_VALUE,false),"no purchase even with unlimited currency and steps");
         check(SkinCatalog.PROMO_CODE_MAX_LENGTH == 8, "promo input is limited to 8 characters");

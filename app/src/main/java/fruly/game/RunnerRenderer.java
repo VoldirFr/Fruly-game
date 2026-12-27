@@ -483,7 +483,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private void drawKitchenEvent(RunnerGame.Obstacle o) {
         float speed=game.getSpeed(), t=o.deployment(speed), z=o.z;
         float side=o.x<0?-1:1;
-        if(!projecting && !game.airborne() && o.eta(speed)<1.5f && z<0) {
+        if(!projecting && !game.airborne() && o.eta(speed)<1.72f && z<0) {
             float pulse=.80f+.18f*(float)Math.cos(17f*game.getElapsed());
             int count=o.across()?1:0;
             for(int i=-count;i<=count;i++) {

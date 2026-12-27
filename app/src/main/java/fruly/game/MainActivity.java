@@ -390,6 +390,12 @@ public class MainActivity extends Activity {
         SkinCatalog.PromoResult result = playerProfile.redeemPromoCode(rawCode);
         int message;
         switch (result) {
+            case COINS_GRANTED:
+                message = R.string.promo_coins;
+                break;
+            case COINS_CLAIMED:
+                message = R.string.promo_used;
+                break;
             case UNLOCKED:
                 message = R.string.promo_success;
                 break;

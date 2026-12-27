@@ -391,6 +391,7 @@ public final class RunnerGameTest {
     }
 
     private static void testKitchenEvents() {
+        check(-RunnerGame.SPAWN_Z/RunnerGame.MAX_SPEED>=RunnerGame.KITCHEN_CUE,"full warning even at speed cap");
         for (RunnerGame.Obstacle.Kind kind : new RunnerGame.Obstacle.Kind[]{
                 RunnerGame.Obstacle.Kind.TOAST,RunnerGame.Obstacle.Kind.TAP,RunnerGame.Obstacle.Kind.PIN,
                 RunnerGame.Obstacle.Kind.KNIFE,RunnerGame.Obstacle.Kind.MIXER,RunnerGame.Obstacle.Kind.PLATES}) {
@@ -401,7 +402,7 @@ public final class RunnerGameTest {
                 if(fast==1) for(int i=0;i<5000;i++) { clearCourse(g);g.update(.05f); }
                 clearCourse(g);
                 float speed=g.getSpeed();
-                RunnerGame.Obstacle o=RunnerGame.Obstacle.kitchen(kind,0,-speed*1.04f);
+                RunnerGame.Obstacle o=RunnerGame.Obstacle.kitchen(kind,0,-speed*RunnerGame.KITCHEN_START);
                 g.getObstacles().add(o);
                 if(move==3) g.getMatchaItems().add(new RunnerGame.MatchaPickup(0,.84f,0,0));
                 g.update(.01f);
@@ -410,10 +411,11 @@ public final class RunnerGameTest {
                 float paused=o.z;
                 g.update(.05f); g.togglePause();
                 check(paused==o.z,"paused event");
-                for(int tick=1;tick<124 && g.getState()==RunnerGame.State.RUNNING;tick++) {
-                    if(tick==64 && move==1) g.jump();
-                    if(tick==65 && move==2) g.changeLane(1);
-                    if(tick==83 && move==4) g.slideDown();
+                for(int tick=1;tick<146 && g.getState()==RunnerGame.State.RUNNING;tick++) {
+                    g.getObstacles().removeIf(other -> other!=o); // isolate the event from later warnings
+                    if(tick==86 && move==1) g.jump();
+                    if(tick==87 && move==2) g.changeLane(1);
+                    if(tick==105 && move==4) g.slideDown();
                     g.update(.01f);
                     if(tick==69) check(o.deployment(g.getSpeed())==1,"fully deployed before contact");
                 }
@@ -424,7 +426,7 @@ public final class RunnerGameTest {
                         "event "+kind+" at "+speed+" move "+move);
                 if(move==3) check(g.getMatchaEffectTime()==0 && !g.getObstacles().contains(o),
                         "one matcha charge removes the event");
-                if(safe) check(g.getKitchenWarning()==null,"cue clears after passing");
+                if(safe) check(g.getKitchenWarning()==null,"cue clears after passing "+kind+" "+g.getKitchenWarning()+" "+o.z+" "+g.getSpeed());
             }
         }
         RunnerGame g=new RunnerGame(new Random(98));

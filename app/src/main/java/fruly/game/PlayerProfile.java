@@ -9,6 +9,7 @@ import java.util.Set;
 
 final class PlayerProfile {
     private static final String PREFERENCES_NAME = "fruly_runner_preferences";
+    private static final String COIN_CODE_USED = "promo_frulybox_claimed";
     private static final String PSEUDO_KEY = "runner_player_pseudo";
     private static final String BEST_STEPS_KEY = "runner_best_steps";
     private static final String PLAYER_COINS_KEY = "runner_player_coins";
@@ -170,9 +171,13 @@ final class PlayerProfile {
     synchronized SkinCatalog.PromoResult redeemPromoCode(String rawCode) {
         SkinCatalog.PromoResult result = SkinCatalog.redeemPromoCode(
                 rawCode,
-                skinInventory.isOwned(SkinCatalog.Id.PASSION_FRUIT)
+                skinInventory.isOwned(SkinCatalog.Id.PASSION_FRUIT),
+                preferences.getBoolean(COIN_CODE_USED, false)
         );
-        if (result == SkinCatalog.PromoResult.UNLOCKED) {
+        if (result == SkinCatalog.PromoResult.COINS_GRANTED) {
+            coins = (int)Math.min(Integer.MAX_VALUE, (long)coins + SkinCatalog.COIN_REWARD);
+            preferences.edit().putInt(PLAYER_COINS_KEY, coins).putBoolean(COIN_CODE_USED, true).apply();
+        } else if (result == SkinCatalog.PromoResult.UNLOCKED) {
             skinInventory.unlock(SkinCatalog.Id.PASSION_FRUIT);
             preferences.edit()
                     .putStringSet(OWNED_SKINS_KEY, skinInventory.getOwnedStorageIds())

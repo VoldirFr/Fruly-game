@@ -99,6 +99,8 @@
     <string name="promo_dialog_message">Saisis un code de 8 caractères maximum.</string>
     <string name="promo_hint">Code (8 caractères max.)</string>
     <string name="promo_validate">Valider</string>
+    <string name="promo_coins">Tu as reçu 1 000 pièces !</string>
+    <string name="promo_used">Tu as déjà utilisé ce code.</string>
     <string name="promo_success">Fruit de la passion lyophilisé débloqué dans tes skins !</string>
     <string name="promo_already_owned">Tu possèdes déjà le fruit de la passion lyophilisé.</string>
     <string name="promo_invalid">Code invalide.</string>
