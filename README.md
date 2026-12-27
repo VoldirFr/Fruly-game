@@ -99,7 +99,7 @@ Les six bonus évoluent séparément. Le prérequis est le record de pas en une 
 ## Surgélation et Sublimation du fruit
 
 - La **Surgélation** teinte le fruit en bleu givré. Chaque choc projette l’obstacle sur le suivant, même sur une autre voie. Les deux éclatent en cristaux à l’impact. Si le Matcha est actif, il absorbe le premier choc. La Surgélation continue jusqu’à la fin de son compte à rebours.
-- La **Sublimation** permet de suivre des chemins de pièces dans les airs en changeant de voie. Le parcours change de voie toutes les six pièces. Même avec le seau, seules les pièces de ta voie sont accessibles. En fin de vol, une voie tirée au sort propose un autre bonus déjà acheté. Si tu ne possèdes que la Sublimation, le vol se termine sans bonus. La piste est dégagée à l’atterrissage.
+- La **Sublimation** permet de suivre des chemins de pièces dans les airs en changeant de voie. Le parcours change de voie toutes les six pièces. Tu ramasses les pièces de ta voie. Avec le seau actif, tu attires les pièces des trois voies en vol. En fin de vol, une voie tirée au sort propose un autre bonus déjà acheté. Si tu ne possèdes que la Sublimation, le vol se termine sans bonus. La piste est dégagée à l’atterrissage.
 
 ## Label Sans sucre ajouté
 

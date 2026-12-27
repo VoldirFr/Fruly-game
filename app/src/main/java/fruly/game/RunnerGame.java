@@ -1157,7 +1157,7 @@ final class RunnerGame {
     }
 
     // Resolve each flying row once as it crosses the runner. A swipe must
-    // have reached the chosen lane before that instant, even with a bucket.
+    // have reached the chosen lane before that instant for bonuses and non-magnetic coins.
     private boolean airContact(float x, float z, float traveled) {
         return z > PLAYER_Z && z <= PLAYER_Z + traveled
                 && x == laneX(targetLane) && Math.abs(x-playerX) <= PLAYER_HITBOX_HALF_X;
@@ -1168,8 +1168,8 @@ final class RunnerGame {
         while (iterator.hasNext()) {
             Coin coin = iterator.next();
             if(coin.air!=airborne()) continue;
-            if(coin.air && !airContact(coin.x,coin.z,traveled)) continue;
-            boolean attracted = !coin.air && bucketTime > 0 && coin.z >= -7f && coin.z-traveled <= 2f;
+            boolean attracted = bucketTime > 0 && coin.z >= -7f && coin.z-traveled <= 2f;
+            if(coin.air && !attracted && !airContact(coin.x,coin.z,traveled)) continue;
             if (attracted) {
                 float pull = Math.min(1f, Math.max(.18f, traveled*.85f));
                 coin.x += (playerX-coin.x)*pull;

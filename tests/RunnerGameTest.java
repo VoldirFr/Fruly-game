@@ -376,7 +376,8 @@ public final class RunnerGameTest {
                 }
             }
             check(reward==(mode==1),"flight reward gated by ownership");
-            check(paths.size()>=2 && g.getCoinCount()>0 && g.getCoinCount()<32,"one lane despite bucket");
+            check(paths.size()>=2 && (mode==1 ? g.getCoinCount()==44 : g.getCoinCount()>0 && g.getCoinCount()<32),
+                    "flight path collection: "+g.getCoinCount());
         }
     }
 
@@ -429,11 +430,11 @@ public final class RunnerGameTest {
     }
 
     private static void testAirLane() {
-        for(int lane=0;lane<3;lane++) {
+        for(boolean bucket:new boolean[]{false,true}) for(int lane=0;lane<3;lane++) {
             RunnerGame g=new RunnerGame(new Random(25));
             g.setBonusLevels(1,1,1,1,1,1);
             g.start(); clearCourse(g);
-            give(g,MatchaProduct.Kind.BUCKET);
+            if(bucket) give(g,MatchaProduct.Kind.BUCKET);
             give(g,MatchaProduct.Kind.FLIGHT);
             g.changeLane(lane-1);
             for(int t=0;t<45;t++) g.update(.01f);
@@ -449,11 +450,13 @@ public final class RunnerGameTest {
                 g.getMatchaItems().add(p);
             }
             g.update(.01f);
-            check(g.getCoinCount()==before+1 && g.veganSeconds()>0 && g.freezeSeconds()==0,
-                    "only one lane for airborne coins and bonuses, even with bucket");
+            check(g.veganSeconds()>0 && g.freezeSeconds()==0,"only current lane for airborne bonuses");
+            for(int t=0;t<12;t++) g.update(.01f);
+            int expected=before+(bucket?3:1);
+            check(g.getCoinCount()==expected,"only bucket attracts adjacent flight coins");
             g.changeLane(lane==2?-1:1);
             for(int t=0;t<12;t++) g.update(.01f);
-            check(g.getCoinCount()==before+1 && g.freezeSeconds()==0,"no collection after crossing");
+            check(g.getCoinCount()==expected && g.freezeSeconds()==0,"no collection after crossing");
         }
     }
 
