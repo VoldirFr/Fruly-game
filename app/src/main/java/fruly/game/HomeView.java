@@ -24,6 +24,8 @@ final class HomeView extends ScrollView {
 
         void onShop();
 
+        void onBuyFruit();
+
         void onLaboratory();
 
         void onSettings();
@@ -140,6 +142,15 @@ final class HomeView extends ScrollView {
         );
         skinViewParams.setMargins(0, 0, 0, dp(12));
         content.addView(skinView, skinViewParams);
+
+        Button buyFruit = addButton(content, R.string.menu_buy_fruit,
+                OrchardStyle.PINE, v -> listener.onBuyFruit());
+        buyFruit.setTextSize(16f);
+        buyFruit.setContentDescription(context.getString(R.string.buy_fruit_accessibility));
+        LinearLayout.LayoutParams fruitParams = (LinearLayout.LayoutParams) buyFruit.getLayoutParams();
+        fruitParams.height = dp(48);
+        fruitParams.setMargins(dp(12), 0, dp(12), dp(4));
+        buyFruit.setLayoutParams(fruitParams);
 
         // The player stands at about 60% of the viewport. Keep this strip free.
         content.addView(new Space(context), new LinearLayout.LayoutParams(

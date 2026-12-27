@@ -162,6 +162,16 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onBuyFruit() {
+                Uri profile = Uri.parse("https://www.tiktok.com/@fruly.fruit?_r=1&_t=ZG-9CZylEgSmRT");
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, profile));
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    Toast.makeText(MainActivity.this, R.string.buy_fruit_unavailable, Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
             public void onShop() {
                 showShop();
             }

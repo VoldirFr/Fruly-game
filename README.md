@@ -232,6 +232,11 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les six objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
 
+### v36
+
+- Le bouton « Acheter des fruits » sur l’accueil ouvre le profil TikTok @fruly.fruit via Android.
+- SHA-256 de l’APK `4e056ea41f82f0a077adc76efec2d64b11b2a2ea96cb434806d2969b5ad7b0df`.
+
 ### v35
 
 - Correction de la fréquence des six bonus sur la piste. Les délais de la v33 sont doublés, soit quatre fois ceux de la v34. Les durées et les niveaux restent inchangés.

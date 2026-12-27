@@ -27,6 +27,9 @@
     <string name="menu_subtitle">Les fruits lyophilisés contre l’eau</string>
     <string name="menu_play">Jouer</string>
     <string name="menu_shop">Boutique</string>
+    <string name="menu_buy_fruit">Acheter des fruits</string>
+    <string name="buy_fruit_accessibility">Acheter des fruits, ouvrir Früly sur TikTok</string>
+    <string name="buy_fruit_unavailable">Impossible d’ouvrir TikTok ou un navigateur sur cet appareil.</string>
     <string name="menu_laboratory">Laboratoire</string>
     <string name="menu_tutorial">Tutoriel</string>
     <string name="menu_settings">Paramètres</string>
