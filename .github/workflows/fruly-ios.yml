@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -20,3 +20,8 @@ jobs:
           name: Fruly-iOS
           path: build/ios/Fruly.ipa
           if-no-files-found: error
+      - run: bash ios/simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fruly-Simulator
+          path: build/ios/simulator.png
