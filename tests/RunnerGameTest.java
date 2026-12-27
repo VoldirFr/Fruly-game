@@ -16,6 +16,7 @@ public final class RunnerGameTest {
         testCoinCollection();
         testLateCourse();
         testHighSpeedCadence();
+        testPickupFrequency();
         testVegan();
         testNoSugar();
         testConversions();
@@ -267,6 +268,24 @@ public final class RunnerGameTest {
             g.update(.01f); clearCourse(g); g.spawnForks(-30);
             check(g.sugarSeconds()==0 && g.getObstacles().size()==1,"fork returns on expiry");
         }
+    }
+
+    private static void testPickupFrequency() {
+        RunnerGame game=new RunnerGame(new Random(34));
+        game.setBonusLevels(1,1,1,1,1,1);
+        game.start();
+        int[] first={16,8,12,20,9,26};
+        boolean[] seen=new boolean[first.length];
+        for(int tick=1;tick<=3200;tick++) {
+            clearCourse(game);
+            game.update(.01f);
+            for(RunnerGame.MatchaPickup item:game.getMatchaItems()) {
+                int i=item.bonus.ordinal();
+                if(!seen[i]) check(tick>=100*first[i],"early pickup "+item.bonus);
+                seen[i]=true;
+            }
+        }
+        for(boolean found:seen) check(found,"each unlocked pickup remains available");
     }
 
     private static void testVegan() {

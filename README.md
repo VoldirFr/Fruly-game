@@ -232,6 +232,11 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les six objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
 
+### v35
+
+- Correction de la fréquence des six bonus sur la piste. Les délais de la v33 sont doublés, soit quatre fois ceux de la v34. Les durées et les niveaux restent inchangés.
+- SHA-256 de l’APK `89a3b8be5136af9801512d7c11bd8334625be30ed08d6fec6c470abfcd01d702`.
+
 ### v34
 
 - Les six bonus ont quatre niveaux. Les améliorations dépendent du record personnel.

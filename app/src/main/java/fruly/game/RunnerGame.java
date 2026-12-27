@@ -812,12 +812,13 @@ final class RunnerGame {
             waveTimer = waves.size()==before ? .32f : 5f + random.nextFloat() * 3.5f;
         }
         if (sugarRemaining==0) forkTimer -= delta;
-        // Double only the lab spawn clock. Effect durations and physics use real time.
-        float spawnDelta=2f*delta;
+        // Half the original pickup rate. Durations and physics still use real time.
+        float spawnDelta=.5f*delta;
         if (matchaUnlocked) {
             matchaSpawnTimer -= spawnDelta;
             if (matchaSpawnTimer <= 0f) {
-                matchaSpawnTimer = spawnPickup(SPAWN_Z,Kind.MATCHA) ? 12f + random.nextFloat()*10f : .55f;
+                spawnMatcha(SPAWN_Z);
+                matchaSpawnTimer = 12f + random.nextFloat()*10f;
             }
         }
         if (bucketUnlocked && (bucketSpawnTimer -= spawnDelta) <= 0f) {
