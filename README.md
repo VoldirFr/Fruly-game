@@ -18,7 +18,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Boutique et skins
 
 - La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
-- Sept fruits sont proposés à **1 000 pièces par fruit** selon le record de pas en une partie. Les seuils des fruits restants sont inchangés.
+- Sept fruits et deux yaourts sont proposés à **1 000 pièces chacun** selon le record de pas en une partie. Les seuils des fruits restants sont inchangés.
 - Le trio de passion se débloque uniquement par code dans les paramètres. Les joueurs qui le possèdent déjà le conservent.
 - **Mes skins** affiche le fruit équipé dans une fenêtre centrée sur l’accueil. Les flèches parcourent uniquement les personnages possédés. La croix équipe le fruit affiché et enregistre le choix pour les prochaines courses. Le retour Android permet de quitter sans le modifier.
 - Les achats déduisent le prix du solde persistant et empêchent tout double achat.
@@ -26,7 +26,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Rendu 3D et animation
 
 - Les neuf fruits ont des volumes sculptés, des pores mats et un éclairage cartoon. Ils courent sans accessoires.
-- Les neuf personnages ont des **yeux avec clignement**, un regard qui suit les changements de voie, des sourcils et des joues. Les trois cubes de passion ont chacun leur visage et rebondissent en cascade à chaque appui.
+- Les onze personnages ont des **yeux avec clignement**, un regard qui suit les changements de voie, des sourcils et des joues. Les trois cubes de passion ont chacun leur visage et rebondissent en cascade à chaque appui.
 - La course anime des **bras courbes et des jambes à deux segments**, avec genoux, coudes, mains et pieds articulés. Les balanciers sont opposés, les appuis se succèdent et le corps rebondit avec une légère compression et un étirement.
 - Les sauts étirent le personnage selon sa vitesse verticale et replient ses membres. Les changements de voie inclinent le corps, tandis qu’une **ombre portée douce** reste au sol et s’atténue avec la hauteur.
 - Les pièces sont biseautées et animées en rotation avec une inclinaison variable. Le gobelet de Matcha flotte et pivote doucement, les mousses sont arrondies et les couleurs de l’eau et des tsunamis sont interpolées par sommet.
@@ -63,11 +63,11 @@ La table, les veines du bois, les fruits, leurs graines, leurs détails et les p
 
 ## Obstacles de cuisine
 
-- Le grille-pain éjecte une tartine vers la cible. Un saut simple ou un changement de voie suffit.
+- Le grille-pain envoie six tranches très grillées sur la même cible. La pile grandit à chaque arrivée. Un saut simple ou un changement de voie suffit.
 - Le robinet ferme la voie indiquée avec un jet. Il faut changer de voie, même avec un saut haut.
-- Le rouleau traverse les trois voies. Un saut simple permet de le franchir. Le générateur réserve la réception.
-- Trois couteaux pendent au-dessus de la piste. Un ou deux tombent pointe en bas sur les voies marquées. Laisse-toi guider par le marquage et choisis une voie libre.
-- Le batteur couvre les trois voies. Fais une roulade sous les fouets sur la voie de ton choix.
+- Le rouleau tourne sur les trois voies. Sous Surgélation, un choc le renvoie en roulant. Un saut simple permet de le franchir. Le générateur réserve la réception.
+- Trois couteaux pendent au-dessus de la piste. Un ou deux vibrent puis tombent pointe en bas sur les voies marquées. Laisse-toi guider par le marquage et choisis une voie libre.
+- Le batteur couvre les trois voies. Fais une roulade sous un fouet en rotation. Évite le fouet en panne au sol, signalé par une fumée noire.
 - La pile d’assiettes est trop haute pour un saut chargé. Change de voie.
 - Les annonces dépendent du temps restant jusqu’à la collision. Les appareils latéraux sont décoratifs. Le Matcha protège contre les six dangers et le label Sans sucre ajouté les retire pendant son effet.
 
@@ -91,7 +91,7 @@ Les six bonus évoluent séparément. Chaque déblocage coûte **300 pièces** p
 ## Surgélation et Sublimation du fruit
 
 - La **Surgélation** teinte le fruit en bleu givré. Chaque choc projette l’obstacle sur le suivant, même sur une autre voie. Les deux éclatent en cristaux à l’impact. Si le Matcha est actif, il absorbe le premier choc. La Surgélation continue jusqu’à la fin de son compte à rebours.
-- La **Sublimation** permet de suivre des chemins de pièces dans les airs en changeant de voie. En fin de vol, un des cinq autres bonus apparaît sur une voie tirée au sort. Le ramasser active son niveau actuel ou, si le bonus est verrouillé, le niveau 1 pour cette utilisation. La piste est dégagée à l’atterrissage.
+- La **Sublimation** permet de suivre des chemins de pièces dans les airs en changeant de voie. Le parcours change de voie toutes les six pièces. Même avec le seau, seules les pièces de ta voie sont accessibles. En fin de vol, une voie tirée au sort propose un autre bonus déjà acheté. Si tu ne possèdes que la Sublimation, le vol se termine sans bonus. La piste est dégagée à l’atterrissage.
 
 ## Label Sans sucre ajouté
 
@@ -223,6 +223,14 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les six objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v33
+
+- Couteaux vibrants, batteurs en panne, piles de toasts et rouleau renvoyé au sol. Le délai cible entre deux tsunamis passe de 7–12 à 5–8,5 secondes, sous réserve d’une arrivée dégagée.
+- Parcours aérien sur une seule voie à la fois et récompense limitée aux bonus possédés.
+- Yaourts fraise et myrtille disponibles à 6 250 et 7 000 pas respectivement.
+- Dans les paramètres, FRULYBOX offre 1 000 pièces une fois par profil local.
+- SHA-256 de l’APK `e82e6a4c93fb052f5af3ae0845e3a74201a40b3e79b30c02807252848c166443`.
 
 ### v32
 

@@ -32,7 +32,7 @@ final class FruitRenderer {
         int pipColor=skin==SkinCatalog.Id.FIG ? 0xffdb94 : skin==SkinCatalog.Id.STRAWBERRY ? 0xffde81
                 : skin==SkinCatalog.Id.BANANA ? 0x955129 : 0x321727;
         seed=Mesh.sphere(10,6,pipColor);
-        scatter();
+        if(!body.yogurt()) scatter();
     }
 
     private void scatter() {
@@ -164,7 +164,7 @@ final class FruitRenderer {
     private final float[] cubeRoot=new float[16];
 
     private void drawFruit(int level) {
-        GLES20.glUniform1f(material, 1f);
+        GLES20.glUniform1f(material, body.yogurt()?0f:1f);
         drawLocalMesh(flesh,0,body.center,0,1,1,1,0);
         GLES20.glUniform1f(material, 2f);
         float s=skin==SkinCatalog.Id.STRAWBERRY?.068f:
@@ -180,6 +180,8 @@ final class FruitRenderer {
 
     private Mood mood(int level) {
         switch(skin) {
+            case YOGURT_STRAWBERRY: return Mood.DELIGHTED;
+            case YOGURT_BLUEBERRY: return Mood.FOCUSED;
             case STRAWBERRY: return Mood.BRAVE;
             case KIWI: return Mood.SHY;
             case MANGO: return Mood.DELIGHTED;

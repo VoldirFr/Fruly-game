@@ -21,6 +21,7 @@ public final class RunnerGameTest {
         testConversions();
         testKitchenEvents();
         testRacks();
+        testNewHazards();
         testIce();
         testFlight();
         testCoinHitboxVectors();
@@ -302,6 +303,62 @@ public final class RunnerGameTest {
         g.update(.01f);
     }
 
+    private static void testNewHazards() {
+        for(int broken=0;broken<3;broken++) {
+            RunnerGame g=new RunnerGame(new Random(301));
+            g.start(); clearCourse(g);
+            RunnerGame.Obstacle mixer=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.MIXER,0,-1);
+            mixer.brokenLane=broken;
+            g.getObstacles().add(mixer);
+            g.slideDown();
+            for(int i=0;i<20;i++) g.update(.01f);
+            check((g.getState()==RunnerGame.State.RUNNING)==(broken!=1),"floor whisk blocks its own lane");
+        }
+        RunnerGame g=new RunnerGame(new Random(891));
+        g.setBonusLevels(0,0,0,0,1,1);
+        g.start(); clearCourse(g);
+        give(g,MatchaProduct.Kind.FREEZE);
+        RunnerGame.Obstacle pin=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.PIN,0,0);
+        g.getObstacles().add(pin);
+        g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.PLATES,1.35f,-15));
+        g.update(.01f);
+        float start=g.shots().get(0).z;
+        g.update(.05f);
+        RunnerGame.IceShot rolling=g.shots().get(0);
+        check(rolling.x==0 && rolling.y==.52f && rolling.z<start,"frozen pin returns along table");
+        RunnerGame.Obstacle toast=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.TOAST,0,-13);
+        int last=0;
+        for(int i=0;i<=130;i++){
+            toast.z=-13+.1f*i;
+            int n=toast.toastCount(10);
+            check(n>=last && n<=last+1,"stack grows one slice at a time");
+            last=n;
+        }
+        check(last==6,"full toast stack at impact");
+        for(int mode=0;mode<2;mode++) {
+            g.setBonusLevels(0,mode,0,0,0,1);
+            g.start(); clearCourse(g);
+            if(mode==1) give(g,MatchaProduct.Kind.BUCKET);
+            give(g,MatchaProduct.Kind.FLIGHT);
+            boolean reward=false;
+            java.util.Set<Float> paths=new java.util.HashSet<>();
+            for(int tick=0;tick<700;tick++) {
+                g.update(.01f);
+                java.util.Set<Float> z=new java.util.HashSet<>();
+                for(RunnerGame.Coin c:g.getCoinItems()) if(c.air) {
+                    paths.add(c.x);
+                    if(!z.add(c.z)) throw new AssertionError("parallel flight coins");
+                }
+                for(RunnerGame.MatchaPickup p:g.getMatchaItems()) if(p.air) {
+                    reward=true;
+                    if(p.bonus!=MatchaProduct.Kind.BUCKET) throw new AssertionError("unowned prize");
+                }
+            }
+            check(reward==(mode==1),"flight reward gated by ownership");
+            check(paths.size()>=2 && g.getCoinCount()>0 && g.getCoinCount()<32,"one lane despite bucket");
+        }
+    }
+
     private static void testRacks() {
         for(int mask=1;mask<=6;mask++) for(int lane=0;lane<3;lane++) {
             RunnerGame g=new RunnerGame(new Random(mask));
@@ -355,7 +412,7 @@ public final class RunnerGameTest {
         for(int seed=1;seed<=24;seed++) {
             RunnerGame g=new RunnerGame(new Random(seed));
             int level=1+seed%3;
-            g.setBonusLevels(0,0,0,0,0,level);
+            g.setBonusLevels(1,1,1,1,1,level);
             g.start();
             if(seed%4==0) for(int i=0;i<5000;i++) {clearCourse(g);g.update(.05f);}
             clearCourse(g);
@@ -381,7 +438,7 @@ public final class RunnerGameTest {
             }
             check(reward!=null && coins>0 && g.getCoinCount()>8,"sky trails and reward");
             check(g.getBucketTime()>0 || g.freezeSeconds()>0 || g.getMatchaEffectTime()>0 ||
-                    g.sugarSeconds()>0 || g.veganSeconds()>0,"locked prize works for this run");
+                    g.sugarSeconds()>0 || g.veganSeconds()>0,"owned prize works for this run");
             check(g.flightSeconds()==0 && g.airborne(),"gentle descent");
             g.getObstacles().add(RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.MIXER,0,-.7f*g.getSpeed()));
             for(int i=0;i<120;i++) g.update(.01f);
@@ -460,7 +517,7 @@ public final class RunnerGameTest {
             float w=1.12f,h=RunnerGame.SALT_HEIGHT,d=1.12f;
             int expected=3;
             switch(kind) {
-                case TOAST: w=1.08f;h=1.24f;d=.38f;expected=2;break;
+                case TOAST: w=1.08f;h=1.2f;d=1.24f;expected=4;break;
                 case TAP: w=d=.81f;h=4.35f;expected=6;break;
                 case KNIFE: w=1.08f;h=4.12f;d=.34f;expected=5;break;
                 case MIXER: w=RunnerGame.TRACK_WIDTH;h=4.7f;d=.9f;expected=25;break;

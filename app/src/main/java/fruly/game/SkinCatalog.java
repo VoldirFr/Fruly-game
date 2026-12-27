@@ -18,7 +18,9 @@ final class SkinCatalog {
         MANGO("mango", "Quartier de mangue", 250),
         PEACH("peach", "Pêche rose", 4000),
         FIG("fig", "Rondelle de figue", 3250),
-        PINEAPPLE("pineapple", "Huitième d’ananas", 2500);
+        PINEAPPLE("pineapple", "Huitième d’ananas", 2500),
+        YOGURT_STRAWBERRY("yogurt_strawberry", "Yaourt à la fraise", 6250),
+        YOGURT_BLUEBERRY("yogurt_blueberry", "Yaourt à la myrtille", 7000);
 
         final String storageId;
         final String displayName;

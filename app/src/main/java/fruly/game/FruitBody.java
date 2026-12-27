@@ -15,6 +15,11 @@ final class FruitBody {
         N = id == SkinCatalog.Id.PINEAPPLE ? 40 : 26;
         center = id == SkinCatalog.Id.MANGO ? .79f : id == SkinCatalog.Id.PEACH ? .82f : .91f;
         switch (id) {
+            case YOGURT_STRAWBERRY: case YOGURT_BLUEBERRY:
+                width=.55f; height=.57f; depth=.515f; power=2;
+                light=id==SkinCatalog.Id.YOGURT_STRAWBERRY?0xFF91AD:0xA8A4FF;
+                dark=id==SkinCatalog.Id.YOGURT_STRAWBERRY?0xC71E48:0x423998;
+                break;
             case STRAWBERRY:
                 width=.59f; height=.63f; depth=.145f; power=2.25f;
                 light=0xff6060; dark=0xc10d39; break;
@@ -175,7 +180,52 @@ final class FruitBody {
         return sample(direction(face,2f*i/N-1,2f*j/N-1));
     }
 
+    boolean yogurt() {
+        return type==SkinCatalog.Id.YOGURT_STRAWBERRY || type==SkinCatalog.Id.YOGURT_BLUEBERRY;
+    }
+
+    private Mesh pot() {
+        Mesh.Batch m=new Mesh.Batch();
+        int white=0xFFF9E8;
+        // Tapered cup, scalloped sleeve, folded foil rim and pull tab.
+        for(int i=0;i<32;i++) {
+            double a=2*PI*i/32, b=2*PI*(i+1)/32;
+            float[] last=null, next=null;
+            for(int j=0;j<=4;j++) {
+                float y=j==0?-.56f:j==1?-.47f:j==2?-.25f:j==3?.39f:.5f;
+                float ya=j==2?y+.062f*(float)sin(5*a):y;
+                float yb=j==2?y+.062f*(float)sin(5*b):y;
+                float ra=.51f+.10f*ya,rb=.51f+.10f*yb;
+                float[] left={ra*(float)sin(a),ya,ra*(float)cos(a)};
+                float[] right={rb*(float)sin(b),yb,rb*(float)cos(b)};
+                if(j>0) m.face(last,next,right,left,j==1?white:j==2?dark:j==3?light:white);
+                last=left;next=right;
+            }
+        }
+        m.disc(0,-.57f,0,.46f,.053f,white);
+        m.disc(0,.485f,0,.614f,.055f,white);
+        m.disc(0,.54f,0,.61f,.026f,dark);
+        m.disc(0,.565f,0,.515f,.012f,light);
+        m.slab(.53f,.535f,.23f,.30f,.032f,.25f,.08f,dark);
+        m.oval(0,.035f,-.498f,.65f,.67f,.089f,white);
+        if(type==SkinCatalog.Id.YOGURT_STRAWBERRY) {
+            m.oval(0,.035f,-.552f,.39f,.41f,.08f,0xF32C50);
+            for(int i=-1;i<=1;i++) {
+                m.oval(i*.09f,.04f,-.594f,.027f,.059f,.02f,0xFFDE88);
+                m.oval(i*.07f,.224f,-.57f,.107f,.12f,.04f,0x367953);
+            }
+        } else {
+            for(int i=-1;i<=1;i++) {
+                float y=i==0?-.058f:.115f;
+                m.oval(.12f*i,y,-.55f,.229f,.229f,.09f,dark);
+                m.oval(.12f*i-.03f,y+.043f,-.591f,.065f,.052f,.015f,light);
+            }
+        }
+        return m.build();
+    }
+
     Mesh build() {
+        if(yogurt()) return pot();
         // Compute one normal per grid point, keeping the six faces continuous at edges.
         float[] data=new float[6*N*N*6*10];
         int offset=0;

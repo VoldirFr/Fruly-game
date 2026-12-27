@@ -28,6 +28,8 @@ final class ShopView extends CatalogView {
                 0xffac2161, listener);
         addSkin(SkinCatalog.Id.BANANA, R.string.banana_short, R.string.skin_banana_description,
                 0xff92611b, listener);
+        addSkin(SkinCatalog.Id.YOGURT_STRAWBERRY,R.string.pink_pot,R.string.pink_pot_info,0xffcb3058,listener);
+        addSkin(SkinCatalog.Id.YOGURT_BLUEBERRY,R.string.blue_pot,R.string.blue_pot_info,0xff5746a3,listener);
     }
 
     private void addSkin(SkinCatalog.Id skin, int label, int description, int color, Listener listener) {

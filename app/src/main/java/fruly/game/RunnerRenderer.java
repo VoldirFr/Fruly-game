@@ -169,7 +169,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
     private Mesh matchaCup, fruitBucket, veganLabel, sugarLabel;
     private Mesh[] miniFruits;
     private int materialHandle,iceHandle;
-    private Mesh rack,knife,mixer,whisk,plates,iceShard,freezeLabel,flightLabel;
+    private Mesh soot,rack,knife,mixer,whisk,plates,iceShard,freezeLabel,flightLabel;
     private boolean projecting;
     private final float[] shotMatrix=new float[16], shotModel=new float[16];
     private Mesh matchaBubble;
@@ -261,6 +261,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         iceShard=Mesh.sphere(5,3,0x7CE4FF);
         freezeLabel=KitchenHazards.badge(Kind.FREEZE);
         flightLabel=KitchenHazards.badge(Kind.FLIGHT);
+        soot=Mesh.sphere(8,5,0x211F26);
         rack=KitchenHazards.rack();
         knife=KitchenHazards.knife();
         mixer=KitchenHazards.mixer();
@@ -500,35 +501,52 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 }
                 if(projecting || !game.airborne() || t>=1) {
                     float drop=projecting?1:t*t;
-                    float shake=t>0 && t<.24f?7*(float)Math.sin(t*56):0;
-                    drawCube(knife,o.x,3.96f*(1-drop),z+.42f*(1-drop),1,1,1,shake);
+                    float shake=t==0 && !projecting?4.7f*(float)Math.sin(game.getElapsed()*47+o.x):0;
+                    Matrix.setIdentityM(model,0);
+                    Matrix.translateM(model,0,o.x,3.96f*(1-drop)+3.6f,z+.42f*(1-drop));
+                    Matrix.rotateM(model,0,shake,0,0,1);
+                    Matrix.translateM(model,0,0,-3.6f,0);
+                    drawMesh(knife,model);
                 }
                 break;
             case MIXER:
                 float lift=projecting || game.airborne()?0:4*CharacterAnimation.smoothStep((z-.57f)/1.2f);
                 drawCube(mixer,0,lift,z,1,1,1,0);
-                for(int i=-1;i<=1;i++)
-                    drawCube(whisk,i*RunnerGame.LANE_WIDTH,lift,z,1,1,1,(i==0?-1:1)*elapsed*620);
+                for(int i=0;i<3;i++) {
+                    float wx=RunnerGame.laneX(i);
+                    if(i!=o.brokenLane) {
+                        drawCube(whisk,wx,lift,z,1,1,1,i==1?-elapsed*620:elapsed*620);
+                        continue;
+                    }
+                    drawCube(whisk,wx,lift-1.13f,z,1,1,1,22);
+                    if(!projecting) for(int j=0;j<9;j++) {
+                        float u=(game.getElapsed()*1.25f+j/9f)%1;
+                        float r=.18f+.53f*u;
+                        drawCubeAlpha(soot,wx+.19f*(float)Math.sin(u*9+j),lift+1.35f+u*2.35f,
+                                z+.24f,r,r*1.14f,r,0,.92f*(1-u));
+                    }
+                }
                 break;
             case PLATES:
                 drawCube(plates,o.x,0,z,1,1,1,0);
                 break;
             case TOAST:
-                if(projecting) {
-                    drawCube(toast,o.x,0,z,1,1,1,0);
-                    break;
-                }
                 float launchX=side*KitchenHazards.STATION;
-                drawCube(toaster,launchX,0,z,1,1,1,0);
-                if(t<=0) break;
-                // Lift vertically out of the slot before arcing across the rail.
-                float flight=CharacterAnimation.smoothStep((t-.13f)/.87f);
-                float y=1.48f*(1-t)+9f*t*(1-t)-1.21f*(1-CharacterAnimation.smoothStep(t/.13f));
-                Matrix.setIdentityM(model,0);
-                Matrix.translateM(model,0,launchX+(o.x-launchX)*flight,y+.62f,z);
-                Matrix.rotateM(model,0,side*33f*(float)Math.sin(2*Math.PI*flight),0,0,1);
-                Matrix.translateM(model,0,0,-.62f,0);
-                drawMesh(toast,model);
+                if(!projecting) drawCube(toaster,launchX,0,z,1,1,1,0);
+                for(int j=0;j<RunnerGame.Obstacle.SLICES;j++) {
+                    float u=projecting?1:RunnerGame.Obstacle.toastProgress(
+                            (RunnerGame.KITCHEN_START-o.eta(speed))/.64f,j);
+                    if(u<=0) break;
+                    float progress=CharacterAnimation.smoothStep((u-.14f)/.86f);
+                    float y=.87f*(1-u)+(.1f+j*.20f)*u+10.5f*u*(1-u);
+                    Matrix.setIdentityM(model,0);
+                    Matrix.translateM(model,0,launchX+(o.x-launchX)*progress,y,z);
+                    Matrix.rotateM(model,0,side*(j%3-1)*5*progress,0,1,0);
+                    Matrix.rotateM(model,0,90*progress,1,0,0);
+                    Matrix.scaleM(model,0,1,1,.415f);
+                    Matrix.translateM(model,0,0,-.62f,0);
+                    drawMesh(toast,model);
+                }
                 break;
             case TAP:
                 if(projecting) {
@@ -580,6 +598,16 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
         projecting=true;
         for(RunnerGame.IceShot shot:game.shots()) {
             RunnerGame.Obstacle o=shot.source;
+            if(o.kind==RunnerGame.Obstacle.Kind.PIN) {
+                Matrix.setIdentityM(shotMatrix,0);
+                Matrix.translateM(shotMatrix,0,0,0,shot.z-o.z);
+                Matrix.setIdentityM(model,0);
+                Matrix.translateM(model,0,0,.52f,o.z);
+                Matrix.rotateM(model,0,90,0,0,1);
+                Matrix.rotateM(model,0,-(float)Math.toDegrees(shot.z/.52f),0,1,0);
+                drawMesh(rollingPin,model);
+                continue;
+            }
             float scale=Math.min(1,1.65f/Math.max(o.height,Math.max(o.width,o.depth)));
             Matrix.setIdentityM(shotMatrix,0);
             Matrix.translateM(shotMatrix,0,shot.x,shot.y,shot.z);

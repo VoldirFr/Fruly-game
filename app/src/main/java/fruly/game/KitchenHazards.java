@@ -27,19 +27,19 @@ final class KitchenHazards {
 
     static Mesh toast() {
         Mesh.Batch m=new Mesh.Batch();
-        m.slab(0,.47f,0,1.01f,.94f,.38f,.06f,0xB95522);
-        m.oval(0,.93f,0,1.08f,.62f,.38f,0xC76425);
-        m.oval(-.33f,.92f,0,.42f,.44f,.38f,0xC76425);
-        m.oval(.33f,.92f,0,.42f,.44f,.38f,0xC76425);
+        m.slab(0,.47f,0,1.01f,.94f,.38f,.06f,0x38170F);
+        m.oval(0,.93f,0,1.08f,.62f,.38f,0x27150E);
+        m.oval(-.33f,.92f,0,.42f,.44f,.38f,0x27150E);
+        m.oval(.33f,.92f,0,.42f,.44f,.38f,0x27150E);
         for(int s:new int[]{-1,1}) {
-            m.box(0,.495f,s*.19f,.86f,.83f,.022f,0xFFCA73);
-            m.oval(0,.9f,s*.17f,.91f,.479f,.10f,0xFFCA73);
+            m.box(0,.495f,s*.19f,.86f,.83f,.022f,0x854020);
+            m.oval(0,.9f,s*.17f,.91f,.479f,.10f,0x854020);
             for(int i=0;i<8;i++) {
                 float x=.31f*(float)Math.sin(5.3*i);
-                m.dome(x,.19f+.109f*i,s*.219f,.077f,.044f,.017f,0xD08337);
+                m.dome(x,.19f+.109f*i,s*.219f,.077f,.044f,.017f,0x241413);
             }
-            m.slab(.04f,.59f,s*.219f,.42f,.31f,.066f,.024f,0xFFEA61);
-            m.box(.04f,.73f,s*.253f,.36f,.044f,.012f,CREAM);
+            m.slab(.04f,.59f,s*.219f,.42f,.31f,.066f,.024f,0x4B2114);
+            m.box(.04f,.73f,s*.253f,.36f,.044f,.012f,0x211413);
         }
         return m.build();
     }
@@ -64,10 +64,10 @@ final class KitchenHazards {
         Mesh.Batch m=new Mesh.Batch();
         float half=width*.5f;
         m.disc(0,-half,0,.517f,width,0xE19348);
-        for(int i=0;i<9;i++) {
-            double a=2*Math.PI*i/9;
+        for(int i=0;i<5;i++) {
+            double a=2*Math.PI*i/5;
             float x=.508f*(float)Math.cos(a),z=.508f*(float)Math.sin(a);
-            m.tube(i%2==0?0xBC642C:0xFFCD79,.023f,6,x,-half+.25f,z,x,half-.25f,z);
+            m.tube(i==0?PINE:i%2==0?0xBC642C:0xFFCD79,i==0?.052f:.023f,6,x,-half+.25f,z,x,half-.25f,z);
         }
         for(int s:new int[]{-1,1}) {
             m.disc(0,s*half-.032f,0,.52f,.064f,0xFFCE8D);

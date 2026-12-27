@@ -40,13 +40,13 @@ public final class SkinCatalogTest {
     }
 
     private static void testPricesAndPurchaseRules() {
-        check(SkinCatalog.Id.values().length == 9, "nine fruits");
+        check(SkinCatalog.Id.values().length == 11, "eleven runners");
         Set<Integer> thresholds = new java.util.HashSet<>();
         for (SkinCatalog.Id skin : SkinCatalog.Id.values()) {
             int steps = skin.requiredSteps;
             boolean offered = skin != SkinCatalog.Id.STRAWBERRY && skin != SkinCatalog.Id.PASSION_FRUIT;
             if (offered) {
-                check(thresholds.add(steps) && steps >= 250 && steps <= 5500
+                check(thresholds.add(steps) && steps >= 250 && steps <= 7000
                         && (steps-250)%750 == 0, "unique step threshold " + skin);
                 check(!SkinCatalog.canPurchase(skin,1000,steps-1,false), "below threshold");
             }

@@ -159,4 +159,8 @@
     <string name="flight_name">Sublimation du fruit</string>
     <string name="flight_short">Sublimation</string>
     <string name="flight_description">Survole la piste et change de voie pour suivre les chemins de pièces. Attrape le bonus surprise sur une des trois voies avant de redescendre.</string>
+    <string name="pink_pot">Yaourt fraise</string>
+    <string name="blue_pot">Myrtille</string>
+    <string name="pink_pot_info">Un pot rose à la fraise, tout sourire sous son opercule.</string>
+    <string name="blue_pot_info">Un yaourt à la myrtille au regard concentré.</string>
 </resources>

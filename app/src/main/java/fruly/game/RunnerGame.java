@@ -146,6 +146,16 @@ final class RunnerGame {
         final Kind kind;
         boolean rolledUnder;
         int knifeMask;
+        int brokenLane=-1;
+        static final int SLICES=6;
+        static float toastProgress(float t,int slice) {
+            return clamp((t-.28f*slice)/.55f,0,1);
+        }
+        int toastCount(float speed) {
+            int n=0;
+            while(n<SLICES && toastProgress((KITCHEN_START-eta(speed))/.64f,n)>=1) n++;
+            return n;
+        }
         boolean rackLeader;
         float z;
 
@@ -154,7 +164,7 @@ final class RunnerGame {
                 case KNIFE: return new Obstacle(x,z,1.08f,4.12f,.34f,kind);
                 case MIXER: return new Obstacle(0,z,TRACK_WIDTH,4.7f,.9f,kind);
                 case PLATES: return new Obstacle(x,z,1.17f,4.08f,1.17f,kind);
-                case TOAST: return new Obstacle(x,z,1.08f,1.24f,.38f,kind);
+                case TOAST: return new Obstacle(x,z,1.08f,1.2f,1.24f,kind);
                 case TAP: return new Obstacle(x,z,.81f,4.35f,.81f,kind);
                 case PIN: return new Obstacle(0,z,TRACK_WIDTH,1.04f,1.04f,kind);
                 default: throw new IllegalArgumentException("Obstacle de cuisine inconnu");
@@ -379,7 +389,13 @@ final class RunnerGame {
         airBranch=0;
         prizeTick=flightTotal-18;
         prizeLane=random.nextInt(LANE_COUNT);
-        prize=REWARDS[random.nextInt(REWARDS.length)];
+        prize=null;
+        int options=0;
+        for(Kind kind:REWARDS) {
+            boolean owned=kind==Kind.MATCHA?matchaUnlocked:kind==Kind.BUCKET?bucketUnlocked:
+                    kind==Kind.VEGAN?veganLevel>0:kind==Kind.NO_SUGAR?sugarLevel>0:freezeLevel>0;
+            if(owned && random.nextInt(++options)==0) prize=kind;
+        }
         prizePlaced=false;
         // Predict the exact fixed-step travel, including speed caps and boosts.
         float d=distance,bonus=speedBonus,timer=speedIncreaseTimer;
@@ -405,13 +421,10 @@ final class RunnerGame {
                     airLane=airLane==CENTER_LANE?(random.nextBoolean()?0:2):CENTER_LANE;
                 float z=skyDistance[age]-skyDistance[airTick];
                 skyCoin(airLane,z);
-                if(airBranch%6==0 || airTick>=prizeTick-90) {
-                    for(int i=0;i<LANE_COUNT;i++) if(i!=airLane) skyCoin(i,z);
-                }
                 airTick+=14;
                 airBranch++;
             }
-            if(!prizePlaced && age>=prizeTick-105 && skyDistance[prizeTick]-skyDistance[age]<=64) {
+            if(prize!=null && !prizePlaced && age>=prizeTick-105 && skyDistance[prizeTick]-skyDistance[age]<=64) {
                 MatchaPickup reward=new MatchaPickup(laneX(prizeLane),SKY+1.31f,
                         skyDistance[age]-skyDistance[prizeTick],0);
                 reward.bonus=prize;
@@ -447,11 +460,13 @@ final class RunnerGame {
         final Obstacle target;
         final float duration;
         float age,x,y,z;
+        final float returnZ;
         IceShot(Obstacle from,Obstacle to,float speed) {
             source=from;
             target=to;
-            x=from.x; z=from.z; y=.92f;
-            duration=to==null?.55f:Math.max(.04f,Math.min(.46f,-to.z*.66f/speed));
+            x=from.x; z=from.z; y=from.kind==Obstacle.Kind.PIN?.52f:.92f;
+            duration=to==null?.55f:Math.max(.01f,Math.min(.46f,-to.z*.66f/speed));
+            returnZ=to==null?-35f:to.z+speed*duration;
         }
     }
 
@@ -476,9 +491,12 @@ final class RunnerGame {
             float t=Math.min(1,s.age/s.duration);
             float x=s.target==null?s.source.x:s.target.x;
             float z=s.target==null?-35f:s.target.z;
-            s.x=s.source.x+(x-s.source.x)*t;
-            s.z=s.source.z+(z-s.source.z)*t;
-            s.y=.92f+4.4f*t*(1-t);
+            boolean rolling=s.source.kind==Obstacle.Kind.PIN;
+            s.x=rolling?0:s.source.x+(x-s.source.x)*t;
+            // A rolling pin must never turn around as its target approaches.
+            float end=rolling && t<1?s.returnZ:z;
+            s.z=s.source.z+(end-s.source.z)*t;
+            s.y=rolling?.52f:.92f+4.4f*t*(1-t);
             if(t>=1) {
                 if(s.target!=null && obstacles.remove(s.target))
                     iceBurst(x,Math.min(2,s.target.height*.55f),z,26);
@@ -791,7 +809,7 @@ final class RunnerGame {
         if (waveTimer <= 0f) {
             int before = waves.size();
             spawnWave(WAVE_SPAWN_Z);
-            waveTimer = waves.size()==before ? .32f : 7f + random.nextFloat() * 5f;
+            waveTimer = waves.size()==before ? .32f : 5f + random.nextFloat() * 3.5f;
         }
         if (sugarRemaining==0) forkTimer -= delta;
         if (matchaUnlocked) {
@@ -910,6 +928,11 @@ final class RunnerGame {
                 greenAt(x,1.56f+i*.51f,o.z);
                 if (i!=0) greenAt(x,1.56f-i*.51f,o.z);
             }
+            return;
+        }
+        if(o.kind==Obstacle.Kind.TOAST) {
+            for(int layer=0;layer<2;layer++) for(int row=-1;row<=1;row+=2)
+                greenAt(o.x,.32f+layer*.6f,o.z+row*.31f);
             return;
         }
         int nx=o.across() ? 2*LANE_COUNT-1 : Math.max(1,Math.round(o.width/.78f));
@@ -1035,7 +1058,8 @@ final class RunnerGame {
                     default: cue=o.x<0?"LAME À GAUCHE":o.x>0?"LAME À DROITE":"LAME AU CENTRE";
                 }
             } else if(o.kind==Obstacle.Kind.MIXER) {
-                cue=o.eta(speed)>.43f?"BATTEUR":"ROULADE !";
+                cue=o.eta(speed)>.43f?(o.brokenLane<0?"BATTEUR":
+                        o.brokenLane==0?"ÉVITE LA GAUCHE":o.brokenLane==1?"ÉVITE LE CENTRE":"ÉVITE LA DROITE"):"ROULADE !";
             } else if(o.kind==Obstacle.Kind.PLATES) {
                 cue=o.x<0?"PILE À GAUCHE":o.x>0?"PILE À DROITE":"PILE AU CENTRE";
             } else if(o.kind==Obstacle.Kind.TAP) {
@@ -1084,7 +1108,7 @@ final class RunnerGame {
         Iterator<Wave> waveIterator = waves.iterator();
         while (waveIterator.hasNext()) {
             Wave wave = waveIterator.next();
-            if (wave.z > DESPAWN_Z || wave.z < NEGATIVE_DESPAWN_Z) {
+            if (wave.z > DESPAWN_Z || wave.z < NEGATIVE_DESPAWN_Z - speed*4f) {
                 waveIterator.remove();
             }
         }
@@ -1135,7 +1159,8 @@ final class RunnerGame {
         while (iterator.hasNext()) {
             Coin coin = iterator.next();
             if(coin.air!=airborne()) continue;
-            boolean attracted = bucketTime > 0 && coin.z >= -7f && coin.z-traveled <= 2f;
+            if(coin.air && Math.abs(coin.x-playerX)>=LANE_WIDTH*.5f) continue;
+            boolean attracted = !coin.air && bucketTime > 0 && coin.z >= -7f && coin.z-traveled <= 2f;
             if (attracted) {
                 float pull = Math.min(1f, Math.max(.18f, traveled*.85f));
                 coin.x += (playerX-coin.x)*pull;
@@ -1254,10 +1279,7 @@ final class RunnerGame {
         float r;
         switch(o.kind) {
             case TOAST:
-                // The loaf has a rounded crown above its square lower crust.
-                float dx=x/.54f, crown=(y-.93f)/.31f;
-                return Math.abs(z)<half && Math.abs(x)<o.width*.5f-.02f &&
-                        (y<.93f || dx*dx+crown*crown<1);
+                return Math.abs(x)<.51f && Math.abs(z)<half && y<o.toastCount(speed)*.20f;
             case KNIFE:
                 return Math.abs(x)<.51f && Math.abs(z)<half && y<o.height;
             case PLATES:
@@ -1306,7 +1328,9 @@ final class RunnerGame {
 
             // Resolve evasions before spending the single-use shield.
             if (fork) {
-                if (isRolling() && (mixer || offset < FORK_PASS_HALF_WIDTH) && playerY <= .05f) {
+                boolean jammed=mixer && obstacle.brokenLane>=0
+                        && Math.abs(playerX-laneX(obstacle.brokenLane))<.77f;
+                if (isRolling() && !jammed && (mixer || offset < FORK_PASS_HALF_WIDTH) && playerY <= .05f) {
                     obstacle.rolledUnder = true;
                     continue;
                 }
@@ -1446,7 +1470,7 @@ final class RunnerGame {
         // At top speed the short lateral rows offset the longer recovery
         // windows after jumps and rolls (about two rows per second overall).
         float normal = Math.max(v*.50f, Math.min(v*.86f, 7.6f+v*.28f));
-        return normal + (v*.23f-normal)*pressure();
+        return normal + (v*.20f-normal)*pressure();
     }
 
     private boolean nearPattern(float z,float margin) {
@@ -1500,7 +1524,12 @@ final class RunnerGame {
             int mask=1<<lane;
             if(random.nextBoolean()) mask=7^(1<<escapeLane);
             spawnRack(z,mask);
-        } else obstacles.add(Obstacle.kitchen(nextKitchen,laneX(lane),z));
+        } else {
+            Obstacle event=Obstacle.kitchen(nextKitchen,laneX(lane),z);
+            if(nextKitchen==Obstacle.Kind.MIXER && random.nextFloat()<.35f)
+                event.brokenLane=(escapeLane+1+random.nextInt(2))%LANE_COUNT;
+            obstacles.add(event);
+        }
         int pick=random.nextInt(EVENTS.length-1);
         nextKitchen=EVENTS[pick]==nextKitchen?EVENTS[EVENTS.length-1]:EVENTS[pick];
         kitchenTimer=5.8f-2.6f*pressure()+random.nextFloat()*2.2f;
@@ -1653,8 +1682,10 @@ final class RunnerGame {
         MotionSpeed motionSpeed = speeds[random.nextInt(speeds.length)];
         float phase = random.nextFloat() * 6.2831855f;
         // A wave moves faster than the table. Reserve its arrival, not its current Z.
-        // Shift its starting point toward the player or retry later, never erase a row.
-        for (float start=z; start<=Math.max(z,-Math.max(30f,speed*1.5f)); start+=.5f) {
+        // At speed the visible track can be full. Reserve a later arrival beyond
+        // the horizon rather than repeatedly waiting for a random opening.
+        float limit = z==WAVE_SPAWN_Z ? (z-speed*1.45f)*motionSpeed.multiplier : z;
+        for (float start=z; start>=limit; start-=1f) {
             float arrival = -start/motionSpeed.multiplier;
             if (nearPattern(-arrival,arrivalSpeed(-arrival)*.58f)) continue;
             boolean clear = true;
