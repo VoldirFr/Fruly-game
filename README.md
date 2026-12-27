@@ -86,7 +86,15 @@ La demi-fraise présente une coupe rouge au cœur pâle, mais avec une surface m
 
 ## Laboratoire
 
-Les six bonus évoluent séparément. Chaque déblocage coûte **300 pièces** pour **7 secondes**. La première amélioration coûte **300 pièces** pour atteindre **10 secondes**, la seconde **750 pièces** pour atteindre **15 secondes**. Les niveaux persistent entre les courses.
+Les six bonus évoluent séparément. Le prérequis est le record de pas en une seule course. Les niveaux déjà achetés restent acquis.
+
+| Niveau | Record requis | Prix en pièces | Durée | Label Vegan |
+|---|---:|---:|---:|---:|
+| 1 | Aucun | 300 | 7 s | ×2 |
+| 2 | 1 000 | 300 | 10 s | ×3 |
+| 3 | 2 000 | 750 | 15 s | ×4 |
+| 4 | 4 000 | 1 000 | 20 s | ×5 |
+
 
 ## Surgélation et Sublimation du fruit
 
@@ -99,7 +107,7 @@ Le médaillon bleu au sucre barré garde les croûtons et les poivrières couch�
 
 ## Label Vegan
 
-Le médaillon vert multiplie les pas par 1,2 pendant 7 s, par 1,5 pendant 10 s ou par 1,7 pendant 15 s. Le jeu conserve les fractions de pas pendant toute la course. Ramasser un nouveau label renouvelle sa durée.
+Le médaillon vert multiplie les pas par 2, 3, 4 ou 5 selon son niveau. Le jeu conserve les fractions de pas pendant toute la course. Ramasser un nouveau label renouvelle sa durée.
 
 ## Seau de fruit
 
@@ -110,7 +118,7 @@ Chaque seau ramassé attire les pièces des trois voies pendant la durée déblo
 - Dans le **Laboratoire**, le **Gobelet de Matcha** protège le joueur en course.
 - Après l’achat, l’objet est sauvegardé dans le profil, la fiche indique le prochain palier ou **MAX**, et le gobelet peut parfois apparaître dans une voie libre.
 - Le gobelet crème porte un médaillon vert à deux feuilles, un couvercle vert sapin et un liseré pistache.
-- Le ramassage active une jauge de **7 à 15 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
+- Le ramassage active une jauge de **7 à 20 secondes** et une traînée de **bulles vertes** qui éclatent. Le HUD affiche le temps restant.
 - Le prochain **obstacle fixe** touché disparaît et consomme l’effet. Une roulade réussie au centre des fourchettes préserve le bouclier. Une petite bouffée de fumée verte accompagne chaque destruction ou conversion par le Matcha.
 - Au contact d’une vague, le bouclier est consommé. La vague verte repart pendant trois secondes, convertit les obstacles en groupes de pièces vertes qui suivent leur forme et épargne tous les bonus. Elle rétrécit en ralentissant avant de disparaître.
 
@@ -223,6 +231,12 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les six objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v34
+
+- Les six bonus ont quatre niveaux. Les améliorations dépendent du record personnel.
+- Le Label Vegan atteint ×5. Les délais de génération des bonus sont divisés par deux, avec maintien des espaces de sécurité.
+- SHA-256 de l’APK `b73bfa9346fa45110dc35f56f28513fe1de6dcb460612f6ce9f519d5389cd755`.
 
 ### v33
 

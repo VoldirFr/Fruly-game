@@ -365,7 +365,7 @@ final class RunnerGame {
     static final int ICE=0x94EFFF;
     private final List<IceShot> shots=new ArrayList<>();
     private static final Kind[] REWARDS={Kind.MATCHA,Kind.BUCKET,Kind.VEGAN,Kind.NO_SUGAR,Kind.FREEZE};
-    private final float[] skyDistance=new float[1501];
+    private final float[] skyDistance=new float[100*MatchaProduct.seconds(MatchaProduct.MAX_LEVEL)+1];
     private int prizeTick,prizeLane;
     private Kind prize;
     private boolean prizePlaced;
@@ -812,26 +812,27 @@ final class RunnerGame {
             waveTimer = waves.size()==before ? .32f : 5f + random.nextFloat() * 3.5f;
         }
         if (sugarRemaining==0) forkTimer -= delta;
+        // Double only the lab spawn clock. Effect durations and physics use real time.
+        float spawnDelta=2f*delta;
         if (matchaUnlocked) {
-            matchaSpawnTimer -= delta;
+            matchaSpawnTimer -= spawnDelta;
             if (matchaSpawnTimer <= 0f) {
-                spawnMatcha(SPAWN_Z);
-                matchaSpawnTimer = 12f + random.nextFloat() * 10f;
+                matchaSpawnTimer = spawnPickup(SPAWN_Z,Kind.MATCHA) ? 12f + random.nextFloat()*10f : .55f;
             }
         }
-        if (bucketUnlocked && (bucketSpawnTimer -= delta) <= 0f) {
+        if (bucketUnlocked && (bucketSpawnTimer -= spawnDelta) <= 0f) {
             bucketSpawnTimer = spawnPickup(SPAWN_Z,Kind.BUCKET) ? 15f + random.nextFloat()*7f : .55f;
         }
-        if (veganLevel>0 && (veganTimer-=delta)<=0f) {
+        if (veganLevel>0 && (veganTimer-=spawnDelta)<=0f) {
             veganTimer = spawnPickup(SPAWN_Z,Kind.VEGAN) ? 15f+random.nextFloat()*7f : .55f;
         }
-        if (sugarLevel>0 && (sugarTimer-=delta)<=0f) {
+        if (sugarLevel>0 && (sugarTimer-=spawnDelta)<=0f) {
             sugarTimer = spawnPickup(SPAWN_Z,Kind.NO_SUGAR) ? 15f+random.nextFloat()*7f : .55f;
         }
         if(!airborne()) {
-            if(freezeLevel>0 && (freezeTimer-=delta)<=0)
+            if(freezeLevel>0 && (freezeTimer-=spawnDelta)<=0)
                 freezeTimer=spawnPickup(SPAWN_Z,Kind.FREEZE)?16+random.nextFloat()*8:.55f;
-            if(flightLevel>0 && (flightTimer-=delta)<=0)
+            if(flightLevel>0 && (flightTimer-=spawnDelta)<=0)
                 flightTimer=spawnPickup(SPAWN_Z,Kind.FLIGHT)?25+random.nextFloat()*9:.55f;
         }
         updateFlight();

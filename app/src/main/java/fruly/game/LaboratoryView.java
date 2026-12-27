@@ -34,6 +34,11 @@ final class LaboratoryView extends CatalogView {
                 frost?R.string.freeze_description:fly?R.string.flight_description:sugar ? R.string.sugar_description : vegan ? R.string.vegan_description : bucket ? R.string.bucket_description : R.string.matcha_description,
                 MatchaProduct.cost(0), frost?0xff167fb1:fly?0xff8151aa:sugar ? 0xff116780 : bucket ? OrchardStyle.BERRY : 0xff22704c) {
             private int level() { return profile.bonusLevel(kind); }
+            @Override String requirement() {
+                int required=MatchaProduct.requiredSteps(level());
+                int best=profile.getBestSteps();
+                return best>=required ? null : context.getString(R.string.skin_step_progress,best,required);
+            }
             @Override int price() { return MatchaProduct.cost(level()); }
             @Override GLSurfaceView preview(Context ctx) { return new LaboratoryItemView(ctx, kind); }
             @Override boolean owned() { return level() == MatchaProduct.MAX_LEVEL; }

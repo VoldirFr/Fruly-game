@@ -226,7 +226,7 @@ public final class RunnerGameTest {
     }
 
     private static void testNoSugar() {
-        for(int level=1;level<=3;level++) {
+        for(int level=1;level<=4;level++) {
             RunnerGame g=new RunnerGame(new Random(level));
             g.setBonusLevels(0,0,0,level);
             g.start(); clearCourse(g);
@@ -253,6 +253,7 @@ public final class RunnerGameTest {
             check(g.getObstacles().isEmpty() && g.getWaveItems().isEmpty(),"no forks or waves");
             int count=0;
             for(int i=1;i<seconds*100;i++) {
+                g.getMatchaItems().clear(); // Measure one activation without refreshing it.
                 g.update(.01f);
                 for(RunnerGame.Obstacle o:g.getObstacles()) {
                     if(o.kind!=RunnerGame.Obstacle.Kind.CROUTON && o.kind!=RunnerGame.Obstacle.Kind.PEPPER_CROSS)
@@ -269,7 +270,7 @@ public final class RunnerGameTest {
     }
 
     private static void testVegan() {
-        for(int level=1;level<=3;level++) {
+        for(int level=1;level<=4;level++) {
             RunnerGame g=new RunnerGame(new Random(level));
             g.setBonusLevels(0,0,level,0);
             g.start();
@@ -278,15 +279,15 @@ public final class RunnerGameTest {
             label.bonus=MatchaProduct.Kind.VEGAN;
             g.getMatchaItems().add(label);
             g.update(.01f);
-            int seconds=new int[]{0,7,10,15}[level];
+            int seconds=new int[]{0,7,10,15,20}[level];
             check(g.veganSeconds()==seconds,"label duration");
             g.togglePause(); g.update(.05f); g.togglePause();
             check(g.veganSeconds()==seconds,"pause preserves label");
             for(int i=0;i<seconds*20;i++){clearCourse(g);g.update(.05f);}
             check(g.veganSeconds()==0,"label expires");
-            check(g.getStepCount()==new int[]{0,42,75,127}[level],"fractional score");
+            check(g.getStepCount()==seconds*5*(level+1),"multiplied steps");
             for(int i=0;i<9;i++) {clearCourse(g);g.update(.01f);}
-            check(g.getStepCount()==new int[]{0,42,75,128}[level],"half step carried forward");
+            check(g.getStepCount()==seconds*5*(level+1),"normal cadence after expiry");
             g.start();
             check(g.getStepCount()==0 && g.veganSeconds()==0,"score reset");
         }
@@ -373,7 +374,7 @@ public final class RunnerGameTest {
     }
 
     private static void testIce() {
-        for(int n=1;n<=3;n++) {
+        for(int n=1;n<=4;n++) {
             RunnerGame g=new RunnerGame(new Random(65));
             g.setBonusLevels(1,0,0,0,n,0);
             g.start(); clearCourse(g);
@@ -411,7 +412,7 @@ public final class RunnerGameTest {
         int lanes=0,rewards=0;
         for(int seed=1;seed<=24;seed++) {
             RunnerGame g=new RunnerGame(new Random(seed));
-            int level=1+seed%3;
+            int level=1+seed%4;
             g.setBonusLevels(1,1,1,1,1,level);
             g.start();
             if(seed%4==0) for(int i=0;i<5000;i++) {clearCourse(g);g.update(.05f);}
@@ -1239,9 +1240,9 @@ public final class RunnerGameTest {
 
     private static void testBucket() {
         check(Math.abs(RunnerGame.SALT_HEIGHT-2.358f)<.0001f,"standing salt reduced by ten percent");
-        for (int level=1; level<=3; level++) {
+        for (int level=1; level<=4; level++) {
             RunnerGame trial = new RunnerGame(new Random(65));
-            trial.setBonusLevels(level,4-level,0,0);
+            trial.setBonusLevels(level,5-level,0,0);
             trial.start();
             clearCourse(trial);
             for (boolean isBucket : new boolean[]{true,false}) {
@@ -1251,7 +1252,7 @@ public final class RunnerGameTest {
             }
             trial.update(.01f);
             check(trial.getMatchaEffectTime()==MatchaProduct.seconds(level),"matcha level");
-            check(trial.getBucketTime()==MatchaProduct.seconds(4-level),"bucket level");
+            check(trial.getBucketTime()==MatchaProduct.seconds(5-level),"bucket level");
         }
         RunnerGame g = new RunnerGame(new Random(11));
         g.setBucketUnlocked(true);

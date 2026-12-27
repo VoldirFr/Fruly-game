@@ -38,7 +38,7 @@
     <string name="registration_error">Utilise entre 1 et 20 caractères.</string>
     <string name="shop_title">BOUTIQUE</string>
     <string name="laboratory_title">LABORATOIRE</string>
-    <string name="laboratory_hint">Touche un bonus pour le débloquer ou améliorer sa durée.</string>
+    <string name="laboratory_hint">Améliorations à 1 000, 2 000 et 4 000 pas en une partie.</string>
     <string name="bucket_name">Seau de fruit</string>
     <string name="bucket_short">Seau</string>
     <string name="bucket_success">Seau de fruit débloqué !</string>
@@ -149,7 +149,7 @@
     <string name="bonus_upgrade">Améliorer • %1$d pièces</string>
     <string name="vegan_name">Label Vegan</string>
     <string name="vegan_short">Vegan</string>
-    <string name="vegan_description">Ramasse le label pour multiplier tes pas. Les fractions de pas se cumulent. La vitesse de course reste inchangée.</string>
+    <string name="vegan_description">Ramasse le label pour multiplier tes pas. Le multiplicateur progresse de ×2 à ×5. La vitesse de course reste inchangée.</string>
     <string name="sugar_name">Label Sans sucre ajouté</string>
     <string name="sugar_short">Sans sucre</string>
     <string name="sugar_description">Seuls les croûtons et les poivrières couchées restent sur la piste. Un saut simple suffit. Les vagues de Matcha continuent leur course.</string>

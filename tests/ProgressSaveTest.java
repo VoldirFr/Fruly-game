@@ -46,7 +46,7 @@ public final class ProgressSaveTest {
         old[3]=3;
         ProgressSave third=ProgressSave.decode(old);
         check(third.sugarLevel==0 && third.veganLevel==2);
-        rejects(new ProgressSave("Test",1,500,0,1,2,4,inventory).encode());
+        rejects(new ProgressSave("Test",1,500,0,1,2,5,inventory).encode());
         // A v2 save has no third level byte after the two lab purchases.
         System.arraycopy(old,21,old,20,old.length-21);
         old=Arrays.copyOf(old,old.length-1);
@@ -56,8 +56,11 @@ public final class ProgressSaveTest {
         old[3]=1;
         ProgressSave migrated=ProgressSave.decode(old);
         check(migrated.bucketLevel==0 && migrated.matchaLevel==0);
-        rejects(new ProgressSave("Test",1,500,4,0,2,3,inventory).encode());
-        rejects(new ProgressSave("Test",1,500,0,0,4,3,inventory).encode());
+        rejects(new ProgressSave("Test",1,500,5,0,2,3,inventory).encode());
+        rejects(new ProgressSave("Test",1,500,0,0,5,3,inventory).encode());
+        ProgressSave max=ProgressSave.decode(new ProgressSave("Test",4000,1,4,4,4,4,4,4,inventory).encode());
+        check(max.matchaLevel==4 && max.bucketLevel==4 && max.veganLevel==4 && max.sugarLevel==4 &&
+              max.flightLevel==4 && max.freezeLevel==4);
         rejects(new byte[5000]);
         System.out.println("ProgressSaveTest: "+checks+" checks passed");
     }

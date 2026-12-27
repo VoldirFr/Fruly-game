@@ -116,7 +116,7 @@ final class PlayerProfile {
 
     synchronized boolean purchaseBonus(Kind kind) {
         int level = bonusLevel(kind);
-        if (!MatchaProduct.canPurchase(coins, level)) return false;
+        if (!MatchaProduct.canPurchase(coins, level, bestSteps)) return false;
         coins -= MatchaProduct.cost(level);
         String key;
         switch (kind) {
