@@ -25,6 +25,10 @@ public class Export {
         save("roof",Conservatory.roof());
         save("plank",Conservatory.plank(4.87f,.12f,4f,1.35f,0));
         save("berry",new FruitBody(SkinCatalog.Id.STRAWBERRY).build());
+        save("pink",new FruitBody(SkinCatalog.Id.YOGURT_STRAWBERRY).build());
+        save("blue",new FruitBody(SkinCatalog.Id.YOGURT_BLUEBERRY).build());
+        save("pin",KitchenHazards.pin(4.05f));
+        save("toaster",KitchenHazards.toaster());
         save("coin",Mesh.coin(24));
         save("blade",KitchenHazards.knife());
         save("rack",KitchenHazards.rack());

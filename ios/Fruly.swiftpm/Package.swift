@@ -7,7 +7,7 @@ let package = Package(
     platforms: [.iOS(.v16)],
     products: [
         .iOSApplication(name: "La course aux Früly", targets: ["AppModule"],
-            bundleIdentifier: "fruly.game.ios", displayVersion: "0.1", bundleVersion: "1",
+            bundleIdentifier: "fruly.game.ios", displayVersion: "0.2", bundleVersion: "2",
             appIcon: .placeholder(icon: .star), accentColor: .presetColor(.green),
             supportedDeviceFamilies: [.phone, .pad],
             supportedInterfaceOrientations: [.portrait, .portraitUpsideDown(.when(deviceFamilies: [.pad]))])

@@ -44,6 +44,8 @@ struct Home: View {
                     Text("Glisse ← → pour changer de voie, ↑ pour sauter et ↓ pour rouler.")
                         .multilineTextAlignment(.center).padding(10)
                         .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 16))
+                    Button(game.skinName) { game.changeSkin() }
+                        .buttonStyle(.borderedProminent).tint(.indigo)
                     Button(game.steps == 0 ? "Jouer" : "Rejouer") { game.start(); note = "" }
                         .buttonStyle(.borderedProminent).tint(.pink).controlSize(.large)
                     Button("Entrer un code") { code = ""; redeem = true }
@@ -78,12 +80,15 @@ final class Race: NSObject, ObservableObject {
     private var time: Float = 0, gap: Float = 0, speed: Float = 10
     private var jump: Float = 0, roll: Float = 0, ice: Float = 0, flight: Float = 0, height: Float = 0
     private var rows = [Row]()
+    @Published var skinName = "Fraise  ›"
+    private var skin = 0, airLane = 1, airCount = 0
     private var nextBonus: Float = 7
 
     private final class Row {
         let type: String, mask: Int
         let node = SCNNode()
         var passed = false
+        var broken = -1
         var blades = [SCNNode]()
         init(_ type: String, _ mask: Int) { self.type = type; self.mask = mask }
     }
@@ -152,6 +157,17 @@ final class Race: NSObject, ObservableObject {
         placeCamera()
     }
 
+    func changeSkin() {
+        skin = (skin+1)%3
+        skinName = ["Fraise  ›","Yaourt fraise  ›","Yaourt myrtille  ›"][skin]
+        let name = ["berry","pink","blue"][skin]
+        let sample = model(name,SCNNode())
+        fruit.childNodes[0].geometry = sample.geometry
+        for n in fruit.childNodes.dropFirst() where !feet.contains(n) && n.position.z > 0 {
+            n.position.z += skin == 1 ? 0.37 : skin == 0 ? -0.37 : 0
+        }
+    }
+
     func claim(_ text: String) -> String {
         guard text.uppercased() == "FRULYBOX" else { return "Code invalide" }
         let store = UserDefaults.standard
@@ -190,16 +206,21 @@ final class Race: NSObject, ObservableObject {
     }
 
     private func spawn() {
-        let target = Int.random(in: 0...2)
+        var target = Int.random(in: 0...2)
+        if flight > 0 {
+            if airCount > 0 && airCount % 5 == 0 { airLane = airLane == 1 ? (Bool.random() ? 0 : 2) : 1 }
+            airCount += 1
+            target = airLane
+        }
         var mask = 1 << target
-        var kind = ["rack","plates","mixer","toast","coin"].randomElement()!
-        if flight > 0.1 { kind = "coin" }
+        var kind = ["rack","plates","mixer","toast","pin","wave","coin"].randomElement()!
+        if flight > 0 { kind = "coin" }
         else if time >= nextBonus {
             kind = Bool.random() ? "ice" : "flight"
             nextBonus = time + 13
         }
         if kind == "rack" && Bool.random() { mask = 7 ^ mask }
-        if kind == "mixer" { mask = 7 }
+        if ["mixer","pin","wave"].contains(kind) { mask = 7 }
         let row = Row(kind,mask)
         let n = row.node
         n.position.z = -speed*1.85
@@ -220,9 +241,39 @@ final class Race: NSObject, ObservableObject {
             }
         case "mixer":
             _ = model(kind,n)
-            for i in -1...1 { row.blades.append(model("whisk",n,Float(i)*1.35)) }
-        case "plates","toast": _ = model(kind,n,x)
-        default: _ = model(kind,n,x,flight > 0.1 ? 6.35 : 0.85)
+            if Int.random(in: 0..<3) == 0 { row.broken = Int.random(in: 0...2) }
+            for i in 0..<3 {
+                let w = model("whisk",n,Float(i-1)*1.35)
+                if i == row.broken {
+                    w.position.y = -1.13
+                    let smoke = SCNParticleSystem()
+                    smoke.particleColor = .black
+                    smoke.particleLifeSpan = 0.8
+                    smoke.birthRate = 16
+                    smoke.particleSize = 0.26
+                    smoke.emittingDirection = SCNVector3(0,1,0)
+                    smoke.particleVelocity = 2
+                    smoke.spreadingAngle = 18
+                    let vent = SCNNode()
+                    vent.position = SCNVector3(w.position.x,1.35,0)
+                    vent.addParticleSystem(smoke)
+                    n.addChildNode(vent)
+                } else { row.blades.append(w) }
+            }
+        case "pin":
+            let pin = model("pin",n,0,0.52)
+            pin.eulerAngles.z = .pi/2
+        case "wave":
+            let water = SCNBox(width: 4.1,height: 0.88,length: 0.82,chamferRadius: 0.32)
+            water.firstMaterial?.diffuse.contents = UIColor.systemTeal.withAlphaComponent(0.82)
+            let crest = SCNNode(geometry: water)
+            crest.position.y = 0.44
+            n.addChildNode(crest)
+        case "toast":
+            _ = model("toaster",n,x < 0 ? -3.4 : 3.4)
+            for _ in 0..<6 { row.blades.append(model("toast",n,x)) }
+        case "plates": _ = model(kind,n,x)
+        default: _ = model(kind,n,x,flight > 0 ? 6.35 : 0.85)
         }
     }
 
@@ -254,7 +305,25 @@ final class Race: NSObject, ObservableObject {
             let eta = -n.position.z/speed
             if row.type == "rack" {
                 let t = min(1,max(0,(1.26-eta)/0.64))
-                for blade in row.blades { blade.position.y = 3.96*(1-t*t) }
+                for blade in row.blades {
+                    blade.position.y = 3.96*(1-t*t)
+                    blade.eulerAngles.z = t == 0 ? 0.08*sin(time*47) : 0
+                }
+                n.isHidden = height > 2
+            }
+            if row.type == "pin" { n.eulerAngles.x = n.position.z/0.52 }
+            if row.type == "toast" {
+                let x = Float(row.mask.trailingZeroBitCount-1)*1.35
+                let origin: Float = x < 0 ? -3.4 : 3.4
+                for (i,slice) in row.blades.enumerated() {
+                    let u = min(1,max(0,((1.26-eta)/0.64-Float(i)*0.28)/0.55))
+                    slice.isHidden = u == 0
+                    slice.scale.z = 0.415
+                    slice.eulerAngles.x = u*Float.pi/2
+                    slice.position.x = origin + (x-origin)*u
+                    slice.position.y = (0.1+Float(i)*0.2)*u + 10*u*(1-u)
+                    slice.position.z = -0.62*u
+                }
             }
             if row.type == "mixer" { for whisk in row.blades { whisk.eulerAngles.y = time*10 } }
             if row.type == "coin" { n.childNodes.first?.eulerAngles.y = time*4 }
@@ -263,7 +332,7 @@ final class Race: NSObject, ObservableObject {
                 switch row.type {
                 case "rack","plates": hint = "ÉVITE LA VOIE"
                 case "mixer": hint = "ROULADE"
-                case "toast": hint = "SAUTE"
+                case "toast","wave","pin": hint = "SAUTE"
                 default: break
                 }
             }
@@ -277,9 +346,16 @@ final class Race: NSObject, ObservableObject {
                 balance += 1
                 UserDefaults.standard.set(balance,forKey:"coins")
             case "ice": ice = 7
-            case "flight": flight = 7
+            case "flight": flight = 7; airLane = actual; airCount = 0
             default:
-                if height > 0 || ice > 0 || (row.type == "toast" && jump > 0) || (row.type == "mixer" && roll > 0) {
+                if row.type == "pin" && ice > 0 && height == 0 && jump == 0 {
+                    let back = n.clone()
+                    world.rootNode.addChildNode(back)
+                    back.runAction(.sequence([.group([.moveBy(x: 0,y: 0,z: -32,duration: 0.9),
+                        .rotateBy(x: -61.5,y: 0,z: 0,duration: 0.9)]),.removeFromParentNode()]))
+                }
+                let jumps = ["toast","pin","wave"].contains(row.type) && fruit.position.y > 0.95
+                if height > 0 || ice > 0 || jumps || (row.type == "mixer" && roll > 0 && row.broken != actual) {
                     n.removeFromParentNode()
                     continue
                 }
