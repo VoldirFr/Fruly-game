@@ -31,7 +31,9 @@ final class SkinCatalog {
             this.storageId = storageId;
             this.displayName = displayName;
             this.requiredSteps = requiredSteps;
-            this.cost = requiredSteps == 0 ? 0 : SKIN_PRICE;
+            // The code-only passion fruit leaves the 1,000-step slot empty.
+            int tier = requiredSteps <= 250 ? 0 : (requiredSteps-250)/750-1;
+            this.cost = requiredSteps == 0 ? 0 : SKIN_PRICE + 200*tier;
         }
     }
 

@@ -157,6 +157,8 @@ final class RunnerGame {
             return n;
         }
         boolean rackLeader;
+        int pinDirection=1;
+        float pinTravel, pinDelta;
         float z;
 
         static Obstacle kitchen(Kind kind,float x,float z) {
@@ -756,6 +758,9 @@ final class RunnerGame {
         for (Obstacle obstacle : obstacles) {
             obstacle.z += traveled;
         }
+        for (Obstacle o : obstacles) {
+            if (o.kind==Obstacle.Kind.PIN) rollPin(o,delta);
+        }
         Iterator<Wave> moving = waves.iterator();
         while (moving.hasNext()) {
             Wave wave = moving.next();
@@ -1257,6 +1262,32 @@ final class RunnerGame {
     private static final float[] SOLE={0,-1,0, 0,-.8f,.6f, 0,-.8f,-.6f,
             .6f,-.8f,0, -.6f,-.8f,0, 0,-.436f,.9f, 0,-.436f,-.9f};
 
+    // All obstacles have already advanced with the track. Only the relative
+    // motion spins the cylinder. Resolve the closest face, even on multi-lane rows.
+    private void rollPin(Obstacle pin,float dt) {
+        float move=pin.pinDirection*Math.min(9f,speed*.18f)*dt;
+        float limit=Math.abs(move);
+        Obstacle hit=null;
+        for(Obstacle other:obstacles) {
+            if(other==pin) continue;
+            float ahead=(other.z-pin.z)*pin.pinDirection;
+            if(ahead<=0) continue;
+            float gap=Math.max(0,ahead-(pin.depth+other.depth)*.5f);
+            if(gap<=limit) {
+                hit=other;
+                limit=gap;
+            }
+        }
+        if(hit!=null) {
+            move=pin.pinDirection*limit;
+            if(hit.kind==Obstacle.Kind.PIN) hit.pinDirection=pin.pinDirection;
+            pin.pinDirection=-pin.pinDirection;
+        }
+        pin.pinDelta=move;
+        pin.pinTravel+=move;
+        pin.z+=move;
+    }
+
     private boolean touchesModel(Obstacle o,float traveled) {
         float roll=isRolling()?1f-rollTime/ROLL_DURATION:0;
         pose.update(runPhase,playerY,playerVelocityY,jumpChargeTime/MAX_JUMP_CHARGE,roll,true);
@@ -1333,7 +1364,8 @@ final class RunnerGame {
             boolean fork=obstacle.kind==Obstacle.Kind.FORKS || mixer;
             float reach=fork?.55f:obstacle.depth*.5f+1.25f;
             if (obstacle.kitchenEvent() && obstacle.deployment(speed)<1f) continue;
-            if (obstacle.rolledUnder || !reachesPlayer(obstacle.z-traveled, obstacle.z, reach)
+            float sweep=traveled+obstacle.pinDelta;
+            if (obstacle.rolledUnder || !reachesPlayer(obstacle.z-sweep, obstacle.z, reach)
                     || offset >= obstacle.width*.5f + (fork?.28f:.70f)) continue;
 
             // Resolve evasions before spending the single-use shield.
@@ -1344,7 +1376,7 @@ final class RunnerGame {
                     obstacle.rolledUnder = true;
                     continue;
                 }
-            } else if (!touchesModel(obstacle,traveled)) {
+            } else if (!touchesModel(obstacle,sweep)) {
                 continue;
             }
             if(matchaEffectTime<=0 && frozen>0) {
@@ -1546,6 +1578,10 @@ final class RunnerGame {
         return true;
     }
 
+    static float doubleRowChance(int steps) {
+        return Math.min(1f,(steps/200)*.2f);
+    }
+
     void spawnRow(float z) {
         float v=arrivalSpeed(z);
         if (reservedForRecovery(z) || nearPattern(z,v*.43f)) return;
@@ -1578,7 +1614,7 @@ final class RunnerGame {
         }
         boolean[] blocked = new boolean[LANE_COUNT];
         float intensity = pressure();
-        int obstacleCount = distance > 250f && random.nextFloat() < .45f+.35f*intensity ? 2 : 1;
+        int obstacleCount = stepCount >= 200 && random.nextFloat() < doubleRowChance(stepCount) ? 2 : 1;
         // A tight sequence always has a route requiring at most one swipe per row.
         if (intensity > 0) {
             if (random.nextFloat() < .48f+.43f*intensity)
@@ -1590,7 +1626,7 @@ final class RunnerGame {
         for (int index = 0; index < obstacleCount; index++) {
             int lane = random.nextInt(LANE_COUNT);
             while (blocked[lane]) lane = (lane + 1) % LANE_COUNT;
-            Obstacle.Kind kind = kinds[random.nextInt(index==0 ? kinds.length : 3)];
+            Obstacle.Kind kind = kinds[random.nextInt(index==0 ? (obstacleCount==2 ? 4 : kinds.length) : 3)];
             // Do not demand a full-width jump immediately after a quick lane change.
             if (kind == Obstacle.Kind.PEPPER_CROSS && intensity>0) {
                 for (Obstacle prior : obstacles) {

@@ -18,7 +18,7 @@ Jeu mobile Android de course infinie en **vraie 3D OpenGL ES 2.0**, inspiré des
 ## Boutique et skins
 
 - La **Fraise lyophilisée** est le skin gratuit par défaut. Les profils créés avant les skins la conservent automatiquement, sans migration ni perte des pièces.
-- Sept fruits et deux yaourts sont proposés à **1 000 pièces chacun** selon le record de pas en une partie. Les seuils des fruits restants sont inchangés.
+- Sept fruits et deux yaourts sont proposés de **1 000 à 2 600 pièces** (+200 par palier achetable) selon le record de pas en une partie. Les seuils des fruits restants sont inchangés.
 - Le trio de passion se débloque uniquement par code dans les paramètres. Les joueurs qui le possèdent déjà le conservent.
 - **Mes skins** affiche le fruit équipé dans une fenêtre centrée sur l’accueil. Les flèches parcourent uniquement les personnages possédés. La croix équipe le fruit affiché et enregistre le choix pour les prochaines courses. Le retour Android permet de quitter sans le modifier.
 - Les achats déduisent le prix du solde persistant et empêchent tout double achat.
@@ -231,6 +231,15 @@ Sans configuration, le jeu conserve les données sur le téléphone. Le bouton d
 4. Sur deux appareils de test avec le même compte, envoyer puis restaurer la progression depuis **Paramètres → Sauvegarde Google Play Jeux**. Vérifier la confirmation avant remplacement, l’annulation et le cas hors ligne.
 
 Le transfert est manuel. Le pseudo, les pièces, le record, les fruits possédés, le fruit sélectionné et les six objets du laboratoire voyagent ensemble. Le son reste local. En cas de conflit distant, le SDK choisit la dernière modification. Le jeu ne cumule jamais les deux soldes.
+
+### v37
+
+- La probabilité de deux obstacles par rangée classique augmente de 20 points tous les 200 pas et atteint 100 % à 1 000 pas. Les rangées spéciales gardent leurs propres règles.
+- Le rouleau se déplace sur la piste et rebondit au contact des autres obstacles.
+- Le prix des personnages augmente de 200 pièces par palier achetable.
+- Les gestes répondent dès le glissement. En vol, le seau attire les pièces des trois voies. Sans seau, seule la voie du joueur compte.
+- Le Label Vegan multiplie les pas par 2, 2,5, 3 ou 3,5 selon le niveau.
+- SHA-256 de l’APK `192b94cffcbcfb8e07932024957c767bdc77099c9c9bc723922b8d1822955a8f`.
 
 ### v36
 

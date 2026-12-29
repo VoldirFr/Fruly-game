@@ -576,7 +576,7 @@ final class RunnerRenderer implements GLSurfaceView.Renderer {
                 Matrix.setIdentityM(model,0);
                 Matrix.translateM(model,0,0,o.height*.5f,z);
                 Matrix.rotateM(model,0,90,0,0,1);
-                Matrix.rotateM(model,0,-(float)Math.toDegrees(z/.52f),0,1,0);
+                Matrix.rotateM(model,0,-(float)Math.toDegrees(o.pinTravel/.52f),0,1,0);
                 drawMesh(rollingPin,model);
                 break;
             default: break;

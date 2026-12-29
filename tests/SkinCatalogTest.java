@@ -48,13 +48,13 @@ public final class SkinCatalogTest {
             if (offered) {
                 check(thresholds.add(steps) && steps >= 250 && steps <= 7000
                         && (steps-250)%750 == 0, "unique step threshold " + skin);
-                check(!SkinCatalog.canPurchase(skin,1000,steps-1,false), "below threshold");
+                check(!SkinCatalog.canPurchase(skin,skin.cost,steps-1,false), "below threshold");
             }
             check(SkinCatalog.isPurchasable(skin)==offered, "catalogue " + skin);
-            check(skin.cost == (offered ? 1000 : 0), "price " + skin);
-            check(SkinCatalog.canPurchase(skin,1000,steps,false) == offered, "offer " + skin);
-            check(!SkinCatalog.canPurchase(skin,999,steps,false), "insufficient coins");
-            check(!SkinCatalog.canPurchase(skin,1000,steps,true), "no duplicates");
+            check(skin.cost == new int[]{0,1200,0,2000,2200,1000,1800,1600,1400,2400,2600}[skin.ordinal()], "price " + skin);
+            check(SkinCatalog.canPurchase(skin,skin.cost,steps,false) == offered, "offer " + skin);
+            check(!SkinCatalog.canPurchase(skin,skin.cost-1,steps,false), "insufficient coins");
+            check(!SkinCatalog.canPurchase(skin,skin.cost,steps,true), "no duplicates");
             check(SkinCatalog.fromStorage(skin.storageId) == skin, "save ID");
         }
     }

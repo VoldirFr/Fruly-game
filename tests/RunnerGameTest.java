@@ -20,6 +20,7 @@ public final class RunnerGameTest {
         testVegan();
         testNoSugar();
         testConversions();
+        testPinAndDensity();
         testKitchenEvents();
         testRacks();
         testNewHazards();
@@ -498,6 +499,31 @@ public final class RunnerGameTest {
             check(!g.airborne() && g.getPlayerY()==0 && g.getState()==RunnerGame.State.RUNNING,"safe landing");
         }
         check(lanes==7 && rewards==31,"three lanes and all five rewards "+lanes+" "+rewards);
+    }
+
+    private static void testPinAndDensity() {
+        for(int i=0;i<7;i++) {
+            float expected=Math.min(1f,i*.2f);
+            check(RunnerGame.doubleRowChance(i*200)==expected &&
+                    RunnerGame.doubleRowChance(i*200+199)==expected,"row tier "+i);
+        }
+        RunnerGame g=new RunnerGame(new Random(94));
+        g.start(); clearCourse(g);
+        RunnerGame.Obstacle pin=RunnerGame.Obstacle.kitchen(RunnerGame.Obstacle.Kind.PIN,0,-18);
+        RunnerGame.Obstacle front=new RunnerGame.Obstacle(2,-16.8f,1,1,1);
+        RunnerGame.Obstacle back=new RunnerGame.Obstacle(-2,-19.2f,1,1,1);
+        g.getObstacles().add(front);
+        g.getObstacles().add(back);
+        g.getObstacles().add(pin);
+        int turns=0;
+        for(int i=0;i<50;i++) {
+            int dir=pin.pinDirection;
+            g.update(.01f);
+            if(i==0) check(front.z-pin.z<1.2f && pin.pinTravel>0,"pin moves relative to track");
+            if(dir!=pin.pinDirection) turns++;
+            check(front.z-pin.z>=1.0199f && pin.z-back.z>=1.0199f,"pin stays between faces");
+        }
+        check(turns>=2,"pin bounces in both directions");
     }
 
     private static void testKitchenEvents() {
