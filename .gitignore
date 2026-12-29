@@ -3,5 +3,9 @@
 build/
 app/build/
 local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
 *.iml
 .DS_Store

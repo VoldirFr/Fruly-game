@@ -2,6 +2,37 @@ plugins {
     id 'com.android.application'
 }
 
+def versionProperties = new Properties()
+def versionFile = rootProject.file('version.properties')
+if (versionFile.exists()) {
+    versionFile.withInputStream { versionProperties.load(it) }
+}
+def defaultVersionTag = versionProperties.getProperty('currentVersion', 'v1')
+def versionTag = project.findProperty('frulyVersion') ?: defaultVersionTag
+if (!(versionTag ==~ /^v[1-9][0-9]*$/)) {
+    throw new GradleException('frulyVersion doit être v suivi d’un entier positif, par exemple v4 ou v10.')
+}
+def versionNumber = versionTag.substring(1).toInteger()
+def updateUrl = project.findProperty('frulyUpdateUrl') ?: 'https://api.github.com/repos/VoldirFr/Fruly-game/releases/latest'
+def updateBranch = project.findProperty('frulyUpdateBranch') ?: 'main'
+if (!(updateBranch ==~ /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,127}$/)
+        || updateBranch.contains('..')
+        || updateBranch.contains('//')
+        || updateBranch.endsWith('/')
+        || updateBranch.endsWith('.lock')) {
+    throw new GradleException('frulyUpdateBranch contient un nom de branche Git invalide.')
+}
+def debugUpdateUrl = "https://api.github.com/repos/VoldirFr/Fruly-game/contents/version.properties?ref=${updateBranch}"
+def releaseKeystore = System.getenv('FRULY_KEYSTORE')
+def releaseKeyAlias = System.getenv('FRULY_KEY_ALIAS')
+def releaseStorePassword = System.getenv('FRULY_STORE_PASSWORD')
+def releaseKeyPassword = System.getenv('FRULY_KEY_PASSWORD')
+def releaseSigningValues = [releaseKeystore, releaseKeyAlias, releaseStorePassword, releaseKeyPassword]
+def releaseSigningConfigured = releaseSigningValues.every { value -> value != null && !value.isEmpty() }
+if (!releaseSigningConfigured && releaseSigningValues.any { value -> value != null && !value.isEmpty() }) {
+    throw new GradleException('Signature release incomplète: définis FRULY_KEYSTORE, FRULY_KEY_ALIAS, FRULY_STORE_PASSWORD et FRULY_KEY_PASSWORD, ou aucune de ces variables.')
+}
+
 android {
     namespace 'fruly.game'
     compileSdk 35
@@ -11,18 +42,73 @@ android {
         applicationId 'fruly.game'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode versionNumber
+        versionName versionTag
+        buildConfigField 'String', 'UPDATE_URL', groovy.json.JsonOutput.toJson(updateUrl)
+        buildConfigField 'String', 'UPDATE_BRANCH', groovy.json.JsonOutput.toJson(updateBranch)
+        buildConfigField 'String', 'DEBUG_UPDATE_URL', groovy.json.JsonOutput.toJson(debugUpdateUrl)
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            buildConfigField 'boolean', 'DEBUG_UPDATES_ENABLED', 'true'
+        }
         release {
             minifyEnabled false
+            buildConfigField 'boolean', 'DEBUG_UPDATES_ENABLED', 'false'
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def apkVersion = android.defaultConfig.versionName
+
+tasks.register('exportDebugApk', Copy) {
+    dependsOn 'assembleDebug'
+    from "$buildDir/outputs/apk/debug/app-debug.apk"
+    into rootProject.file('apk/runner')
+    rename { "Fraise-Runner-${apkVersion}-debug.apk" }
+}
+
+// Keep local builds independent of Play Console and Google Play services.
+def playGamesId = providers.gradleProperty('frulyPlayGamesId').orNull
+if (playGamesId != null) {
+    if (!(playGamesId ==~ /^[1-9][0-9]{4,19}$/)) {
+        throw new GradleException('Identifiant numérique Google Play Jeux invalide.')
+    }
+    android {
+        defaultConfig {
+            resValue 'string', 'fruly_games_id', playGamesId
+        }
+        sourceSets {
+            main.java.srcDir 'src/play/java'
+            debug.manifest.srcFile 'src/play/AndroidManifest.xml'
+            release.manifest.srcFile 'src/play/AndroidManifest.xml'
+        }
+    }
+    dependencies {
+        implementation 'com.google.android.gms:play-services-games-v2:21.0.0'
     }
 }

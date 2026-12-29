@@ -1,0 +1,27 @@
+name: Früly iOS
+on:
+  push:
+    branches: [vibe/fruly-shovel-12489f]
+    paths: ['ios/**', '.github/workflows/fruly-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash ios/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fruly-iOS
+          path: build/ios/Fruly.ipa
+          if-no-files-found: error
+      - run: bash ios/simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fruly-Simulator
+          path: build/ios/simulator.png
